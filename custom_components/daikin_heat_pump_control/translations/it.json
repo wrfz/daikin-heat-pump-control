@@ -426,6 +426,22 @@
           "weather_dependent": "In base alle condizioni climatiche"
         }
       },
+      "ht_nt_contact": {
+        "name": "Tipo di contatto HT/NT",
+        "state": {
+          "normally_closed": "Contatto normalmente chiuso (aperto = tariffa bassa)",
+          "normally_open": "Contatto normalmente aperto (chiuso = tariffa alta)"
+        }
+      },
+      "ht_nt_func": {
+        "name": "Funzione HT/NT",
+        "state": {
+          "all_off": "Tutto disattivato (nessuna protezione antigelo)",
+          "compressor_and_backup_heating_off": "Compressore e riscaldamento ausiliario disattivati",
+          "compressor_off": "Compressore disattivato",
+          "deactivated": "Disattivato (nessun effetto)"
+        }
+      },
       "indoor_unit": {
         "name": "Unità interna",
         "state": {
