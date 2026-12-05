@@ -5768,6 +5768,8 @@
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'none',
+        'ht',
+        'lt',
         'sgn',
         'sg1',
         'sg2',
@@ -5811,6 +5813,8 @@
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin CAN Smart Grid state',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'none',
+        'ht',
+        'lt',
         'sgn',
         'sg1',
         'sg2',

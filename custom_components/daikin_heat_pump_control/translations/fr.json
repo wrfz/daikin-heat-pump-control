@@ -720,6 +720,8 @@
         "name": "État Smart Grid",
         "state": {
           "none": "Non défini",
+          "ht": "HT - tarif plein",
+          "lt": "LT - tarif réduit",
           "sg1": "SG1 - ECS et chauffage arrêtés",
           "sg2": "SG2 - ECS et chauffage +5 °C",
           "sg3": "SG3 - ECS 70 °C",

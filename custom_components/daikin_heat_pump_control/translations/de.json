@@ -720,6 +720,8 @@
         "name": "Smart-Grid-Zustand",
         "state": {
           "none": "Nicht gesetzt",
+          "ht": "HT - Hochtarif",
+          "lt": "NT - Niedertarif",
           "sg1": "SG1 - WW und HZ aus",
           "sg2": "SG2 - WW und HZ +5 °C",
           "sg3": "SG3 - WW 70 °C",
