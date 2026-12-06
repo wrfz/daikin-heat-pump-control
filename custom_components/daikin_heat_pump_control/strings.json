@@ -426,6 +426,22 @@
           "weather_dependent": "Weather-compensated"
         }
       },
+      "ht_nt_contact": {
+        "name": "HT/NT contact type",
+        "state": {
+          "normally_closed": "Normally closed (contact closed = low tariff)",
+          "normally_open": "Normally open (contact closed = high tariff)"
+        }
+      },
+      "ht_nt_func": {
+        "name": "HT/NT function",
+        "state": {
+          "all_off": "All off (no frost protection)",
+          "compressor_and_backup_heating_off": "Compressor and backup heating off",
+          "compressor_off": "Compressor off",
+          "deactivated": "Deactivated"
+        }
+      },
       "indoor_unit": {
         "name": "Indoor unit",
         "state": {

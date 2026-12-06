@@ -932,6 +932,21 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
         options=((0, "none"), (3, "sgn"), (4, "sg1"), (5, "sg2"), (6, "sg3")),
     ),
     _number("max_heating_temperature", "31 00 FA 06 6E", 5, 85, 1),
+    _select(
+        "ht_nt_func",
+        "31 00 FA 06 6F",
+        [
+            (0, "deactivated"),
+            (1, "compressor_off"),
+            (2, "compressor_and_backup_heating_off"),
+            (3, "all_off"),
+        ],
+    ),
+    _select(
+        "ht_nt_contact",
+        "31 00 FA 06 70",
+        [(0, "normally_open"), (1, "normally_closed")],
+    ),
     _binary(
         "bivalence_function",
         "A1 00 FA 06 D3",
