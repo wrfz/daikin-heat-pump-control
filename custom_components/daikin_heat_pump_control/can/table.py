@@ -929,7 +929,15 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
         group=Group.STATE,
         command=parse_command("31 00 FA C0 F8"),
         offset=6,
-        options=((0, "none"), (3, "sgn"), (4, "sg1"), (5, "sg2"), (6, "sg3")),
+        options=(
+            (0, "none"),
+            (1, "ht"),
+            (2, "lt"),
+            (3, "sgn"),
+            (4, "sg1"),
+            (5, "sg2"),
+            (6, "sg3"),
+        ),
     ),
     _number("max_heating_temperature", "31 00 FA 06 6E", 5, 85, 1),
     _binary(

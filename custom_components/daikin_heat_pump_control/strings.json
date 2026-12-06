@@ -720,6 +720,8 @@
         "name": "Smart Grid state",
         "state": {
           "none": "Not set",
+          "ht": "HT - high tariff",
+          "lt": "LT - low tariff",
           "sg1": "SG1 - hot water and heating off",
           "sg2": "SG2 - hot water and heating +5 °C",
           "sg3": "SG3 - hot water 70 °C",

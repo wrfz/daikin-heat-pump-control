@@ -720,6 +720,8 @@
         "name": "Stato Smart Grid",
         "state": {
           "none": "Non impostato",
+          "ht": "HT - tariffa alta",
+          "lt": "LT - tariffa bassa",
           "sg1": "SG1 - ACS e riscaldamento spenti",
           "sg2": "SG2 - ACS e riscaldamento +5 °C",
           "sg3": "SG3 - ACS 70 °C",
