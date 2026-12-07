@@ -343,10 +343,19 @@ testbar.
   angelegt und aktiv), `unconfirmed` (laut Protokoll vorhanden, aber für diese Baureihe nicht belegt →
   angelegt, standardmäßig deaktiviert) oder `absent` (gibt es nicht → nicht angelegt, z. B. 0x62 auf
   RRLQ006CAV3, Druck in 0x20 und 4-Wege-Ventil auf ERGA E). Weitere Geräte brauchen nur einen
-  Tabelleneintrag. Das Bit des 4-Wege-Ventils (0x30 Byte 7, 0x80) heißt je Außengerät „Heizen“
+  Tabelleneintrag. Was bei allen aufgezeichneten Außengeräten (CAV3, W1, ERGA E, RRGA D) gleich
+  aufgebaut ist und stimmt – Ausstattung (0x00), Zustand (0x10 Byte 0–1), Temperaturen (0x20 Byte
+  0–11), Ströme (0x21 Byte 0–3) und Verdichter (0x30 Byte 0, 3–4) –, ist bei jedem Außengerät
+  `confirmed`, auch bei Geräten ohne Log und ohne gewähltes Außengerät. Die Lüfterdrehzahl (0x30
+  Byte 1) ist eine eigene Wertegruppe, weil ihr Faktor vom Gerät abhängt; sie ist nur bei Geräten mit
+  Log bestätigt. Das Bit des 4-Wege-Ventils (0x30 Byte 7, 0x80) heißt je Außengerät „Heizen“
   oder „Kühlen“: gesetzt = Heizen bei den CA-Geräten (Heizen gesetzt, Abtauen nicht); beim
   RRGA08DAV3 umgekehrt (im Heizbetrieb nicht gesetzt, beim Abtauen gesetzt, während der
-  Außen-Wärmetauscher warm wird), dort bestätigt. Andere D-Geräte bleiben wie die CA-Geräte, bis
+  Außen-Wärmetauscher warm wird), dort bestätigt. Beim RRGA08DAV3 (Log mit Heizen, Warmwasser und
+  Abtauen) sind außerdem wie beim ERGA E Lüfter und Wasser (0x62) bestätigt, dazu die Spannung (stimmt
+  auch bei stehendem Verdichter); der Kühlkörper (0x20 Byte 12–13) steigt mit dem Verdichter, zeigt
+  im Stillstand aber 0 und bleibt `unconfirmed`, ebenso Byte 6–7 von 0x10 (Bedeutung unklar);
+  Druck in 0x20 (konstant) und Byte 8–9 von 0x10 (immer 0) fehlen. Andere D-Geräte bleiben wie die CA-Geräte, bis
   ein Log es zeigt. Werte des Innengeräts (0x60, 0x61, S-Register) sind für alle Außengeräte belegt.
   Thermische Leistung roh/geglättet gibt es nur, wenn das Profil den Durchfluss hat (aktiv wie dieser).
   Kältemitteldruck und alles daraus nur bei Geräten, deren Druckseite belegt ist (siehe unten);

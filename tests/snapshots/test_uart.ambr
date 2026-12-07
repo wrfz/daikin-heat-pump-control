@@ -1606,7 +1606,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '1.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_indoor_units_maximum-entry]
@@ -1662,7 +1662,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '1.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_inverter_primary_current-entry]
@@ -1720,7 +1720,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '1.8',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_inverter_secondary_current-entry]
@@ -1778,7 +1778,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '6.2',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_liquid_line_temperature-entry]
@@ -2020,7 +2020,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '1.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_outdoor_unit_crankcase_heaters-entry]
@@ -2076,7 +2076,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '0.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_outdoor_unit_expansion_valves-entry]
@@ -2132,7 +2132,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '1.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_outdoor_unit_fans-entry]
@@ -2188,7 +2188,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '1.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_outdoor_unit_fixed_speed_compressors-entry]
@@ -2244,7 +2244,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '0.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_outdoor_unit_inverter_compressors-entry]
@@ -2300,7 +2300,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '1.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_outdoor_unit_solenoid_valves-entry]
@@ -2356,7 +2356,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unknown',
+    'state': '0.0',
   })
 # ---
 # name: test_entities[ERGA06EAV3-i-sensor][sensor.daikin_uart_temperature_after_compressor-entry]

@@ -108,6 +108,9 @@ HPSU_FRAMES = (
 )
 
 # HPSU with ERGA06EAV3 (R32), heating with the compressor running.
+ERGA_0X00 = bytes.fromhex("40 00 0F 04 01 00 01 01 01 00 00 01 01 FF FF 50 58")
+# 1.8 A primary, 6.2 A secondary, 238 V.
+ERGA_0X21 = bytes.fromhex("40 21 12 12 00 3E 00 EE 00 3C 00 00 00 00 00 00 00 00 00 12")
 ERGA_0X10 = bytes.fromhex("40 10 12 01 00 00 00 00 00 73 04 00 00 00 00 00 00 00 00 25")
 ERGA_0X20 = bytes.fromhex(
     "40 20 13 0A 00 00 00 AE 01 00 00 E7 FF 00 00 00 00 00 00 01 EC"
@@ -121,7 +124,16 @@ ERGA_0X62 = bytes.fromhex(
     "40 62 13 80 00 00 FA 00 78 00 00 01 94 00 00 31 00 00 B4 00 DE"
 )
 
-ERGA_FRAMES = (ERGA_0X10, ERGA_0X20, ERGA_0X30, ERGA_0X60, ERGA_0X61, ERGA_0X62)
+ERGA_FRAMES = (
+    ERGA_0X00,
+    ERGA_0X10,
+    ERGA_0X20,
+    ERGA_0X21,
+    ERGA_0X30,
+    ERGA_0X60,
+    ERGA_0X61,
+    ERGA_0X62,
+)
 
 # S protocol: circulation pump on, TR 26.5 °C, TV 29.5 °C, heating.
 S_0X53 = s_frame(0x53, bytes((0x01,)))

@@ -231,7 +231,10 @@ def test_profiles() -> None:
     erga = unit_values(OUTDOOR_UNIT_PROFILES["ERGA06EAV3"], Protocol.I)
     assert "refrigerant_pressure" not in erga
     assert "heat_sink_temp" not in erga
-    assert erga["inv_prim_current"].status is Status.UNCONFIRMED
+    # the currents and the equipment are the same on every recorded unit
+    assert erga["inv_prim_current"].status is Status.CONFIRMED
+    assert erga["outdoor_fans"].status is Status.CONFIRMED
+    assert erga["voltage"].status is Status.UNCONFIRMED
     recorded = OUTDOOR_UNIT_PROFILES["ERGA08EAV3"]
     assert recorded.pressure_side is PressureSide.HIGH
     erga08 = unit_values(recorded, Protocol.I)
@@ -240,6 +243,24 @@ def test_profiles() -> None:
     assert erga08["inv_prim_current"].status is Status.CONFIRMED
     assert erga08["inv_sec_current"].status is Status.CONFIRMED
     assert erga08["voltage"].status is Status.UNCONFIRMED
+    assert erga08["outdoor_fans"].status is Status.CONFIRMED
+    rrga = unit_values(OUTDOOR_UNIT_PROFILES["RRGA08DAV3"], Protocol.I)
+    for key in (
+        "outdoor_fans",
+        "defrost_operation",
+        "outdoor_temp",
+        "inv_prim_current",
+        "voltage",
+        "inv_freq",
+        "fan_speed",
+        "4_way_valve",
+        "flow_rate",
+    ):
+        assert rrga[key].status is Status.CONFIRMED, key
+    assert rrga["heat_sink_temp"].status is Status.UNCONFIRMED
+    assert rrga["tgt_evap_temp"].status is Status.UNCONFIRMED
+    assert "tgt_cond_temp" not in rrga
+    assert "refrigerant_pressure" not in rrga
     # Without a log the side of the pressure sensor is unknown: no pressure.
     for model in (
         "RRLQ004CAV3",
@@ -278,6 +299,14 @@ def test_profiles() -> None:
         Status.UNCONFIRMED,
     }
     assert "refrigerant_pressure" not in unknown_values
+    # without the unit, what is the same on every recorded unit is confirmed
+    for key in ("outdoor_fans", "defrost_operation", "outdoor_temp", "inv_freq"):
+        assert unknown_values[key].status is Status.CONFIRMED, key
+    assert unknown_values["inv_prim_current"].status is Status.CONFIRMED
+    # the fan speed depends on the factor of the unit
+    assert unknown_values["fan_speed"].status is Status.UNCONFIRMED
+    assert unknown_values["4_way_valve"].status is Status.UNCONFIRMED
+    assert unknown_values["voltage"].status is Status.UNCONFIRMED
     assert outdoor_unit(None).model == "unknown"
     assert unknown.label == "R410A · XYZ"
     assert unknown.supply is None
@@ -317,7 +346,7 @@ def test_entities_per_profile() -> None:
     assert "thermal_power" not in erga
     assert "subcooling" not in erga
     assert "refrigerant_high_pressure" not in erga
-    assert erga["inv_prim_current"] is False
+    assert erga["inv_prim_current"] is True
     unconfirmed = uart_entities(OUTDOOR_UNIT_PROFILES["RRLQ004CAV3"], Protocol.I)
     assert unconfirmed["tgt_evap_temp"] is False
     assert "refrigerant_pressure" not in unconfirmed

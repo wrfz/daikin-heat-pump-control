@@ -70,7 +70,8 @@ class Feature(StrEnum):
     PRESSURE_0X20 = "pressure_0x20"  # 0x20 bytes 14-15
     CURRENTS = "currents"  # 0x21 bytes 0-3
     VOLTAGE = "voltage"  # 0x21 bytes 4-5
-    COMPRESSOR = "compressor"  # 0x30 bytes 0-4
+    COMPRESSOR = "compressor"  # 0x30 bytes 0 and 3-4
+    FAN = "fan"  # 0x30 byte 1, scaled by the fan factor of the unit
     FOUR_WAY_VALVE = "four_way_valve"  # 0x30 byte 7
     INDOOR_STATE = "indoor_state"  # 0x60
     INDOOR_TEMPERATURES = "indoor_temperatures"  # 0x61
@@ -490,7 +491,7 @@ UART_VALUES: Final[tuple[UartValue, ...]] = (
     UartValue(
         key="fan_speed",
         platform=Platform.SENSOR,
-        i=_i(0x30, 1, Feature.COMPRESSOR, converter=Converter.FAN_SPEED),
+        i=_i(0x30, 1, Feature.FAN, converter=Converter.FAN_SPEED),
         unit=RPM,
         state_class=MEASUREMENT,
         precision=0,
@@ -630,10 +631,26 @@ _UNCONFIRMED_OUTDOOR: Final = dict.fromkeys(
         Feature.CURRENTS,
         Feature.VOLTAGE,
         Feature.COMPRESSOR,
+        Feature.FAN,
         Feature.FOUR_WAY_VALVE,
         Feature.WATER,
     ),
     Status.UNCONFIRMED,
+)
+
+# Values with the same layout and meaning on every recorded outdoor unit
+# (CAV3, W1, ERGA E, RRGA D): the equipment, the state, the temperatures of
+# 0x20 bytes 0-11, the currents and the compressor. The fan speed is not: its
+# factor depends on the unit.
+_ALL_UNITS: Final = dict.fromkeys(
+    (
+        Feature.EQUIPMENT,
+        Feature.OUTDOOR_STATE,
+        Feature.OUTDOOR_TEMPERATURES,
+        Feature.CURRENTS,
+        Feature.COMPRESSOR,
+    ),
+    Status.CONFIRMED,
 )
 
 # RRLQ...CAV3 on a Rotex HPSU: the outdoor registers seen in real frames.
@@ -647,6 +664,7 @@ _CAV3: Final = {
     Feature.PRESSURE_0X20: Status.CONFIRMED,
     Feature.CURRENTS: Status.CONFIRMED,
     Feature.COMPRESSOR: Status.CONFIRMED,
+    Feature.FAN: Status.CONFIRMED,
     Feature.FOUR_WAY_VALVE: Status.CONFIRMED,
 }
 
@@ -669,31 +687,37 @@ _W1_RECORDED: Final = {
     Feature.TARGET_CONDENSATION: Status.CONFIRMED,
 }
 
-# Same registers as the CAV3 units, not seen in real frames.
-_UNCONFIRMED: Final = {**_INDOOR, **_UNCONFIRMED_OUTDOOR}
+# Same registers as the CAV3 units, not seen in real frames of this unit:
+# confirmed only what is the same on every recorded unit.
+_UNCONFIRMED: Final = {**_INDOOR, **_UNCONFIRMED_OUTDOOR, **_ALL_UNITS}
 
 # Altherma 3 R E series (ERGA...EAV3): real frames of 0x10, 0x20, 0x30,
 # 0x60-0x62. The refrigerant pressure is in 0x62 (offered only where the side
 # of its sensor is known); 0x20 has no pressure and no heat sink
-# temperature, 0x30 no 4-way valve.
+# temperature, 0x30 no 4-way valve. Long recording of ERGA08EAV3 through
+# heating, hot water and defrost: the currents of 0x21 are 0 A with the
+# compressor stopped and rise with its frequency; the voltage is only right
+# while the compressor runs.
 _ERGA_E: Final = {
     **_INDOOR,
-    Feature.EQUIPMENT: Status.UNCONFIRMED,
-    Feature.OUTDOOR_STATE: Status.CONFIRMED,
-    Feature.OUTDOOR_TEMPERATURES: Status.CONFIRMED,
-    Feature.CURRENTS: Status.UNCONFIRMED,
+    **_ALL_UNITS,
     Feature.VOLTAGE: Status.UNCONFIRMED,
-    Feature.COMPRESSOR: Status.CONFIRMED,
+    Feature.FAN: Status.CONFIRMED,
     Feature.WATER: Status.CONFIRMED,
     Feature.PRESSURE_0X62: Status.CONFIRMED,
 }
 
-# Long recording of ERGA08EAV3 through heating, hot water and defrost: the
-# currents of 0x21 are 0 A with the compressor stopped and rise with its
-# frequency; the voltage is only right while the compressor runs.
-_ERGA_E_RECORDED: Final = {
+# Recording of RRGA08DAV3 through heating, hot water and defrost: like the
+# ERGA E units, with the voltage of 0x21 right also while the compressor
+# stands still, the 4-way valve in 0x30 and no pressure in 0x20; 0x10 bytes
+# 8-9 are always zero. The heat sink temperature rises with the compressor
+# but reads 0 while it stands still: not confirmed yet.
+_RRGA_D: Final = {
     **_ERGA_E,
-    Feature.CURRENTS: Status.CONFIRMED,
+    Feature.VOLTAGE: Status.CONFIRMED,
+    Feature.HEAT_SINK: Status.UNCONFIRMED,
+    Feature.TARGET_EVAPORATION: Status.UNCONFIRMED,
+    Feature.FOUR_WAY_VALVE: Status.CONFIRMED,
 }
 
 
@@ -754,7 +778,7 @@ OUTDOOR_UNIT_PROFILES: Final[dict[str, OutdoorUnit]] = {
         # making hot water: high pressure side.
         _unit(
             "ERGA08EAV3",
-            _ERGA_E_RECORDED,
+            _ERGA_E,
             series=ALTHERMA_3_R,
             refrigerant=Refrigerant.R32,
             pressure_side=PressureSide.HIGH,
@@ -771,7 +795,7 @@ OUTDOOR_UNIT_PROFILES: Final[dict[str, OutdoorUnit]] = {
         # when the outdoor heat exchanger warms up: set is the cooling position.
         _unit(
             "RRGA08DAV3",
-            {**_UNCONFIRMED, Feature.FOUR_WAY_VALVE: Status.CONFIRMED},
+            _RRGA_D,
             refrigerant=Refrigerant.R32,
             four_way_valve_inverted=True,
         ),
