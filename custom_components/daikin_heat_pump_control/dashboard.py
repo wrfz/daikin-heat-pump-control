@@ -201,6 +201,28 @@ def _sourced_values(
             entities[second_id] = entity_id
 
 
+def row_buses(entry: ConfigEntry) -> dict[str, str]:
+    """Return the bus of each row of Tv, Tr and TvBH: source and other bus.
+
+    The dashboard names it next to the value; empty without both buses.
+    """
+    runtime = getattr(entry, "runtime_data", None)
+    display = getattr(runtime, "water_display", None)
+    if (
+        display is None
+        or getattr(runtime, "can", None) is None
+        or getattr(runtime, "uart", None) is None
+    ):
+        return {}
+    buses: dict[str, str] = {}
+    for value_id, (second_id, name) in SOURCED_VALUES.items():
+        source = display.sources.of(name)
+        assert source is not None
+        buses[value_id] = source.value
+        buses[second_id] = (Bus.UART if source is Bus.CAN else Bus.CAN).value
+    return buses
+
+
 def dashboard_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
     """Return the entity of every dashboard value that has one."""
     can = _bus_entities(hass, entry, Bus.CAN)

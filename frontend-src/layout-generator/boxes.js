@@ -5,8 +5,12 @@
 //   id      element ID of the group (the card and its tests refer to it)
 //   label   [rect ID, label key (data-label), longest expected label text]; omitted for boxes without
 //           label
-//   rows    [rect ID, value ID (data-value), longest expected value text, value ID while reversed];
-//           the texts only set the width of the box.
+//   rows    [rect ID, value ID (data-value), longest expected value text, value ID while reversed,
+//           longest tag text]; the texts only set the width of the box. A row with a tag text names
+//           the bus of its value left of it, in half the label size on the baseline of the value
+//           (rows of flow and return, data-tag); the box keeps a column for it (data-tag-x: its
+//           left end, data-tag-shift: how far the values move while no tag is shown); the margin
+//           left of the tags is narrow (TAG_MARGIN), the one right of the values the usual one.
 //           Reversed: the refrigerant circuit runs backwards (defrost, cooling; REVERSE in schema.js),
 //           a value of one side of the circuit moves to the other heat exchanger.
 //   x | cx | rx, y   left edge, centre or right edge, and top edge
@@ -31,6 +35,13 @@ const LABEL_FONT = 35;
 const ROW = 38.1; // row height (art px)
 const MARGIN = (34.7 * VALUE_PX) / DEFAULT_FONT; // space between content and box edge
 const WORD_GAP = 18; // space between the word column and the values (art px)
+const TAG_GAP = 4; // space between the tag column and the values (art px)
+const TAG_MARGIN = 10; // space between the tags and the left box edge (art px)
+const TAG_FONT = LABEL_FONT / 2; // size of a tag (group units)
+// Texts are placed by their middle (dominant-baseline: middle), half the x-height of Roboto above
+// the baseline; a smaller tag moves down by the difference to stand on the baseline of the value.
+const X_HEIGHT = 0.528;
+const baselineShift = (font, small) => r2(((font - small) * X_HEIGHT) / 2);
 
 export const BOXES = [
   {
@@ -113,8 +124,8 @@ export const BOXES = [
     id: "Vorlauf-BH",
     label: ["flow_bh_label", "flow_bh", "Vorlauf BH"],
     rows: [
-      ["flow_bh_can_value", "tvbh", "65,0 °C"],
-      ["flow_bh_uart_value", "tvbh_uart", "65,0 °C"],
+      ["flow_bh_can_value", "tvbh", "65,0 °C", null, "UART"],
+      ["flow_bh_uart_value", "tvbh_uart", "65,0 °C", null, "UART"],
     ],
     x: 1273,
     y: 271.27,
@@ -131,8 +142,8 @@ export const BOXES = [
     id: "Vorlauf",
     label: ["flow_label", "flow", "Vorlauf"],
     rows: [
-      ["flow_can_value", "tv", "65,0 °C"],
-      ["flow_uart_value", "tv_uart", "65,0 °C"],
+      ["flow_can_value", "tv", "65,0 °C", null, "UART"],
+      ["flow_uart_value", "tv_uart", "65,0 °C", null, "UART"],
     ],
     x: 852.2,
     y: 413.86,
@@ -192,8 +203,8 @@ export const BOXES = [
     id: "Ruecklauf",
     label: ["return_flow_label", "return_flow", "Rücklauf"],
     rows: [
-      ["return_flow_can_value", "tr", "65,0 °C"],
-      ["return_flow_uart_value", "tr_uart", "65,0 °C"],
+      ["return_flow_can_value", "tr", "65,0 °C", null, "UART"],
+      ["return_flow_uart_value", "tr_uart", "65,0 °C", null, "UART"],
     ],
     x: 1152.89,
     y: 28.95,
@@ -387,20 +398,33 @@ export function layoutBox(s, t) {
         ),
       ) + WORD_GAP
     : 0;
-  const content = Math.max(
-    s.label ? textWidth(s.label[2], labelPx) : 0,
+  // tag column on the left: the widest tag and the gap after it
+  const tags = s.rows.map((r) => r[4]).filter(Boolean);
+  const tag = tags.length
+    ? Math.max(...tags.map((text) => textWidth(text, TAG_FONT * k))) + TAG_GAP
+    : 0;
+  const values = Math.max(
     words + left + right,
     ...texts
       .filter((text) => !aligned || !columns.includes(text))
       .map((text) => textWidth(text, VALUE_PX)),
   );
-  const w = s.width ?? Math.ceil(content + 2 * MARGIN);
+  const content = Math.max(
+    s.label ? textWidth(s.label[2], labelPx) : 0,
+    values + tag,
+  );
+  const margin = tag ? TAG_MARGIN : MARGIN; // left of the content
+  const w = s.width ?? Math.ceil(content + margin + MARGIN);
+  // values between the tag column and the right margin; without tags the whole box
+  const start = tag ? margin + tag : 0;
+  const end = tag ? w - MARGIN : w;
   // decimal column: after the words, values end at the right margin; else the block is centred
+  // between start and end
   const sep = !aligned
     ? null
     : s.words
       ? (w - MARGIN - right) / k
-      : ((w - left - right) / 2 + left) / k;
+      : ((start + end - left - right) / 2 + left) / k;
   const x = s.x ?? (s.rx != null ? s.rx - w : s.cx - w / 2);
   const box = { x, y: s.y, w, h: ROW * (s.rows.length + (s.label ? 1 : 0)) };
 
@@ -414,11 +438,11 @@ export function layoutBox(s, t) {
   const reversed = (name, key) =>
     key ? `data-${name}-reversed="${key}" ` : "";
   if (s.label) body += rect(s.label[0], 0, `data-label="${s.label[1]}" `);
-  s.rows.forEach(([id, value, , rev], i) => {
+  s.rows.forEach(([id, value, , rev, tagText], i) => {
     body += rect(
       id,
       i + (s.label ? 1 : 0),
-      `data-value="${value}" ${reversed("value", rev)}`,
+      `data-value="${value}" ${reversed("value", rev)}${tagText ? 'data-tag="bus" ' : ""}`,
       s.align === "left" ? L(MARGIN) : 0,
     );
   });
@@ -427,8 +451,10 @@ export function layoutBox(s, t) {
   const cx = L(w) / 2;
   if (s.label)
     sample += `<text x="${cx}" y="${L(ROW / 2) + 3}" font-size="${LABEL_FONT}" text-anchor="middle" dominant-baseline="middle" fill="${t.lbl}">${s.label[2]}</text>`;
-  s.rows.forEach(([, value, text], i) => {
+  s.rows.forEach(([, value, text, , tagText], i) => {
     const y = L(ROW * (i + (s.label ? 1 : 0)) + ROW / 2) + 6;
+    if (tagText)
+      sample += `<text x="${L(margin)}" y="${r2(y + baselineShift(fontLocal, TAG_FONT))}" font-size="${r2(TAG_FONT)}" dominant-baseline="middle" fill="${t.lbl}">${tagText}</text>`;
     if (s.words)
       sample += `<text x="${L(MARGIN)}" y="${y}" font-size="${LABEL_FONT}" dominant-baseline="middle" fill="${t.lbl}">${wordsOf(value)[0]}</text>`;
     if (aligned && sepIndex(text) >= 0) {
@@ -439,9 +465,13 @@ export function layoutBox(s, t) {
     const anchor = s.align === "left" ? "start" : "middle";
     sample += `<text x="${x}" y="${y}" font-size="${fontLocal}" text-anchor="${anchor}" dominant-baseline="middle" fill="${t.txt}">${text}</text>`;
   });
-  const wordAttrs = s.words
-    ? ` data-words="${L(MARGIN)}" data-word-gap="${L(WORD_GAP)}"${s.rx != null ? ' data-anchor="right"' : ""}`
-    : "";
+  const wordAttrs =
+    (s.words
+      ? ` data-words="${L(MARGIN)}" data-word-gap="${L(WORD_GAP)}"${s.rx != null ? ' data-anchor="right"' : ""}`
+      : "") +
+    (tag
+      ? ` data-tag-x="${L(margin)}" data-tag-shift="${L((w - start - end) / 2)}" data-tag-y="${baselineShift(fontLocal, TAG_FONT)}"`
+      : "");
   return { box, k, sep, wordAttrs, body, sample };
 }
 

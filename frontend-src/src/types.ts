@@ -41,6 +41,8 @@ export interface HomeAssistant {
 export interface DashboardData {
   entities: Record<string, string>;
   info: string[];
+  /** Bus of each row of flow and return ("can"/"uart"), named left of the value. */
+  buses?: Record<string, string>;
 }
 
 /** Whether this instance controls the bridges (WebSocket `master/subscribe`). */

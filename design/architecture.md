@@ -724,7 +724,10 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
     zeigen in der ersten Zeile den Wert der Quelle und in einer zweiten Zeile den des anderen
     Busses (`tv_uart`, `tvbh_uart`, `tr_uart`; die IDs bleiben, auch wenn der zweite Wert von CAN
     kommt), wenn „anderen Bus zusätzlich anzeigen“ an und dessen Entity aktiv ist (6.3); sonst
-    bleibt sie leer. Ist die Entity der Quelle deaktiviert, bleibt die erste Zeile leer (Reparatur-
+    bleibt sie leer. Beide Zeilen nennen links vor dem Wert ihren Bus („CAN“/„UART“, halbe Größe der
+    Beschriftung, auf der Grundlinie des Werts; aus `buses` der WebSocket-Antwort: Wert-ID → Bus, nur
+    mit beiden Bussen),
+    damit beim Umstellen der Quelle klar bleibt, welcher Bus oben steht und gerechnet wird. Ist die Entity der Quelle deaktiviert, bleibt die erste Zeile leer (Reparatur-
     Meldung, 6.3).
   - Externe Werte ohne Bus (COP, elektrische Leistung, Raum-Ist, Raum-Soll, Heißgas am Kondensator,
     Heizstab-Leistung): Options-Flow, Schritt „Dashboard“, je Wert ein Entity-Selector (Domain und
@@ -802,7 +805,11 @@ Umsetzung (Teil 5):
   `data-value="<Wert-ID>"`, die Symbole mit More-Info `data-more-info="<Wert-ID>"`, `data-run-map` und
   `data-temp-vars` nennen Wert-IDs, das 4-Wege-Ventil vergleicht mit `heating`/`cooling`. Die zweite
   Zeile von Vorlauf, Vorlauf-BH und Rücklauf trägt `tv_uart`/`tvbh_uart`/`tr_uart` (Wert des anderen
-  Busses); fehlende Werte
+  Busses); beide Zeilen tragen `data-tag="bus"`, die Kästen haben links eine Spalte für den
+  Bus-Hinweis (`data-tag-x`, `data-tag-shift`, `data-tag-y`: Versatz auf die Grundlinie des Werts,
+  halbe Differenz der x-Höhen von Roboto); links vor dem Hinweis ein schmaler Rand, rechts der
+  übliche Rand der Kästen; ohne sichtbaren Hinweis (nur ein
+  Bus) rücken die Werte in die Mitte des ganzen Kastens; fehlende Werte
   werden ausgeblendet. Ein Test prüft: jede Wert-ID kommt in jedem SVG vor und umgekehrt.
 - Kästen mit Wort-Spalte (Kältekreis): ohne Kopfzeile; jede Zeile nennt links ihren Wert (Übersetzung
   `row.<Wert-ID>` des gerade gezeigten Werts), die Werte stehen am Dezimaltrennzeichen untereinander;

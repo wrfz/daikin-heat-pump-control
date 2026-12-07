@@ -12,7 +12,10 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.daikin_heat_pump_control import water
 from custom_components.daikin_heat_pump_control.const import DOMAIN, Bus
-from custom_components.daikin_heat_pump_control.dashboard import dashboard_entities
+from custom_components.daikin_heat_pump_control.dashboard import (
+    dashboard_entities,
+    row_buses,
+)
 from custom_components.daikin_heat_pump_control.water import (
     Sources,
     needed_inputs,
@@ -79,7 +82,7 @@ async def test_flow_from_uart(
     0x61 is due 2 s after its answer instead of 5 s; waiting for the other
     registers, it is asked about every 2 to 3 s.
     """
-    await _setup(hass, both_esp, flow_source="uart")
+    entry = await _setup(hass, both_esp, flow_source="uart")
     await run_bus(hass, freezer, FULL_POLL)
     state = hass.states.get(SPREAD)
     assert state is not None
@@ -87,6 +90,15 @@ async def test_flow_from_uart(
     assert state.attributes["flow_source"] == "uart"
     assert state.attributes["return_source"] == "can"
     assert state_of(hass, TV_MAX) == "29.7"
+    # the dashboard names the bus of each row
+    assert row_buses(entry) == {
+        "tv": "uart",
+        "tv_uart": "can",
+        "tr": "can",
+        "tr_uart": "uart",
+        "tvbh": "can",
+        "tvbh_uart": "uart",
+    }
     count = _requests(heat_pump, 0x61)
     await run_bus(hass, freezer, 20)
     assert _requests(heat_pump, 0x61) >= count + 6
@@ -159,6 +171,7 @@ async def test_water_step_only_with_both_buses(
     await hass.async_block_till_done()
     result = await hass.config_entries.options.async_init(can_only.entry_id)
     assert result["menu_options"] == ["bus", "dashboard"]
+    assert row_buses(can_only) == {}
 
 
 @pytest.mark.parametrize(

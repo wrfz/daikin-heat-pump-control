@@ -39,6 +39,8 @@ interface Row {
   text?: SVGTextElement;
   /** Name of the value in the word column. */
   word?: SVGTextElement;
+  /** Bus of the value, left of it (rows of flow and return). */
+  tag?: SVGTextElement;
   divider?: SVGLineElement;
 }
 
@@ -68,6 +70,13 @@ interface Group {
   words?: number;
   /** Space between the word column and the values. */
   wordGap?: number;
+  /** Left end of the tag column and how far the values move without a tag. */
+  tagX?: number;
+  tagShift?: number;
+  /** How far a tag moves down to stand on the baseline of the value. */
+  tagY: number;
+  /** How far the values move right: the tag column while no tag is shown. */
+  shift: number;
   /** The box keeps its right edge when it fits its width to its rows. */
   anchorRight: boolean;
   /** Left edge and width of the box in the layout. */
@@ -285,6 +294,8 @@ export class Schema {
         ),
       ],
       bottomLeaders: [],
+      shift: 0,
+      tagY: num(element, "data-tag-y"),
     };
     const separator = parseFloat(element.getAttribute("data-sep") ?? "");
     if (Number.isFinite(separator)) group.separator = separator;
@@ -292,6 +303,10 @@ export class Schema {
     if (Number.isFinite(words)) group.words = words;
     const gap = parseFloat(element.getAttribute("data-word-gap") ?? "");
     if (Number.isFinite(gap)) group.wordGap = gap;
+    const tagX = parseFloat(element.getAttribute("data-tag-x") ?? "");
+    if (Number.isFinite(tagX)) group.tagX = tagX;
+    const tagShift = parseFloat(element.getAttribute("data-tag-shift") ?? "");
+    if (Number.isFinite(tagShift)) group.tagShift = tagShift;
 
     if (spec.framed && rounded) {
       const left = Math.min(...rects.map((rect) => num(rect, "x")));
@@ -364,6 +379,13 @@ export class Schema {
           row.word.setAttribute("fill", this.style.label ?? "#808080");
           row.word.setAttribute("x", String(group.words));
           element.appendChild(row.word);
+        }
+        if (rect.hasAttribute("data-tag") && group.tagX !== undefined) {
+          row.tag = this.createText(rect, LABEL_FONT_SIZE / 2);
+          row.tag.id = `${rect.id}_tag`;
+          row.tag.setAttribute("fill", this.style.label ?? "#808080");
+          row.tag.setAttribute("x", String(group.tagX));
+          element.appendChild(row.tag);
         }
       }
       group.rows.push(row);
@@ -469,8 +491,17 @@ export class Schema {
       show(row.text, shown);
       show(row.word, shown);
       show(row.divider, shown);
+      const tag = shown && row.value ? (data.buses?.[row.value] ?? "") : "";
+      if (row.tag) {
+        const text = tag.toUpperCase();
+        if (row.tag.textContent !== text) row.tag.textContent = text;
+        show(row.tag, text !== "");
+      }
     }
     if (visible.length === 0) return;
+    // without a shown tag the values take the middle of the whole box
+    const tagged = visible.some(({ row }) => row.tag?.textContent);
+    group.shift = tagged ? 0 : (group.tagShift ?? 0);
 
     let bottom = group.top;
     visible.forEach(({ row, value, entity }, index) => {
@@ -483,6 +514,17 @@ export class Schema {
       }
       if (row.text)
         this.updateText(group, row, row.text, value, y, hass, entity);
+      if (row.tag)
+        setAttr(
+          row.tag,
+          "y",
+          String(
+            y +
+              row.height / 2 +
+              (group.spec.offset ?? DEFAULT_OFFSET) +
+              group.tagY,
+          ),
+        );
       if (row.word) {
         const word = localize(this.language, `row.${value}`);
         if (row.word.textContent !== word) row.word.textContent = word;
@@ -602,7 +644,11 @@ export class Schema {
         : spec.press && state !== "action"
           ? `${localize(this.language, `action.${value}`)}: ${formatted.text}`
           : formatted.text;
-    const separator = state === "normal" ? group.separator : undefined;
+    // a tag column takes the left of the box: values are centred right of it
+    const shift = group.shift - (group.tagShift ?? 0);
+    const decimal =
+      group.separator !== undefined ? group.separator + group.shift : undefined;
+    const separator = state === "normal" ? decimal : undefined;
     this.setText(text, content, separator);
     // In a box with a word column the values start at the decimal column.
     const atSeparator =
@@ -618,10 +664,10 @@ export class Schema {
       "x",
       String(
         atSeparator
-          ? group.separator
+          ? decimal
           : left
             ? num(rect, "x")
-            : num(rect, "x") + num(rect, "width") / 2,
+            : num(rect, "x") + num(rect, "width") / 2 + shift,
       ),
     );
     setAttr(text, "text-anchor", left || atSeparator ? "start" : "middle");

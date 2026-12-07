@@ -142,6 +142,49 @@ describe("schema", () => {
     expect(hidden(byId(schema, "return_flow_uart_value"))).toBe(false);
   });
 
+  it("names the bus of each row; without it the values take the middle", () => {
+    const schema = new Schema(layoutSource("light"), {}, "de");
+    const hass = mockHass(STATES, {}, { language: "de" });
+    const decimal = () =>
+      Number(
+        byId(schema, "return_flow_can_value_text").children[0]!.getAttribute(
+          "x",
+        ),
+      );
+    const buses = { tr: "can", tr_uart: "uart", tv: "can", tv_uart: "uart" };
+    schema.update(hass, { ...dashboard(ENTITIES), buses });
+    const first = byId(schema, "return_flow_can_value_tag");
+    const second = byId(schema, "return_flow_uart_value_tag");
+    expect(first.textContent).toBe("CAN");
+    expect(second.textContent).toBe("UART");
+    expect(hidden(first)).toBe(false);
+    expect(Number(first.getAttribute("font-size"))).toBeCloseTo(35 / 2);
+    // on the baseline of the value: lower by half the difference of the x-heights
+    const value = byId(schema, "return_flow_can_value_text");
+    expect(
+      Number(first.getAttribute("y")) - Number(value.getAttribute("y")),
+    ).toBeCloseTo(((56 - 35 / 2) * 0.528) / 2, 1);
+    // left of the value
+    expect(Number(first.getAttribute("x"))).toBeLessThan(decimal());
+    const withTag = decimal();
+    // the row of Tv without a second value has no tag
+    expect(hidden(byId(schema, "flow_uart_value_tag"))).toBe(true);
+    expect(hidden(byId(schema, "flow_can_value_tag"))).toBe(false);
+
+    // UART as source: UART above, CAN below
+    schema.update(hass, {
+      ...dashboard(ENTITIES),
+      buses: { tr: "uart", tr_uart: "can" },
+    });
+    expect(first.textContent).toBe("UART");
+    expect(second.textContent).toBe("CAN");
+
+    // with one bus there are no tags: the values move left into the tag column
+    schema.update(hass, dashboard(ENTITIES));
+    expect(hidden(first)).toBe(true);
+    expect(decimal()).toBeLessThan(withTag);
+  });
+
   it("hides rows and boxes without a value", () => {
     const schema = render();
     expect(hidden(byId(schema, "flow_uart_value"))).toBe(true);
