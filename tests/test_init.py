@@ -10,10 +10,15 @@ from custom_components.daikin_heat_pump_control.bridge.protocol import CanFrame
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 
 from helpers import (
     DOMAIN,
+    ENTRY_ID,
     MAC_BOTH,
     MAC_CAN,
     daikin_entry,
@@ -346,3 +351,50 @@ async def test_remove_config_entry_device(
 
     assert not await async_remove_config_entry_device(hass, entry, current)
     assert await async_remove_config_entry_device(hass, entry, stale)
+
+
+async def test_entities_enabled_by_default_later(
+    hass: HomeAssistant, both_esp: SimulatedEsp
+) -> None:
+    """Entities the integration disabled are enabled once they are enabled by default.
+
+    Entities disabled by the user and values still disabled by default stay
+    disabled.
+    """
+    registry = er.async_get(hass)
+    entry = daikin_entry(
+        hass,
+        can=both_esp,
+        uart=both_esp,
+        options={"outdoor_unit": "RRLQ008CAV3", "uart_protocol": "i"},
+    )
+
+    def _register(key: str, disabler: er.RegistryEntryDisabler) -> str:
+        return registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{ENTRY_ID}_{key}",
+            config_entry=entry,
+            disabled_by=disabler,
+        ).entity_id
+
+    confirmed = _register("uart_outdoor_fans", er.RegistryEntryDisabler.INTEGRATION)
+    by_user = _register("uart_inv_prim_current", er.RegistryEntryDisabler.USER)
+    still_off = _register("can_t_room", er.RegistryEntryDisabler.INTEGRATION)
+    water = _register("can_tv_max", er.RegistryEntryDisabler.INTEGRATION)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    def _disabler(entity_id: str) -> er.RegistryEntryDisabler | None:
+        entity = registry.async_get(entity_id)
+        assert entity is not None
+        return entity.disabled_by
+
+    assert _disabler(confirmed) is None
+    assert _disabler(water) is None
+    assert _disabler(by_user) is er.RegistryEntryDisabler.USER
+    assert _disabler(still_off) is er.RegistryEntryDisabler.INTEGRATION
+    uart = entry.runtime_data.uart
+    assert uart is not None
+    assert "outdoor_fans" in uart._polled
+    assert "inv_prim_current" not in uart._polled

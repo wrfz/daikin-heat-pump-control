@@ -309,7 +309,10 @@ def _active_keys(
 
     Entities not registered yet count as their default; values that no
     enabled entity needs are not polled. Enabling an entity reloads the entry.
+    Entities this integration registered as disabled that are enabled by
+    default now are enabled first.
     """
+    _async_enable_defaults(hass, entry, bus, defaults)
     registered: dict[str, bool] = {}
     prefix = bus_unique_id(entry, bus, "")
     for entity in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id):
@@ -327,6 +330,28 @@ class _UartSetup:
     protocol: Protocol | None
     may_detect: bool
     entities: dict[str, bool]
+
+
+@callback
+def _async_enable_defaults(
+    hass: HomeAssistant, entry: DaikinConfigEntry, bus: Bus, defaults: dict[str, bool]
+) -> None:
+    """Enable the entities that are disabled by the integration but enabled by default.
+
+    Home Assistant takes the default only when it registers an entity; a value
+    enabled by default later (e.g. confirmed by a log) stays disabled
+    otherwise. Entities disabled by the user stay as they are.
+    """
+    registry = er.async_get(hass)
+    prefix = bus_unique_id(entry, bus, "")
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if (
+            entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            and entity.unique_id.startswith(prefix)
+            and defaults.get(entity.unique_id.removeprefix(prefix), False)
+        ):
+            _LOGGER.info("Enabling %s, enabled by default now", entity.entity_id)
+            registry.async_update_entity(entity.entity_id, disabled_by=None)
 
 
 def _uart_setup(entry: DaikinConfigEntry) -> _UartSetup:

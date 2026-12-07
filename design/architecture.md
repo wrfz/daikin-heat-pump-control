@@ -615,6 +615,13 @@ Umsetzung (Teil 3):
   `sensor.daikin_bridge_<esp-name>_<name>`.
 - unique_id: `<entry_id>_<bus>_<schlüssel>` (Schlüssel = stabiler Name aus der Komponente, z. B.
   `tv`, `temperature_outside`).
+- Standardmäßig aktiv oder nicht: HA übernimmt den Standard nur beim ersten Anlegen einer Entity.
+  Wird ein Wert später standardmäßig aktiv (z. B. weil ein Profil ihn nach einem Log bestätigt),
+  aktiviert die Integration beim Start jede eigene Bus-Entity (CAN, UART, Gerät „Wärmepumpe“), die
+  sie selbst deaktiviert angelegt hat (`disabled_by: integration`) und die jetzt standardmäßig aktiv
+  ist; danach werden ihre Werte abgefragt. Vom Nutzer deaktivierte Entities (`disabled_by: user`)
+  bleiben aus; wird ein Wert später standardmäßig inaktiv, bleibt eine aktive Entity aktiv. HA lädt
+  den Eintrag nach dem Aktivieren einmal neu (nach 30 s, HA-Verhalten).
 - Zustände sprachunabhängig (HA-Standard):
   - Text-Sensoren → `sensor` mit Geräteklasse `enum`; Zustand ist ein Schlüssel (`heating`,
     `hot_water`, `defrosting`, Fehlercodes `e9001` …), Anzeige übersetzt.
