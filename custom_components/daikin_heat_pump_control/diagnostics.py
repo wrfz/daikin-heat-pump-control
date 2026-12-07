@@ -68,4 +68,7 @@ async def async_get_config_entry_diagnostics(
         "uart": entry.runtime_data.uart.diagnostics()
         if entry.runtime_data.uart is not None
         else None,
+        "water": entry.runtime_data.water.diagnostics()
+        if entry.runtime_data.water is not None
+        else None,
     }

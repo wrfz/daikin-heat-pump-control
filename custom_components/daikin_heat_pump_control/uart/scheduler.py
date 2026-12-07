@@ -87,6 +87,11 @@ class UartScheduler:
                     register, interval_ms=interval_ms, extra=True
                 )
 
+    def set_interval(self, register: int, interval_ms: int) -> None:
+        """Ask a polled register at its own interval."""
+        if (state := self.registers.get(register)) is not None:
+            state.interval_ms = interval_ms
+
     def clear_extra(self) -> None:
         """Stop asking the extra registers."""
         for register in self.extra:

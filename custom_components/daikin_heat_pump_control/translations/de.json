@@ -1144,9 +1144,11 @@
             }
           },
           "error_checks": {
-            "name": "Anlagendiagnose (CAN)",
-            "description": "Fühlerkorrekturen und Grenzwerte der Prüfungen der Anlagendiagnose.",
+            "name": "Anlagendiagnose",
+            "description": "Quellen von TV und TR für die Werte des Geräts Wärmepumpe, Fühlerkorrekturen und Grenzen der Prüfungen der Anlagendiagnose.",
             "data": {
+              "flow_source": "Vorlauftemperatur (TV)",
+              "return_source": "Rücklauftemperatur (TR)",
               "tv_offset": "Offset TV",
               "tvbh_offset": "Offset TVBH",
               "tr_offset": "Offset TR",
@@ -1154,9 +1156,11 @@
               "max_spread_tvbh_tr": "Max. Differenz TVBH − TR"
             },
             "data_description": {
-              "tv_offset": "Korrektur von TV für die Ventilprüfungen der Anlagendiagnose.",
+              "flow_source": "Bus, dessen TV Spreizung, thermische Leistung, Differenzen, TV-Maximum und Anlagendiagnose verwenden. CAN und UART messen mit eigenen Fühlern; sie können um etwa 1 K abweichen.",
+              "return_source": "Bus, dessen TR Spreizung, thermische Leistung, Differenzen und Anlagendiagnose verwenden.",
+              "tv_offset": "Korrektur von TV der gewählten Quelle für die Ventilprüfungen der Anlagendiagnose.",
               "tvbh_offset": "Korrektur von TVBH für die Ventilprüfungen der Anlagendiagnose.",
-              "tr_offset": "Korrektur von TR für die Ventilprüfungen der Anlagendiagnose.",
+              "tr_offset": "Korrektur von TR der gewählten Quelle für die Ventilprüfungen der Anlagendiagnose.",
               "max_spread_tvbh_tv": "Bei Mischer Warmwasser 0 % und mehr als 600 L/h meldet eine größere Differenz über 10 Minuten das 3-Wege-Ventil als defekt.",
               "max_spread_tvbh_tr": "Bei Bypassventil 100 % und mehr als 600 L/h meldet eine größere Differenz über 10 Minuten das Bypassventil als defekt."
             }
@@ -1247,6 +1251,12 @@
         "auto": "Automatisch",
         "i": "Protokoll I",
         "s": "Protokoll S"
+      }
+    },
+    "bus_source": {
+      "options": {
+        "can": "CAN",
+        "uart": "UART"
       }
     }
   },

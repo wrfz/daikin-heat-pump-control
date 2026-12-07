@@ -27,19 +27,13 @@ from homeassistant.util import dt as dt_util
 from .bridge.node import BridgeNode
 from .can.table import CAN_VALUES, CanValue, Platform
 from .const import Bus
-from .coordinator import (
-    COMPUTED_DISABLED_BY_DEFAULT,
-    CONTROLLER_SOFTWARE,
-    ERROR_CODE,
-    SYSTEM_DIAGNOSIS,
-    WRITES_TODAY,
-    CanCoordinator,
-)
-from .entity import BridgeEntity, CanEntity, UartEntity, enum_or_none
+from .coordinator import CONTROLLER_SOFTWARE, ERROR_CODE, WRITES_TODAY, CanCoordinator
+from .entity import BridgeEntity, CanEntity, UartEntity, WaterEntity, enum_or_none
 from .logic.errors import OK, Finding
 from .runtime import DaikinConfigEntry
 from .uart.table import Platform as UartPlatform
 from .uart_coordinator import UartCoordinator, uart_entities
+from .water import DISABLED_BY_DEFAULT as WATER_DISABLED_BY_DEFAULT, SYSTEM_DIAGNOSIS
 
 PARALLEL_UPDATES = 0
 
@@ -271,7 +265,7 @@ def _delta(key: str) -> SensorEntityDescription:
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=key not in COMPUTED_DISABLED_BY_DEFAULT,
+        entity_registry_enabled_default=key not in WATER_DISABLED_BY_DEFAULT,
     )
 
 
@@ -283,7 +277,7 @@ def _power(key: str) -> SensorEntityDescription:
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=2,
-        entity_registry_enabled_default=key not in COMPUTED_DISABLED_BY_DEFAULT,
+        entity_registry_enabled_default=key not in WATER_DISABLED_BY_DEFAULT,
     )
 
 
@@ -309,29 +303,36 @@ def _role_temperature(key: str) -> SensorEntityDescription:
     )
 
 
+# Values of the water side (device "Daikin Heat Pump").
+WATER_SENSORS: dict[str, SensorEntityDescription] = {
+    description.key: description
+    for description in (
+        SensorEntityDescription(
+            key=SYSTEM_DIAGNOSIS,
+            translation_key=SYSTEM_DIAGNOSIS,
+            device_class=SensorDeviceClass.ENUM,
+            options=[OK, *(str(finding) for finding in Finding)],
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+        _power("thermal_power"),
+        _power("thermal_power_raw"),
+        _delta("temperature_spread"),
+        _delta("temperature_spread_raw"),
+        _delta("tv_tvbh_delta"),
+        _delta("tvbh_tr_delta"),
+        _delta("vorlauf_soll_tv_delta"),
+        SensorEntityDescription(
+            key="tv_max",
+            translation_key="tv_max",
+            device_class=SensorDeviceClass.TEMPERATURE,
+            native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=1,
+        ),
+    )
+}
+
 COMPUTED_SENSORS: tuple[SensorEntityDescription, ...] = (
-    SensorEntityDescription(
-        key=SYSTEM_DIAGNOSIS,
-        translation_key=SYSTEM_DIAGNOSIS,
-        device_class=SensorDeviceClass.ENUM,
-        options=[OK, *(str(finding) for finding in Finding)],
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-    _power("thermal_power"),
-    _power("thermal_power_raw"),
-    _delta("temperature_spread"),
-    _delta("temperature_spread_raw"),
-    _delta("tv_tvbh_delta"),
-    _delta("tvbh_tr_delta"),
-    _delta("vorlauf_soll_tv_delta"),
-    SensorEntityDescription(
-        key="tv_max",
-        translation_key="tv_max",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=1,
-    ),
     SensorEntityDescription(
         key="system_time",
         translation_key="system_time",
@@ -356,10 +357,6 @@ WRITES_TODAY_SENSOR = SensorEntityDescription(
 UART_COMPUTED_SENSORS: dict[str, SensorEntityDescription] = {
     description.key: description
     for description in (
-        _power("thermal_power"),
-        _power("thermal_power_raw"),
-        _delta("temperature_spread"),
-        _delta("temperature_spread_raw"),
         _delta("subcooling"),
         _delta("discharge_superheat"),
         _role_pressure("refrigerant_high_pressure"),
@@ -400,6 +397,8 @@ async def async_setup_entry(
         entities.extend(
             UartSensor(uart, description) for description in uart_sensors(uart)
         )
+    if (water := entry.runtime_data.water) is not None:
+        entities.extend(WaterSensor(water, WATER_SENSORS[key]) for key in water.offered)
     async_add_entities(entities)
 
 
@@ -522,6 +521,23 @@ class UartSensor(UartEntity, SensorEntity):
         """Return the value."""
         state = self.uart_state
         return None if isinstance(state, bool) else state
+
+
+class WaterSensor(WaterEntity, SensorEntity):
+    """Value of the water side, from the buses chosen for Tv and Tr."""
+
+    @property
+    @override
+    def native_value(self) -> StateType:
+        """Return the value."""
+        state = self.water.state(self.entity_description.key)
+        return state if isinstance(state, float | int | str) else None
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the buses the value takes Tv and Tr from."""
+        return self.water.attributes(self.entity_description.key)
 
 
 class BridgeSensor(BridgeEntity, SensorEntity):

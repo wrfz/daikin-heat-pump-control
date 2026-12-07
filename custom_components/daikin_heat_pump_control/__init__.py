@@ -1,6 +1,7 @@
 """The Daikin Heat Pump Control integration."""
 
 import asyncio
+from dataclasses import dataclass
 from functools import partial
 import logging
 
@@ -15,17 +16,20 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.typing import ConfigType
 
+from . import water
 from .bridge.client import BridgeAuthError, BridgeConnectionError, Firmware
 from .bridge.node import BridgeNode, CanChannel, UartChannel
 from .can.table import can_values
 from .const import (
     BUS_CONF,
+    CONF_FLOW_SOURCE,
     CONF_INDOOR_UNIT,
     CONF_INFO_ROWS,
     CONF_NODE_NAME,
     CONF_NODES,
     CONF_NOISE_PSK,
     CONF_OUTDOOR_UNIT,
+    CONF_RETURN_SOURCE,
     CONF_SHOW_DEBUG_PANEL,
     CONF_UART_DETECTED_PROTOCOL,
     CONF_UART_PROTOCOL,
@@ -60,8 +64,9 @@ from .runtime import DaikinConfigEntry, DaikinRuntimeData
 from .services import async_setup_services
 from .storage import CanStorage, MigrationStorage, PanelStorage, SurveyStorage
 from .uart.protocol import Protocol
-from .uart.table import outdoor_unit
+from .uart.table import OutdoorUnit, outdoor_unit
 from .uart_coordinator import UartCoordinator, resolve_protocol, uart_entities
+from .water import Sources, WaterSide, source_option
 from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -153,8 +158,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         for node in nodes.values()
         for bus, channel in node.channels.items()
     }
+    can_channel = channels.get(Bus.CAN)
+    uart_channel = channels.get(Bus.UART)
+    has_can = isinstance(can_channel, CanChannel)
+    uart_setup = _uart_setup(entry) if isinstance(uart_channel, UartChannel) else None
+    water_bus = Bus.CAN if has_can else Bus.UART
+    water_defaults: dict[str, bool] = {}
+    if has_can or uart_setup is not None:
+        water_defaults = water.defaults(
+            has_can, uart_setup.entities if uart_setup is not None else ()
+        )
+    sources = _sources(entry, has_can, uart_setup is not None)
+    water_active = (
+        _active_keys(hass, entry, water_bus, water_defaults)
+        if water_defaults
+        else set()
+    )
+    water_needs = partial(_water_needs, water_active, sources, water_bus)
     can = None
-    if isinstance(channel := channels.get(Bus.CAN), CanChannel):
+    if isinstance(channel := can_channel, CanChannel):
         storage = CanStorage(hass, entry.entry_id)
         await storage.async_load()
         defaults = entity_defaults()
@@ -167,27 +189,57 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         can = CanCoordinator(
             hass,
             channel,
-            active=_active_keys(hass, entry, Bus.CAN, defaults),
+            active=_active_keys(hass, entry, Bus.CAN, defaults) | water_needs(Bus.CAN),
             intervals=polling_intervals(entry.options),
             storage=storage,
-            settings=error_settings(entry.options),
             log=bus_log(hass),
             values=can_values(
                 indoor_hot_water_step(entry.options.get(CONF_INDOOR_UNIT))
             ),
             defrost_default=defrost is True,
         )
-        entry.async_on_unload(can.async_start())
     uart = None
-    if isinstance(channel := channels.get(Bus.UART), UartChannel):
+    if isinstance(channel := uart_channel, UartChannel):
+        assert uart_setup is not None
         survey_storage = SurveyStorage(hass, entry.entry_id)
         await survey_storage.async_load()
-        uart = _create_uart(hass, entry, channel, survey_storage)
+        uart = _create_uart(
+            hass,
+            entry,
+            channel,
+            survey_storage,
+            uart_setup,
+            water_active=water_needs(Bus.UART),
+            water_keys=set(water_defaults) if water_bus is Bus.UART else set(),
+        )
+    water_side = None
+    if water_defaults:
+        water_side = WaterSide(
+            entry,
+            offered=water_defaults,
+            can=can,
+            uart=uart,
+            sources=sources,
+            active=water_active,
+            settings=error_settings(entry.options),
+        )
+        if can is not None:
+            can.water = water_side
+        if uart is not None:
+            uart.water = water_side
+    if can is not None:
+        entry.async_on_unload(can.async_start())
+    if uart is not None:
         entry.async_on_unload(uart.async_start())
     panel = PanelStorage(hass, entry.entry_id)
     await panel.async_load()
     entry.runtime_data = DaikinRuntimeData(
-        nodes=nodes, channels=channels, panel=panel, can=can, uart=uart
+        nodes=nodes,
+        channels=channels,
+        panel=panel,
+        can=can,
+        uart=uart,
+        water=water_side,
     )
     migration_storage = MigrationStorage(hass, entry.entry_id)
     await migration_storage.async_load()
@@ -266,13 +318,18 @@ def _active_keys(
     return {key for key, default in defaults.items() if registered.get(key, default)}
 
 
-def _create_uart(
-    hass: HomeAssistant,
-    entry: DaikinConfigEntry,
-    channel: UartChannel,
-    survey_storage: SurveyStorage,
-) -> UartCoordinator:
-    """Create the UART coordinator for the configured unit and protocol."""
+@dataclass(frozen=True, slots=True)
+class _UartSetup:
+    """Unit, protocol and entities of the UART bus as configured."""
+
+    unit: OutdoorUnit
+    indoor: str | None
+    protocol: Protocol | None
+    may_detect: bool
+    entities: dict[str, bool]
+
+
+def _uart_setup(entry: DaikinConfigEntry) -> _UartSetup:
     unit = outdoor_unit(entry.options.get(CONF_OUTDOOR_UNIT))
     indoor = indoor_protocol(entry.options.get(CONF_INDOOR_UNIT))
     protocol, may_detect = resolve_protocol(
@@ -280,9 +337,47 @@ def _create_uart(
         entry.data.get(CONF_UART_DETECTED_PROTOCOL),
         indoor,
     )
-    entities = uart_entities(unit, protocol)
+    return _UartSetup(unit, indoor, protocol, may_detect, uart_entities(unit, protocol))
+
+
+def _sources(entry: DaikinConfigEntry, can: bool, uart: bool) -> Sources:
+    """Return the buses of Tv and Tr: chosen with both buses, else the one bus."""
+    if can and uart:
+        return Sources(
+            flow=source_option(entry.options.get(CONF_FLOW_SOURCE)),
+            ret=source_option(entry.options.get(CONF_RETURN_SOURCE)),
+        )
+    bus = Bus.CAN if can else Bus.UART
+    return Sources(flow=bus, ret=bus)
+
+
+def _water_needs(active: set[str], sources: Sources, main: Bus, bus: Bus) -> set[str]:
+    """Return the keys a bus polls or keeps for the water side."""
+    needed = water.needed_inputs(active, sources, bus, main)
+    if water.TV_MAX in active and sources.flow is bus:
+        needed.add(water.TV_MAX)
+    return needed
+
+
+def _create_uart(
+    hass: HomeAssistant,
+    entry: DaikinConfigEntry,
+    channel: UartChannel,
+    survey_storage: SurveyStorage,
+    setup: _UartSetup,
+    *,
+    water_active: set[str],
+    water_keys: set[str],
+) -> UartCoordinator:
+    """Create the UART coordinator for the configured unit and protocol.
+
+    `water_active` are the keys the water side needs from UART; `water_keys`
+    are its values when they keep the UART unique ids (no CAN).
+    """
+    unit, indoor, protocol = setup.unit, setup.indoor, setup.protocol
+    entities = setup.entities
     if protocol is not None:
-        _async_remove_other_entities(hass, entry, Bus.UART, set(entities))
+        _async_remove_other_entities(hass, entry, Bus.UART, set(entities) | water_keys)
 
     @callback
     def _on_detected(detected: Protocol) -> None:
@@ -304,11 +399,15 @@ def _create_uart(
         channel,
         unit=unit,
         protocol=protocol,
-        may_detect=may_detect,
-        active=_active_keys(hass, entry, Bus.UART, entities),
+        may_detect=setup.may_detect,
+        active=_active_keys(hass, entry, Bus.UART, entities)
+        | (water_active - {water.TV_MAX}),
         on_detected=_on_detected,
         log=bus_log(hass),
         survey_storage=survey_storage,
+        tv_max_publish_ms=round(polling_intervals(entry.options)[water.TV] * 1000)
+        if water.TV_MAX in water_active
+        else None,
     )
 
 

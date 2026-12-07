@@ -61,13 +61,13 @@ async def test_values_read(
         _state(hass, "binary_sensor.daikin_can_external_outside_temperature_sensor")
         == "on"
     )
-    assert _state(hass, "sensor.daikin_can_temperature_spread") == "5.0"
-    assert _state(hass, "sensor.daikin_can_tvbh_tr_delta") == "5.0"
-    assert _state(hass, "sensor.daikin_can_tv_tvbh_delta") == "0.0"
-    assert _state(hass, "sensor.daikin_can_flow_setpoint_tv_delta") == "0.0"
-    assert _state(hass, "sensor.daikin_can_tv_max") == "30.0"
+    assert _state(hass, "sensor.daikin_heat_pump_temperature_spread") == "5.0"
+    assert _state(hass, "sensor.daikin_heat_pump_tvbh_tr_delta") == "5.0"
+    assert _state(hass, "sensor.daikin_heat_pump_tv_tvbh_delta") == "0.0"
+    assert _state(hass, "sensor.daikin_heat_pump_flow_setpoint_tv_delta") == "0.0"
+    assert _state(hass, "sensor.daikin_heat_pump_tv_max") == "30.0"
     # (30 - 25) K * 4.19 kJ/(kg K) * 1200 L/h / 3600 s/h
-    assert _state(hass, "sensor.daikin_can_thermal_power") == "6.98"
+    assert _state(hass, "sensor.daikin_heat_pump_thermal_power") == "6.98"
 
 
 @pytest.mark.freeze_time("2026-11-27 12:00:00+00:00")
@@ -229,7 +229,7 @@ async def test_tv_max(
     # The next publication is due 30 s after the previous one.
     await _run_bus(hass, freezer, 26)
     assert _state(hass, TV) == "31.0"
-    assert _state(hass, "sensor.daikin_can_tv_max") == "35.0"
+    assert _state(hass, "sensor.daikin_heat_pump_tv_max") == "35.0"
 
 
 async def test_polling_intervals_from_options(

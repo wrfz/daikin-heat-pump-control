@@ -104,8 +104,13 @@ async def test_node_with_both_buses(
         "Daikin Bridge daikin-both",
         "Daikin CAN",
         "Daikin UART",
+        "Daikin Heat Pump",
     }
-    assert all(d.via_device_id == bridge.id for d in devices if d.id != bridge.id)
+    assert all(
+        d.via_device_id == bridge.id
+        for d in devices
+        if d.id != bridge.id and d.name != "Daikin Heat Pump"
+    )
 
 
 async def test_not_ready_when_unreachable(

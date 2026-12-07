@@ -1144,9 +1144,11 @@
             }
           },
           "error_checks": {
-            "name": "Diagnosi dell'impianto (CAN)",
-            "description": "Correzioni delle sonde e limiti dei controlli della diagnosi dell'impianto.",
+            "name": "Diagnosi dell'impianto",
+            "description": "Fonti di TV e TR per i valori del dispositivo pompa di calore, correzioni delle sonde e limiti dei controlli della diagnosi dell'impianto.",
             "data": {
+              "flow_source": "Temperatura di mandata (TV)",
+              "return_source": "Temperatura di ritorno (TR)",
               "tv_offset": "Offset TV",
               "tvbh_offset": "Offset TVBH",
               "tr_offset": "Offset TR",
@@ -1154,9 +1156,11 @@
               "max_spread_tvbh_tr": "Differenza max. TVBH − TR"
             },
             "data_description": {
-              "tv_offset": "Correzione di TV per i controlli delle valvole della diagnosi dell'impianto.",
+              "flow_source": "Bus la cui TV è usata per il differenziale, la potenza termica, le differenze, il massimo TV e la diagnosi dell'impianto. CAN e UART misurano con sonde proprie; possono differire di circa 1 K.",
+              "return_source": "Bus la cui TR è usata per il differenziale, la potenza termica, le differenze e la diagnosi dell'impianto.",
+              "tv_offset": "Correzione della TV della fonte scelta per i controlli delle valvole della diagnosi dell'impianto.",
               "tvbh_offset": "Correzione di TVBH per i controlli delle valvole della diagnosi dell'impianto.",
-              "tr_offset": "Correzione di TR per i controlli delle valvole della diagnosi dell'impianto.",
+              "tr_offset": "Correzione della TR della fonte scelta per i controlli delle valvole della diagnosi dell'impianto.",
               "max_spread_tvbh_tv": "Con il miscelatore ACS a 0 % e oltre 600 L/h, una differenza maggiore per 10 minuti segnala la valvola a 3 vie come guasta.",
               "max_spread_tvbh_tr": "Con la valvola di bypass al 100 % e oltre 600 L/h, una differenza maggiore per 10 minuti segnala la valvola di bypass come guasta."
             }
@@ -1247,6 +1251,12 @@
         "auto": "Automatico",
         "i": "Protocollo I",
         "s": "Protocollo S"
+      }
+    },
+    "bus_source": {
+      "options": {
+        "can": "CAN",
+        "uart": "UART"
       }
     }
   },

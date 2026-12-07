@@ -116,7 +116,7 @@ async def test_values_read(
     assert _state(hass, "binary_sensor.daikin_uart_water_pump") == "on"
     assert hass.states.get("sensor.daikin_uart_voltage") is None  # disabled
     await _run(hass, freezer, 11)
-    assert _state(hass, "sensor.daikin_uart_temperature_spread") == "3.0"
+    assert _state(hass, "sensor.daikin_heat_pump_temperature_spread") == "3.0"
 
 
 async def test_answers_in_time(
@@ -125,13 +125,19 @@ async def test_answers_in_time(
     heat_pump: HeatPump,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Every register is asked again 5 s after its answer."""
+    """Every register is asked again 5 s after its answer, Tv every 2 s.
+
+    Without CAN the highest flow temperature comes from UART, so 0x61 is
+    asked more often.
+    """
     await _setup(hass, uart_esp)
     await _run(hass, freezer, FULL_POLL)
     assert set(heat_pump.uart_requests) == {0x00, 0x10, 0x20, 0x21, 0x30, 0x60, 0x61}
-    count = _requests(heat_pump, 0x61)
+    count = _requests(heat_pump, 0x60)
+    tv_count = _requests(heat_pump, 0x61)
     await _run(hass, freezer, 5.5)
-    assert _requests(heat_pump, 0x61) == count + 1
+    assert _requests(heat_pump, 0x60) == count + 1
+    assert _requests(heat_pump, 0x61) >= tv_count + 2
 
 
 @pytest.mark.freeze_time("2026-11-27 12:00:00+00:00")
@@ -191,7 +197,7 @@ async def test_erga_e(
     assert hass.states.get("sensor.daikin_uart_high_pressure") is None
     # (29.8 - 27.6) K * 4.19 kJ/(kg K) * 888 L/h / 3600 s/h
     await _run(hass, freezer, 11)
-    assert _state(hass, "sensor.daikin_uart_thermal_power") == "2.27"
+    assert _state(hass, "sensor.daikin_heat_pump_thermal_power") == "2.27"
 
 
 async def test_erga_e_subcooling(

@@ -1144,9 +1144,11 @@
             }
           },
           "error_checks": {
-            "name": "Diagnostic de l'installation (CAN)",
-            "description": "Corrections des sondes et limites des contrôles du diagnostic de l'installation.",
+            "name": "Diagnostic de l'installation",
+            "description": "Sources de TV et TR pour les valeurs de l'appareil pompe à chaleur, corrections des sondes et limites des contrôles du diagnostic de l'installation.",
             "data": {
+              "flow_source": "Température de départ (TV)",
+              "return_source": "Température de retour (TR)",
               "tv_offset": "Décalage TV",
               "tvbh_offset": "Décalage TVBH",
               "tr_offset": "Décalage TR",
@@ -1154,9 +1156,11 @@
               "max_spread_tvbh_tr": "Différence max. TVBH − TR"
             },
             "data_description": {
-              "tv_offset": "Correction de TV pour les contrôles des vannes du diagnostic de l'installation.",
+              "flow_source": "Bus dont la TV est utilisée pour l'écart, la puissance thermique, les différences, le maximum TV et le diagnostic de l'installation. CAN et UART mesurent avec leurs propres sondes ; elles peuvent différer d'environ 1 K.",
+              "return_source": "Bus dont la TR est utilisée pour l'écart, la puissance thermique, les différences et le diagnostic de l'installation.",
+              "tv_offset": "Correction de la TV de la source choisie pour les contrôles des vannes du diagnostic de l'installation.",
               "tvbh_offset": "Correction de TVBH pour les contrôles des vannes du diagnostic de l'installation.",
-              "tr_offset": "Correction de TR pour les contrôles des vannes du diagnostic de l'installation.",
+              "tr_offset": "Correction de la TR de la source choisie pour les contrôles des vannes du diagnostic de l'installation.",
               "max_spread_tvbh_tv": "Avec le mélangeur ECS à 0 % et plus de 600 L/h, une différence plus grande pendant 10 minutes signale la vanne 3 voies comme défectueuse.",
               "max_spread_tvbh_tr": "Avec la vanne de dérivation à 100 % et plus de 600 L/h, une différence plus grande pendant 10 minutes signale la vanne de dérivation comme défectueuse."
             }
@@ -1247,6 +1251,12 @@
         "auto": "Automatique",
         "i": "Protocole I",
         "s": "Protocole S"
+      }
+    },
+    "bus_source": {
+      "options": {
+        "can": "CAN",
+        "uart": "UART"
       }
     }
   },

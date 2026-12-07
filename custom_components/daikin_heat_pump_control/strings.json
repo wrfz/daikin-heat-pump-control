@@ -1144,9 +1144,11 @@
             }
           },
           "error_checks": {
-            "name": "System diagnosis (CAN)",
-            "description": "Sensor corrections and limits of the checks of the system diagnosis.",
+            "name": "System diagnosis",
+            "description": "Sources of TV and TR for the values of the heat pump device, sensor corrections and limits of the checks of the system diagnosis.",
             "data": {
+              "flow_source": "Flow temperature (TV)",
+              "return_source": "Return temperature (TR)",
               "tv_offset": "Offset TV",
               "tvbh_offset": "Offset TVBH",
               "tr_offset": "Offset TR",
@@ -1154,9 +1156,11 @@
               "max_spread_tvbh_tr": "Max. difference TVBH − TR"
             },
             "data_description": {
-              "tv_offset": "Correction of TV for the valve checks of the system diagnosis.",
+              "flow_source": "Bus whose TV the spread, thermal power, differences, TV maximum and system diagnosis use. CAN and UART measure with their own sensors; they can differ by about 1 K.",
+              "return_source": "Bus whose TR the spread, thermal power, differences and system diagnosis use.",
+              "tv_offset": "Correction of TV of the chosen source for the valve checks of the system diagnosis.",
               "tvbh_offset": "Correction of TVBH for the valve checks of the system diagnosis.",
-              "tr_offset": "Correction of TR for the valve checks of the system diagnosis.",
+              "tr_offset": "Correction of TR of the chosen source for the valve checks of the system diagnosis.",
               "max_spread_tvbh_tv": "With the hot water mixer at 0 % and more than 600 L/h, a larger difference for 10 minutes reports the 3-way valve as defective.",
               "max_spread_tvbh_tr": "With the bypass valve at 100 % and more than 600 L/h, a larger difference for 10 minutes reports the bypass valve as defective."
             }
@@ -1247,6 +1251,12 @@
         "auto": "Automatic",
         "i": "Protocol I",
         "s": "Protocol S"
+      }
+    },
+    "bus_source": {
+      "options": {
+        "can": "CAN",
+        "uart": "UART"
       }
     }
   },

@@ -260,7 +260,8 @@ testbar.
   vorzeichenbehaftet oder nicht, Teiler, Bereichsprüfung, „kein Wert“-Kennung, Wertetabellen;
   Sonderkodierungen (Leistungen in 0,01 kW, Heizstab-Bits 3/6/9 kW, externer Fühler).
 - Alle 110 Entities der Komponente plus die Zusatz-Entities: berechnete Sensoren (thermische Leistung
-  roh/geglättet, Spreizung roh/geglättet, Tv−TvBH, TvBH−Tr, Vorlauf-Soll−Tv, `tv_max`), Systemzeit und
+  roh/geglättet, Spreizung roh/geglättet, Tv−TvBH, TvBH−Tr, Vorlauf-Soll−Tv, `tv_max`; am Gerät
+  „Wärmepumpe“, 6.3), Systemzeit und
   -datum, Taste „Warmwasser bereiten“, Schalter „Abtau-Optimierung“.
 - Abfrage: je Entity ein Intervall (Standard 30 s, einzelne kürzer, z. B. Durchfluss 10 s,
   Betriebsmodus 5 s; Gruppen Abschnitt 4), immer nur eine offene Anfrage, 250 ms Busruhe, verloren
@@ -277,7 +278,7 @@ testbar.
 - Fehlercode (`error_code`): der Code der RoCon 1:1 als Zustand (Schlüssel aus der Tabelle,
   z. B. `e9001`, `no_error`), Attribut `code` mit der Zahl, wie die RoCon sie sendet; keine eigene
   Logik.
-- Anlagendiagnose (`system_diagnosis`, eigene Entity am CAN-Gerät, `sensor` mit Geräteklasse `enum`,
+- Anlagendiagnose (`system_diagnosis`, eigene Entity am Gerät „Wärmepumpe“ (6.3), `sensor` mit Geräteklasse `enum`,
   Kategorie Diagnose, standardmäßig aktiv): vier Prüfungen auf Fehler, die die RoCon nicht selbst
   meldet (3-Wege-Ventil Warmwasser defekt, Bypassventil defekt, zu geringe Spreizung, fehlender
   Durchfluss) mit den Haltezeiten 10/10/20/5 min und der Mindestspreizung abhängig von Tv
@@ -286,8 +287,8 @@ testbar.
   abgelaufen ist; die folgenden laufen dann nicht). Geprüft wird, wenn sich ein Eingangswert ändert,
   und wenn eine Haltezeit abläuft (bei der nächsten Antwort danach). Fehlt ein Eingangswert
   (noch nicht gelesen, unplausibel), ist der Zustand unbekannt. Die Entity fordert ihre Eingänge
-  selbst an, unabhängig vom Fehlercode. Offsets und Grenzwerte im Options-Flow, Abschnitt
-  „Anlagendiagnose (CAN)“; Haltezeiten fest.
+  selbst an, unabhängig vom Fehlercode; Tv und Tr kommen aus den gewählten Quellen (6.3). Quellen, Offsets
+  und Grenzwerte im Options-Flow, Abschnitt „Anlagendiagnose“; Haltezeiten fest.
 - Softwarestand des Reglers (an der eigenen Anlage mit dem Aufkleber der RoCon BM1 belegt,
   „BE/BM-366-02 G“):
   - Register am Regler (0x180): `FA 01 99` Softwarenummer (u16, z. B. 366), `FA 01 9A` Revision
@@ -410,7 +411,8 @@ testbar.
     Abtau-Bit) gilt die neue Rolle erst ab dem ersten neuen Außengeräte-Frame (das Außengerät
     aktualisiert alle ~15 s bei CAV3, ~26 s bei W1, dazwischen wiederholt das Innengerät den alten
     Frame); bis dahin unbekannt. Keine feste Wartezeit: die umgekehrte Phase dauert nur 1–5 min.
-- Berechnet: thermische Leistung roh/geglättet, Spreizung roh/geglättet; Unterkühlung und
+- Berechnet: thermische Leistung roh/geglättet, Spreizung roh/geglättet (am Gerät „Wärmepumpe“, mit
+  Vorlauf/Rücklauf aus UART, 6.3); Unterkühlung und
   Heißgas-Überhitzung nur bei `pressure_side_heating: high`, im Heizbetrieb bzw. Warmwasser mit
   laufendem Verdichter, je neuem Außengeräte-Frame (der Flüssigkeitsfühler sitzt am
   Innen-Wärmetauscher, der nur dann Kondensator ist); sonst unbekannt. Bei `low` gibt es sie nicht.
@@ -520,7 +522,43 @@ verwendet, wenn eingeschickte Logs sie belegen.
   - Der Schalter übersteht Neustarts, solange der Nutzer ihn gestellt hat; sonst gilt der Standard.
     Der gemerkte Modus übersteht keinen Neustart.
 - Warmwasser bereiten: T-WW-Soll 1 auf 70 °C, nach der Bestätigung den alten Wert zurück.
-- Wenn CAN und UART beide laufen, bleiben die Werte beider Busse getrennt erhalten (wie heute).
+- Wenn CAN und UART beide laufen, bleiben die Messwerte beider Busse getrennt erhalten (wie heute);
+  die Werte der Wasserseite (unten) gibt es nur einmal.
+- Werte der Wasserseite (Gerät „Wärmepumpe“): alles, was aus Tv, Tv<sub>BH</sub> und Tr abgeleitet ist,
+  gibt es genau einmal, an einem eigenen Gerät „Wärmepumpe“ (Identifier `<entry_id>_heat_pump`):
+  Spreizung (roh/geglättet), thermische Leistung (roh/geglättet), Tv−Tv<sub>BH</sub>, Tv<sub>BH</sub>−Tr,
+  Vorlauf-Soll−Tv, TV-Maximum (`tv_max`) und die Anlagendiagnose. Am CAN- und UART-Gerät bleiben die
+  Messwerte selbst; Unterkühlung, Heißgas-Überhitzung, Drücke und Temperaturen nach Rolle
+  (Kältekreis) bleiben am UART-Gerät.
+  - Hintergrund: Bei V4/V5 messen CAN (RoCon: t<sub>V1</sub>, t<sub>R1</sub> im FLS) und UART (A1P:
+    t<sub>V2</sub>, t<sub>R2</sub>) Vor- und Rücklauf mit eigenen Fühlern. In den Logs der Nutzer
+    weicht je Anlage entweder Tv oder Tr ab, um bis zu 1,2 K (CAN − UART bei fünf Anlagen: dreimal
+    Tr +0,7…+1,2 K, zweimal Tv +0,7…+1,2 K; bei einer davon belegt über Tv<sub>BH</sub> = Tr bei
+    Warmwasser mit Bypass 100 %: t<sub>R1</sub> zu hoch). Alle übrigen
+    Werte stimmen überein oder gibt es nur auf einem Bus: Tv<sub>BH</sub> ist ein Fühler (A1P, an CAN
+    weitergereicht, ±0,1 K), Vorlauf-Soll ±0,1 K, Speichertemperatur t<sub>DHW1</sub>/t<sub>DHW2</sub>
+    ≤ 0,5 K, Durchfluss über UART nur beim ERGA. Bei ECH₂O/Ultra lesen beide Busse dieselben Fühler
+    (alle Werte ±0,1 K). Zwei Pakete abgeleiteter Werte brächten nur zwei leicht verschiedene
+    Rechnungen derselben Messung.
+  - Quellen (Options-Flow, Abschnitt „Anlagendiagnose“, nur mit beiden Bussen): **Vorlauf**
+    (`flow_source`) und **Rücklauf** (`return_source`), je `can` oder `uart`, Standard `can`.
+    Tv kommt aus der Vorlauf-Quelle, Tr aus der Rücklauf-Quelle. Alle anderen Eingänge –
+    Tv<sub>BH</sub>, Durchfluss, Vorlauf-Soll, Speichertemperatur, Betriebsart, Verdichter, Mischer-
+    und Bypassstellung – kommen von CAN (bei Anlagen nur mit UART aus UART, soweit vorhanden).
+    Liefert eine gewählte Quelle nichts (Bus weg, Wert fehlt), sind die davon abhängigen Werte
+    unbekannt; kein Ausweichen auf den anderen Bus.
+  - Jeder Wert des Pakets hat die Attribute `flow_source` und `return_source` (soweit er Tv bzw. Tr
+    nutzt), damit ein Sprung im Verlauf nach dem Umstellen erklärbar bleibt.
+  - Die Offsets der Anlagendiagnose gelten für den Fühler der jeweiligen Quelle (Offset TV für die
+    Vorlauf-Quelle, Offset TR für die Rücklauf-Quelle, Offset TVBH für Tv<sub>BH</sub>).
+  - TV-Maximum: aus der Vorlauf-Quelle; bei CAN wie bisher (`tv` intern alle 2 s), bei UART ist
+    0x61 dann 2 s statt 5 s nach seiner Antwort wieder fällig (das Innengerät liefert Tv bei jeder
+    Abfrage frisch, belegt bei 5 s); mit den übrigen Registern dazwischen etwa alle 2–3 s.
+  - Glättung, Formeln und Prüfungen wie bisher, nur mit den Eingängen der Quellen.
+  - Migration: Die Werte des Pakets übernehmen die unique_ids der CAN-Entities (bei Anlagen nur mit
+    UART die der UART-Entities), damit Verlauf und Statistik weiterlaufen; sie wechseln ans Gerät
+    „Wärmepumpe“. Die jeweils doppelten Entities des anderen Busses werden aus der Registry
+    entfernt.
 
 ### 6.4 Diagnose je Knoten
 
@@ -670,8 +708,8 @@ Umsetzung (Teil 5):
   | `tv` / `tr` / `tvbh` | `tv` / `tr` / `tvbh` | `tv` / `tr` / `tv_bh` |
   | `tv_uart` / `tr_uart` / `tvbh_uart` | – | `tv` / `tr` / `tv_bh`, nur wenn die erste Zeile von CAN kommt |
   | `target_supply_temperature` | `target_supply_temperature` | `supply_setpoint` |
-  | `temperature_spread` | `temperature_spread` (geglättet; die rohe ist standardmäßig aus) | `temperature_spread` |
-  | `thermal_power` | `thermal_power` (wie bisher geglättet) | `thermal_power` |
+  | `temperature_spread` | Gerät „Wärmepumpe“ (geglättet; die rohe ist standardmäßig aus; Quellen 6.3) | – |
+  | `thermal_power` | Gerät „Wärmepumpe“ (wie bisher geglättet; Quellen 6.3) | – |
   | `flow_rate` / `circulation_pump` | `flow_rate` / `circulation_pump` | `flow_rate` / `circulation_pump` |
   | `pump_running` | `status_kesselpumpe` | `water_pump` |
   | `compressor_running` | `status_kompressor` | – |
@@ -680,7 +718,7 @@ Umsetzung (Teil 5):
   | `hot_water_setpoint` | `target_hot_water_temperature_1` | `dhw_setpoint` |
   | `dhw_mixer_position` / `bypass_valve` | `dhw_mixer_position` / `bypass_valve` | – |
   | `error_code` / `operating_mode` | `error_code` / `operating_mode` | – |
-  | `system_diagnosis` | `system_diagnosis` (Anlagendiagnose) | – |
+  | `system_diagnosis` | Gerät „Wärmepumpe“ (Anlagendiagnose, Quellen 6.3) | – |
   | `room_thermostat` | `room_therm` (Einstellung Raumthermostat) | – |
   | `mode_of_operating` | `mode_of_operating` | `mode_of_operating` |
   | `liquid_temperature` | `tliq` | `t_liq` |
@@ -1224,13 +1262,14 @@ Tests und Frontend-Build.
 | Test-Umgebung | `pytest-homeassistant==2026.11.3` (offizieller Nachfolger von `pytest-homeassistant-custom-component`, das ab 2026.11 nicht mehr funktioniert) |
 | Schreiben aus HA | Dienstaufruf wartet auf das Rücklesen, Fehler übersetzt |
 | Fehlercode / Anlagendiagnose | Fehlercode 1:1 (Attribut `code`); Prüfungen als eigene Entity `system_diagnosis` (nur der erste Befund, Diagnose, im Dashboard unter dem Fehlercode) |
+| Werte der Wasserseite | ein Paket am Gerät „Wärmepumpe“ (Spreizung, Leistung, Differenzen, TV-Maximum, Anlagendiagnose); Quelle von Vorlauf (Tv) und Rücklauf (Tr) je wählbar CAN oder UART, Standard CAN, übrige Eingänge von CAN, ohne Ausweichen; Attribute `flow_source`/`return_source`; unique_ids von CAN übernommen (6.3) |
 | Zähler Schreibvorgänge | alle gesendeten Schreib-Frames, auch Logik und `send_raw_can` |
 | `send_raw_can` | erste passende Antwort (gleiches Register), höchstens 3 s |
 | Heizkurvenadaption schreiben | zurückgestellt bis zum Test an der Anlage (Teil 6) |
 | Durchfluss UART | 0x62 liefert l/min ×10; umgerechnet in L/h wie CAN |
 | UART-Werte je Gerät | Geräteprofile als Daten: belegt → aktiv, unbelegt → angelegt und deaktiviert, fehlt → nicht angelegt |
 | UART ohne Antwort | nach 3 Fehlschlägen nur noch alle 10 min, Werte `unavailable`, einmal Warnung |
-| Options-Flow „Bus und Abfrage“ | Abschnitte Geräte (Innen- und Außengerät, nur Auswahl) / Abfrageintervalle (CAN) / Anlagendiagnose (CAN) / Protokoll (UART; Beschreibung beginnt mit „Nur zur Fehlersuche“) / Mehrere Home-Assistant-Instanzen (alle außer Geräte zugeklappt; Namen einheitlich „Thema (Bus)“); Außengeräte beschriftet mit Baureihe, Kältemittel, kW und Netzanschluss (230 V / 3×400 V), sortiert nach Baureihe; Aufbau der Modellbezeichnung als Hilfetext. Kein Baum, kein Raster (gibt der Flow nicht her) |
+| Options-Flow „Bus und Abfrage“ | Abschnitte Geräte (Innen- und Außengerät, nur Auswahl) / Abfrageintervalle (CAN) / Anlagendiagnose (mit Quelle von Vorlauf und Rücklauf) / Protokoll (UART; Beschreibung beginnt mit „Nur zur Fehlersuche“) / Mehrere Home-Assistant-Instanzen (alle außer Geräte zugeklappt; Namen einheitlich „Thema (Bus)“); Außengeräte beschriftet mit Baureihe, Kältemittel, kW und Netzanschluss (230 V / 3×400 V), sortiert nach Baureihe; Aufbau der Modellbezeichnung als Hilfetext. Kein Baum, kein Raster (gibt der Flow nicht her) |
 | Dashboard-Konfiguration | zentral im Options-Flow (externe Werte, Info-Box); Card-Editor nur Darstellung |
 | Wert-IDs Dashboard | nach Bedeutung ohne Bus (`tv`, `cop`); CAN vor UART, fest; deaktivierte Entity zählt als fehlend |
 | TV/TVBH/TR im Dashboard | wie bisher beide Werte: CAN oben, UART in der zweiten Zeile (nur wenn oben CAN steht) |

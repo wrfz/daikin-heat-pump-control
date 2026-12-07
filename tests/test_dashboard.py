@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.daikin_heat_pump_control import panel
+from custom_components.daikin_heat_pump_control import panel, water
 from custom_components.daikin_heat_pump_control.coordinator import entity_defaults
 from custom_components.daikin_heat_pump_control.dashboard import (
     BUS_VALUES,
@@ -53,14 +53,22 @@ def _svg_value_ids(text: str) -> set[str]:
 
 
 def test_bus_keys_exist() -> None:
-    """Every bus key of the value table is a key of the bus tables."""
-    can_keys = set(entity_defaults())
-    uart_keys = {value.key for value in UART_VALUES} | {c.key for c in COMPUTED}
+    """Every bus key of the value table is a key of the bus tables.
+
+    The values of the water side keep the unique ids of CAN (without CAN of
+    UART), so they count as keys of both.
+    """
+    can_defaults = {**entity_defaults(), **water.defaults(True, ())}
+    uart_keys = (
+        {value.key for value in UART_VALUES}
+        | {c.key for c in COMPUTED}
+        | set(water.KEYS)
+    )
     for value in BUS_VALUES:
         assert value.can is not None or value.uart is not None
-        assert value.can is None or value.can in can_keys, value
+        assert value.can is None or value.can in can_defaults, value
         # The schematic shows its values without enabling entities first.
-        assert value.can is None or entity_defaults()[value.can], value
+        assert value.can is None or can_defaults[value.can], value
         assert value.uart is None or value.uart in uart_keys, value
     assert set(INFO_VALUES) <= VALUE_IDS
     assert len(VALUE_IDS) == len(BUS_VALUES) + len(EXTERNAL_VALUES)

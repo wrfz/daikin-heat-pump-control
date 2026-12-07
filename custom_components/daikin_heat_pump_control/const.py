@@ -109,6 +109,9 @@ CONF_TVBH_OFFSET: Final = "tvbh_offset"
 CONF_TR_OFFSET: Final = "tr_offset"
 CONF_MAX_SPREAD_TVBH_TV: Final = "max_spread_tvbh_tv"
 CONF_MAX_SPREAD_TVBH_TR: Final = "max_spread_tvbh_tr"
+# Bus of the flow and of the return temperature of the water side.
+CONF_FLOW_SOURCE: Final = "flow_source"
+CONF_RETURN_SOURCE: Final = "return_source"
 DEFAULT_MAX_SPREAD: Final = 0.3
 
 # Dashboard (panel and card).

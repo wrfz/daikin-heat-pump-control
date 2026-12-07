@@ -7,6 +7,7 @@ import re
 from data.saturation_1k import R32, R410A
 import pytest
 
+from custom_components.daikin_heat_pump_control import water
 from custom_components.daikin_heat_pump_control.const import OUTDOOR_UNITS
 from custom_components.daikin_heat_pump_control.indoor import indoor_protocol
 from custom_components.daikin_heat_pump_control.uart import saturation_tables
@@ -310,12 +311,10 @@ def test_entities_per_profile() -> None:
         "tgt_cond_temp",
     ):
         assert key not in cav3
-    assert cav3["temperature_spread"] is True
-    assert cav3["temperature_spread_raw"] is False
+    assert "temperature_spread" not in cav3  # the water side computes it
     assert "dhw_priority" not in cav3
     erga = uart_entities(OUTDOOR_UNIT_PROFILES["ERGA06EAV3"], Protocol.I)
-    assert erga["thermal_power"] is True
-    assert erga["thermal_power_raw"] is False
+    assert "thermal_power" not in erga
     assert "subcooling" not in erga
     assert "refrigerant_high_pressure" not in erga
     assert erga["inv_prim_current"] is False
@@ -331,8 +330,6 @@ def test_entities_per_profile() -> None:
         "dhw_temp",
         "circulation_pump",
         "dhw_priority",
-        "temperature_spread",
-        "temperature_spread_raw",
     }
 
 
@@ -467,3 +464,16 @@ def _chord_error(refrigerant: Refrigerant, t1: float, t2: float) -> float:
         chord = t1 + (pressure - p1) * (t2 - t1) / (p2 - p1)
         error = max(error, abs(chord - temperature))
     return error
+
+
+def test_water_side_without_can() -> None:
+    """Without CAN the water side offers what the UART inputs allow."""
+    cav3 = uart_entities(OUTDOOR_UNIT_PROFILES["RRLQ008CAV3"], Protocol.I)
+    values = water.defaults(False, cav3)
+    assert values["temperature_spread"] is True
+    assert values["temperature_spread_raw"] is False
+    assert values["tv_max"] is True
+    assert "thermal_power" not in values  # no flow rate over UART
+    assert "system_diagnosis" not in values  # the valve positions are CAN only
+    erga = uart_entities(OUTDOOR_UNIT_PROFILES["ERGA06EAV3"], Protocol.I)
+    assert water.defaults(False, erga)["thermal_power"] is True

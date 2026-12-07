@@ -117,8 +117,17 @@ class LineBuilder:
             fields["event"] = event
         self._line(direction, esp, **fields)
 
-    def computed(self, states: Mapping[str, object], keys: Iterable[str]) -> None:
-        """Add a line with the computed values among `keys` (sorted), if any."""
+    def computed(
+        self,
+        states: Mapping[str, object],
+        keys: Iterable[str],
+        *,
+        bus: Bus | None = None,
+    ) -> None:
+        """Add a line with the computed values among `keys` (sorted), if any.
+
+        `bus` names the line for values of another bus (the water side).
+        """
         values = [
             value_entry(
                 key,
@@ -129,7 +138,9 @@ class LineBuilder:
             if key in COMPUTED_FORMAT
         ]
         if values:
-            self._line(CALC, self.now, values=values)
+            line = self._line(CALC, self.now, values=values)
+            if bus is not None:
+                line["bus"] = bus.value
 
     def event(self, kind: str, esp: int | None = None, **details: Any) -> None:
         """Add an event such as a request without answer (at `esp` or now)."""

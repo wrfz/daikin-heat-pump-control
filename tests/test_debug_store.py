@@ -513,9 +513,15 @@ async def test_store_recording_on_and_off(
     page = await store.async_lines(buses=["can"], limit=50)
     assert page["lines"]
     assert {line["bus"] for line in page["lines"]} == {"can"}
-    # UART computes values as well, e.g. the spread
-    uart_calc = await store.async_lines(buses=["uart"], text='"calc"', limit=1000)
+    # the water side logs its values once, with the bus of its unique ids
+    can_calc = await store.async_lines(buses=["can"], text='"calc"', limit=1000)
     assert any(
+        value["key"] == "temperature_spread_raw"
+        for line in can_calc["lines"]
+        for value in line["values"]
+    )
+    uart_calc = await store.async_lines(buses=["uart"], text='"calc"', limit=1000)
+    assert not any(
         value["key"] == "temperature_spread_raw"
         for line in uart_calc["lines"]
         for value in line["values"]

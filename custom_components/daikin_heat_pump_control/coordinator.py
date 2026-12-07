@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime
 import logging
 import math
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -52,23 +52,12 @@ from .debug import (
     value_entry,
 )
 from .logic.defrost import ANTIFREEZE_OFF, STANDBY, SUMMER, DefrostOptimizer
-from .logic.derived import (
-    DERIVED,
-    SMOOTHED,
-    Derived,
-    WindowMax,
-    controller_software,
-    system_time,
-)
-from .logic.errors import (
-    INPUTS as DIAGNOSIS_INPUTS,
-    OK,
-    ErrorDetection,
-    ErrorSettings,
-    known,
-)
-from .logic.smoothing import Smoother
+from .logic.derived import WindowMax, controller_software, system_time
+from .logic.errors import ErrorSettings
 from .storage import CanStorage
+
+if TYPE_CHECKING:
+    from .water import WaterSide
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,8 +66,6 @@ TV_MAX: Final = "tv_max"
 SYSTEM_TIME: Final = "system_time"
 CONTROLLER_SOFTWARE: Final = "controller_software"
 ERROR_CODE: Final = "error_code"
-SYSTEM_DIAGNOSIS: Final = "system_diagnosis"
-TEMPERATURE_SPREAD: Final = "temperature_spread"
 OPERATING_STATE: Final = "mode_of_operating"
 OPERATING_MODE: Final = "operating_mode"
 ANTIFREEZE: Final = "temperature_antifreeze"
@@ -96,37 +83,24 @@ WRITE_TIMEOUT: Final = 30.0
 type CanState = float | bool | str | datetime | None
 
 # Computed entities that are disabled by default.
-COMPUTED_DISABLED_BY_DEFAULT: Final = frozenset(
-    {"thermal_power_raw", "temperature_spread_raw", SYSTEM_TIME}
-)
+COMPUTED_DISABLED_BY_DEFAULT: Final = frozenset({SYSTEM_TIME})
 
-# Values the extra entities and the system diagnosis need.
+# Values the extra entities need.
 EXTRA_INPUTS: Final[dict[str, tuple[str, ...]]] = {
     OPTIMIZED_DEFROSTING: (OPERATING_MODE, OPERATING_STATE, ANTIFREEZE),
     DHW_RUN: (HOT_WATER_SETPOINT,),
-    SYSTEM_DIAGNOSIS: tuple(
-        key for key in DIAGNOSIS_INPUTS if key in CAN_VALUES_BY_KEY
-    ),
 }
-_DIAGNOSIS_INPUTS: Final = frozenset(DIAGNOSIS_INPUTS)
 
 
 def computed_keys() -> list[str]:
-    """Return the keys of the computed and extra entities."""
-    keys = [derived.key for derived in DERIVED]
-    keys.extend(SMOOTHED)
-    keys.extend(
-        (
-            TV_MAX,
-            SYSTEM_TIME,
-            CONTROLLER_SOFTWARE,
-            OPTIMIZED_DEFROSTING,
-            DHW_RUN,
-            WRITES_TODAY,
-            SYSTEM_DIAGNOSIS,
-        )
-    )
-    return keys
+    """Return the keys of the computed and extra entities of the CAN device."""
+    return [
+        SYSTEM_TIME,
+        CONTROLLER_SOFTWARE,
+        OPTIMIZED_DEFROSTING,
+        DHW_RUN,
+        WRITES_TODAY,
+    ]
 
 
 def entity_defaults() -> dict[str, bool]:
@@ -166,7 +140,7 @@ def polling_intervals(options: Mapping[str, Any]) -> dict[str, float]:
 
 
 def error_settings(options: Mapping[str, Any]) -> ErrorSettings:
-    """Return the settings of the error code checks."""
+    """Return the settings of the checks of the system diagnosis."""
     return ErrorSettings(
         tv_offset=float(options.get(CONF_TV_OFFSET, 0.0)),
         tvbh_offset=float(options.get(CONF_TVBH_OFFSET, 0.0)),
@@ -180,25 +154,16 @@ def error_settings(options: Mapping[str, Any]) -> ErrorSettings:
     )
 
 
-def expand_active(active: Iterable[str]) -> set[str]:
-    """Add the computed values the logic needs to the active entity keys."""
-    active = set(active)
-    if SYSTEM_DIAGNOSIS in active:
-        active.add(TEMPERATURE_SPREAD)
-    return active
-
-
 def needed_values(active: Iterable[str]) -> set[str]:
-    """Return the table keys to poll for the given active entity keys.
+    """Return the table keys to poll for the given active keys.
 
-    The software version is always polled: the head of the logs needs it.
+    The active keys are entity keys and the table keys other parts need (the
+    water side). The software version is always polled: the head of the logs
+    needs it.
     """
-    active = expand_active(active)
+    active = set(active)
     needed = {key for key in active if key in CAN_VALUES_BY_KEY}
     needed.update(SOFTWARE_PARTS)
-    for derived in DERIVED:
-        if derived.key in active or derived.smoothed in active:
-            needed.update(derived.inputs)
     if SYSTEM_TIME in active:
         needed.update(SYSTEM_TIME_PARTS)
     if TV_MAX in active:
@@ -250,16 +215,18 @@ class CanCoordinator:
         active: Iterable[str],
         intervals: Mapping[str, float],
         storage: CanStorage,
-        settings: ErrorSettings | None = None,
         log: BusLog | None = None,
         values: Mapping[str, CanValue] = CAN_VALUES_BY_KEY,
         defrost_default: bool = False,
     ) -> None:
-        """Initialize the coordinator for the given active entity keys.
+        """Initialize the coordinator for the given active keys.
 
-        `values` are the values by key as this heat pump takes them when
-        written (see `can_values`). `defrost_default` is the state of the
-        defrost switch until the user sets it.
+        `active` holds the keys of the enabled entities and the table keys
+        the water side needs; `tv_max` in it keeps the highest flow
+        temperature for the water side. `values` are the values by key as
+        this heat pump takes them when written (see `can_values`).
+        `defrost_default` is the state of the defrost switch until the user
+        sets it.
         """
         self.defrost_default = defrost_default
         self.hass = hass
@@ -269,7 +236,8 @@ class CanCoordinator:
         self._overflows: int | None = None
         self.channel = channel
         self.storage = storage
-        active = expand_active(active)
+        self.water: WaterSide | None = None
+        active = set(active)
         needed = needed_values(active)
         poll_intervals = dict(intervals)
         self._tv_window: WindowMax | None = None
@@ -281,21 +249,7 @@ class CanCoordinator:
             (value for value in CAN_VALUES if value.key in needed), poll_intervals
         )
         self.scheduler.on_lost = self._on_lost
-        self._derived: dict[str, list[Derived]] = defaultdict(list)
-        for derived in DERIVED:
-            if derived.key in active or derived.smoothed in active:
-                for key in derived.inputs:
-                    self._derived[key].append(derived)
-        self._smoothers: dict[str, Smoother] = {
-            key: Smoother() for key in SMOOTHED if key in active
-        }
         self._system_time = SYSTEM_TIME in active
-        self._errors = (
-            ErrorDetection(settings or ErrorSettings())
-            if SYSTEM_DIAGNOSIS in active
-            else None
-        )
-        self._diagnosis_due: int | None = None
         self._defrost = DefrostOptimizer() if OPTIMIZED_DEFROSTING in active else None
         self._states: dict[str, CanState] = {}
         self._raw: dict[str, int] = {}
@@ -394,6 +348,8 @@ class CanCoordinator:
         self._available = available
         if not available:
             self._reset()
+        if self.water is not None:
+            self.water.update()
         self._notify(list(self._listeners))
 
     def _reset(self) -> None:
@@ -401,9 +357,6 @@ class CanCoordinator:
         self._states.clear()
         self._raw.clear()
         self._updated.clear()
-        self._diagnosis_due = None
-        for smoother in self._smoothers.values():
-            smoother.reset()
         if self._tv_window is not None:
             self._tv_window.reset()
 
@@ -438,12 +391,8 @@ class CanCoordinator:
                 )
                 continue
             self._apply(value.key, decoded, timestamp, changed)
-        for key, smoother in self._smoothers.items():
-            if smoother.update(now / 1000):
-                self._set(key, smoother.value, changed)
-        self._diagnose(now, changed)
-        if lines is not None:
-            lines.computed(self._states, changed)
+        if self.water is not None:
+            self.water.update(lines)
         self._notify(changed)
         if (
             self.channel.available
@@ -535,43 +484,12 @@ class CanCoordinator:
             return
         self._states[key] = state
         changed.add(key)
-        for derived in self._derived.get(key, ()):
-            value = derived.compute(self._states)
-            self._set(derived.key, value, changed)
-            if derived.smoothed in self._smoothers:
-                self._smoothers[derived.smoothed].set_raw(value)
-        if self._errors is not None:
-            self._errors.changed(key)
         if self._defrost is not None and key == ANTIFREEZE:
             # the switch shows whether the optimization acts
             self._update_defrost_issue()
             changed.add(OPTIMIZED_DEFROSTING)
         if self._defrost is not None and self.master:
             self._defrost_on_change(key, previous, state)
-
-    # --------------------------------------------------- system diagnosis
-
-    def _diagnose(self, now: int, changed: set[str]) -> None:
-        """Run the checks when an input changed or a holding time ran out."""
-        errors = self._errors
-        if errors is None:
-            return
-        due = self._diagnosis_due
-        if not (changed & _DIAGNOSIS_INPUTS) and (due is None or now <= due):
-            return
-        state: str | None = None
-        if known(self._states):
-            finding = errors.evaluate(self._states, now)
-            state = OK if finding is None else str(finding)
-        self._diagnosis_due = errors.next_due(now)
-        previous = self._states.get(SYSTEM_DIAGNOSIS)
-        if state == previous:
-            return
-        if state not in (None, OK):
-            _LOGGER.warning("System diagnosis found a fault: %s", state)
-        elif previous not in (None, OK):
-            _LOGGER.info("System diagnosis no longer finds %s", previous)
-        self._set(SYSTEM_DIAGNOSIS, state, changed)
 
     # ------------------------------------------------- optimized defrosting
 

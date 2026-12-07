@@ -15,6 +15,7 @@ from .can.table import CAN_VALUES_BY_KEY, StateValue
 from .const import DOMAIN, Bus
 from .coordinator import CanCoordinator, CanState
 from .uart_coordinator import UartCoordinator, UartState
+from .water import WaterSide
 
 if TYPE_CHECKING:
     from .runtime import DaikinConfigEntry
@@ -31,6 +32,14 @@ def bridge_device_identifier(mac: str) -> tuple[str, str]:
 def bus_device_identifier(entry: ConfigEntry, bus: Bus) -> tuple[str, str]:
     """Return the device identifier of a bus device."""
     return (DOMAIN, f"{entry.entry_id}_{bus}")
+
+
+def heat_pump_device_identifier(entry: ConfigEntry) -> tuple[str, str]:
+    """Return the device identifier of the values of the water side."""
+    return (DOMAIN, f"{entry.entry_id}_heat_pump")
+
+
+HEAT_PUMP_DEVICE_NAME = "Daikin Heat Pump"
 
 
 def _bridge_model(node: BridgeNode) -> str:
@@ -67,6 +76,16 @@ def async_register_devices(
             manufacturer="Daikin",
             model=BUS_DEVICE_MODELS[bus],
             via_device_id=bridge_ids[channel.node.mac],
+        )
+        identifiers.add(identifier)
+    if entry.runtime_data.water is not None:
+        identifier = heat_pump_device_identifier(entry)
+        registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={identifier},
+            name=HEAT_PUMP_DEVICE_NAME,
+            manufacturer="Daikin",
+            model="Water side (CAN/UART)",
         )
         identifiers.add(identifier)
     return identifiers
@@ -231,3 +250,43 @@ def async_update_bridge_device(node: BridgeNode) -> None:
         return
     if device.sw_version != node.info.bridge_version:
         registry.async_update_device(device.id, sw_version=node.info.bridge_version)
+
+
+class WaterEntity(Entity):
+    """Value of the water side, computed from the buses chosen for Tv and Tr.
+
+    The unique id keeps the one of the bus the values belong to (CAN, else
+    UART), so that history and statistics go on.
+    """
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(self, water: WaterSide, description: EntityDescription) -> None:
+        """Initialize the entity."""
+        self.water = water
+        self.entity_description = description
+        entry = water.entry
+        self._attr_unique_id = bus_unique_id(entry, water.bus, description.key)
+        self._attr_device_info = DeviceInfo(
+            identifiers={heat_pump_device_identifier(entry)}
+        )
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return True while the bus of the package can be used."""
+        return self.water.available
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        """Subscribe to changes of the value."""
+        self.async_on_remove(
+            self.water.async_add_listener(
+                self.entity_description.key, self._handle_update
+            )
+        )
+
+    @callback
+    def _handle_update(self) -> None:
+        self.async_write_ha_state()

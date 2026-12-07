@@ -50,6 +50,10 @@ def no_can_polling() -> Generator[None]:
             return_value={},
         ),
         patch(
+            "custom_components.daikin_heat_pump_control.water.defaults",
+            return_value={},
+        ),
+        patch(
             "custom_components.daikin_heat_pump_control.coordinator.SOFTWARE_PARTS",
             (),
         ),

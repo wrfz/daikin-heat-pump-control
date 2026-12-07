@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 import logging
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
@@ -22,7 +22,7 @@ from .debug import (
     format_state,
     value_entry,
 )
-from .logic.derived import DERIVED, Derived
+from .logic.derived import WindowMax
 from .logic.pressure_roles import (
     INPUTS as ROLE_INPUTS,
     PRESSURE,
@@ -41,7 +41,6 @@ from .logic.refrigerant import (
     CircuitValues,
     RefrigerantCircuit,
 )
-from .logic.smoothing import Smoother
 from .storage import SurveyStorage
 from .uart.protocol import (
     I_PROBE_REGISTER,
@@ -66,13 +65,18 @@ from .uart.table import (
     unit_values,
 )
 
+if TYPE_CHECKING:
+    from .water import WaterSide
+
 _LOGGER = logging.getLogger(__name__)
 
 # Poll the bridge this often while an answer is expected.
 ANSWER_POLL_INTERVAL: Final = 0.1
 
-TEMPERATURE_SPREAD: Final = "temperature_spread"
-THERMAL_POWER: Final = "thermal_power"
+TV: Final = "tv"
+TV_MAX: Final = "tv_max"
+# 0x61 (Tv) is asked this often while the highest flow temperature is kept.
+TV_MAX_POLL_INTERVAL_MS: Final = 2000
 
 type UartState = StateValue
 # Progress of a survey: {"progress", "total"}, {"done", "survey"} or {"aborted"}.
@@ -109,10 +113,6 @@ _ANY_SIDE: Final = frozenset(PressureSide)
 # Computed entities and the table values they need. Subcooling and discharge
 # superheat need the high pressure at the indoor heat exchanger while heating.
 COMPUTED: Final[tuple[Computed, ...]] = (
-    Computed(key="thermal_power", inputs=("tv", "tr", "flow_rate")),
-    Computed(key="thermal_power_raw", inputs=("tv", "tr", "flow_rate"), raw=True),
-    Computed(key="temperature_spread", inputs=("tv", "tr")),
-    Computed(key="temperature_spread_raw", inputs=("tv", "tr"), raw=True),
     Computed(key=SUBCOOLING, inputs=(SATURATION, LIQUID), sides=_HIGH),
     Computed(key=SUPERHEAT, inputs=(SATURATION, DISCHARGE), sides=_HIGH),
     *(
@@ -120,11 +120,6 @@ COMPUTED: Final[tuple[Computed, ...]] = (
         for key in ROLE_KEYS
     ),
 )
-_DERIVED: Final[dict[str, Derived]] = {
-    derived.smoothed: derived
-    for derived in DERIVED
-    if derived.smoothed in (THERMAL_POWER, TEMPERATURE_SPREAD)
-}
 
 
 def resolve_protocol(
@@ -226,15 +221,21 @@ class UartCoordinator:
         on_detected: Callable[[Protocol], None],
         log: BusLog | None = None,
         survey_storage: SurveyStorage | None = None,
+        tv_max_publish_ms: int | None = None,
     ) -> None:
         """Initialize the coordinator.
 
         `protocol` None means the protocol is detected first; `on_detected`
         is called when a detection finds another protocol than `protocol`.
+        `active` holds the keys of the enabled entities and the table keys
+        the water side needs. With `tv_max_publish_ms` Tv is asked every 2 s
+        and its highest value is kept for the water side, published at that
+        interval.
         """
         self.hass = hass
         self._log = log
         self.survey_storage = survey_storage
+        self.water: WaterSide | None = None
         self.survey: RegisterSurvey | None = None
         self.survey_listener: SurveyListener | None = None
         self._lines: LineBuilder | None = None
@@ -264,19 +265,11 @@ class UartCoordinator:
         self._last_detection: int | None = None
         self.detections: list[dict[str, Any]] = []
         self.parser = FrameParser(protocol or Protocol.I)
+        self._tv_window: WindowMax | None = None
+        self._tv_publish_ms = tv_max_publish_ms or 0
+        if tv_max_publish_ms is not None and TV in self._polled:
+            self._tv_window = WindowMax()
         self.scheduler = self._new_scheduler()
-        self._derived = [
-            _DERIVED[computed.key]
-            for computed in COMPUTED
-            if computed.key in _DERIVED
-            and (computed.key in active or f"{computed.key}_raw" in active)
-            and all(key in self.values for key in computed.inputs)
-        ]
-        self._smoothers: dict[str, Smoother] = {
-            derived.smoothed: Smoother()
-            for derived in self._derived
-            if derived.smoothed is not None and derived.smoothed in active
-        }
         self._circuit: RefrigerantCircuit | None = None
         if (
             active & {SUBCOOLING, SUPERHEAT}
@@ -303,9 +296,14 @@ class UartCoordinator:
         if self.protocol is None:
             # Until a protocol is known, an I answer to 0x60 also counts.
             return UartScheduler(Protocol.I, [I_PROBE_REGISTER])
-        return UartScheduler(
+        scheduler = UartScheduler(
             self.protocol, (value.layout.register for value in self._polled.values())
         )
+        if self._tv_window is not None:
+            scheduler.set_interval(
+                self._polled[TV].layout.register, TV_MAX_POLL_INTERVAL_MS
+            )
+        return scheduler
 
     @property
     def available(self) -> bool:
@@ -375,6 +373,8 @@ class UartCoordinator:
         self._available = available
         if not available:
             self._reset()
+        if self.water is not None:
+            self.water.update()
         self._notify(list(self._listeners))
 
     def _reset(self) -> None:
@@ -385,8 +385,8 @@ class UartCoordinator:
         self._detecting = False
         self._states.clear()
         self._raw.clear()
-        for smoother in self._smoothers.values():
-            smoother.reset()
+        if self._tv_window is not None:
+            self._tv_window.reset()
         if self._circuit is not None:
             self._circuit.reset()
         if self._roles is not None:
@@ -456,11 +456,11 @@ class UartCoordinator:
                     self._lines.event("no_answer", register=f"{waiting.register:02X}")
         if self.is_halted():
             return
-        for key, smoother in self._smoothers.items():
-            if smoother.update(now / 1000):
-                self._set(key, smoother.value, changed)
         if self._lines is not None:
-            self._lines.computed(self._states, changed)
+            # the highest flow temperature belongs to the water side
+            self._lines.computed(self._states, changed - {TV_MAX})
+        if self.water is not None:
+            self.water.update(self._lines)
         self._notify(changed)
         if not self.channel.available or not master:
             return
@@ -571,6 +571,14 @@ class UartCoordinator:
                 continue
             self._raw[active.key] = frame.raw.hex().upper()
             state = decode(active.value, active.layout, frame.payload, self.unit)
+            if (
+                active.key == TV
+                and self._tv_window is not None
+                and isinstance(state, float)
+            ):
+                maximum = self._tv_window.add(state, timestamp, self._tv_publish_ms)
+                if maximum is not None:
+                    self._set(TV_MAX, maximum, changed)
             if self._lines is not None:
                 values.append(_log_value(active, state))
             self._set(active.key, state, changed)
@@ -665,12 +673,6 @@ class UartCoordinator:
             return
         self._states[key] = state
         changed.add(key)
-        for derived in self._derived:
-            if key in derived.inputs:
-                value = derived.compute(self._states)
-                self._set(derived.key, value, changed)
-                if derived.smoothed in self._smoothers:
-                    self._smoothers[derived.smoothed].set_raw(value)
 
     def _update_circuit(self, decoded: set[str], changed: set[str]) -> None:
         circuit = self._circuit

@@ -54,7 +54,7 @@ ANTIFREEZE = "select.daikin_can_antifreeze_temperature"
 OPTIMIZED_DEFROSTING = "switch.daikin_can_optimized_defrosting"
 WRITES_TODAY = "sensor.daikin_can_writes_today"
 ERROR_CODE = "sensor.daikin_can_error_code"
-SYSTEM_DIAGNOSIS = "sensor.daikin_can_system_diagnosis"
+SYSTEM_DIAGNOSIS = "sensor.daikin_heat_pump_system_diagnosis"
 
 MODE_REGISTER = (0xFA, 0x01, 0x12)
 STATE_REGISTER = (0xFA, 0xC0, 0xF6)

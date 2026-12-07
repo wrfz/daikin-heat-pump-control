@@ -52,6 +52,7 @@ from .const import (
     BUS_CONF,
     CONF_CAN_NODE,
     CONF_EXTERNAL_PREFIX,
+    CONF_FLOW_SOURCE,
     CONF_INDOOR_UNIT,
     CONF_INFO_ROWS,
     CONF_MAX_SPREAD_TVBH_TR,
@@ -61,6 +62,7 @@ from .const import (
     CONF_NOISE_PSK,
     CONF_OUTDOOR_UNIT,
     CONF_PREFERRED_MASTER,
+    CONF_RETURN_SOURCE,
     CONF_SCAN_INTERVAL,
     CONF_SHOW_DEBUG_PANEL,
     CONF_SHOW_PANEL,
@@ -830,9 +832,23 @@ def _kelvin_selector(minimum: float, maximum: float) -> NumberSelector:
     )
 
 
-def _error_check_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
-    """Return the offsets and limits of the error code checks."""
+def _error_check_schema(options: Mapping[str, Any], *, uart: bool) -> dict[Any, Any]:
+    """Return the sources of Tv and Tr, the offsets and the limits of the checks.
+
+    The sources are chosen only when CAN and UART both run.
+    """
     fields: dict[Any, Any] = {}
+    if uart:
+        for key in (CONF_FLOW_SOURCE, CONF_RETURN_SOURCE):
+            fields[probatio.Required(key, default=options.get(key, Bus.CAN.value))] = (
+                SelectSelector(
+                    SelectSelectorConfig(
+                        options=[Bus.CAN.value, Bus.UART.value],
+                        mode=SelectSelectorMode.LIST,
+                        translation_key="bus_source",
+                    )
+                )
+            )
     for key in (CONF_TV_OFFSET, CONF_TVBH_OFFSET, CONF_TR_OFFSET):
         fields[probatio.Required(key, default=options.get(key, 0.0))] = (
             _kelvin_selector(-5.0, 5.0)
@@ -957,7 +973,8 @@ class DaikinOptionsFlow(OptionsFlowWithReload):
                 probatio.Schema(_interval_schema(options)), {"collapsed": True}
             )
             fields[probatio.Required(SECTION_ERROR_CHECKS)] = section(
-                probatio.Schema(_error_check_schema(options)), {"collapsed": True}
+                probatio.Schema(_error_check_schema(options, uart=uart)),
+                {"collapsed": True},
             )
         if uart:
             fields[probatio.Required(SECTION_UART)] = section(
