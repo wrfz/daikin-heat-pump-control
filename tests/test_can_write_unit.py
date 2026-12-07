@@ -61,7 +61,7 @@ def test_encoded_value_decodes_to_itself() -> None:
         if value.options:
             states: list[object] = [key for _, key in value.options]
         elif value.minimum is not None:
-            states = [value.minimum, value.maximum, *value.allowed]
+            states = [value.minimum, value.maximum]
         else:
             states = [True, False]
         for state in states:
@@ -76,9 +76,13 @@ def test_encoded_value_decodes_to_itself() -> None:
     [
         ("target_room1_temperature", 22.3, 22.5),
         ("target_room1_temperature", 19.6, 19.5),
-        ("target_room1_temperature", 30, 25.0),
+        ("target_room1_temperature", 30, 30.0),
+        ("target_room1_temperature", 45, 40.0),
+        ("target_room1_temperature", 4, 5.0),
         ("target_hot_water_temperature_1", 47.4, 47.0),
-        ("target_hot_water_temperature_1", 57, 55.0),
+        ("target_hot_water_temperature_1", 42, 42.0),
+        ("target_hot_water_temperature_1", 43.6, 44.0),
+        ("target_hot_water_temperature_1", 57, 57.0),
         ("heating_curve", 0.554, 0.55),
         ("flow_temperature_day", 41.26, 41.3),
         ("flow_temperature_day", 10, 20.0),
@@ -86,17 +90,16 @@ def test_encoded_value_decodes_to_itself() -> None:
     ],
 )
 def test_normalize_numbers(key: str, requested: float, stored: float) -> None:
-    """Numbers go to the nearest allowed value or the step grid within the limits."""
+    """Numbers go to the step grid within the limits."""
     assert CAN_VALUES_BY_KEY[key].normalize(requested) == stored
 
 
 def test_hot_water_step() -> None:
-    """A step replaces the fixed list of the hot water setpoints only."""
+    """A step of the indoor unit replaces the step of the hot water setpoints only."""
     assert can_values() is CAN_VALUES_BY_KEY
     values = can_values(0.5)
     for key in HOT_WATER_SETPOINT_KEYS:
         assert values[key].step == 0.5
-        assert values[key].allowed == ()
         assert values[key].normalize(47.3) == 47.5
         assert values[key].normalize(80) == 70.0
         assert values[key].normalize(30) == 35.0

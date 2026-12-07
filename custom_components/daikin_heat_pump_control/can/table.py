@@ -105,11 +105,10 @@ class CanValue:
     # Options of selects and enum sensors: value -> option key.
     options: tuple[tuple[float, str], ...] = ()
     unknown_option: str | None = None
-    # Numbers: limits and, if only some values are allowed, those values.
+    # Numbers: limits and step as the controller takes them.
     minimum: float | None = None
     maximum: float | None = None
     step: float | None = None
-    allowed: tuple[float, ...] = ()
     interval: float | None = None
     device_class: str | None = None
     unit: str | None = None
@@ -195,8 +194,7 @@ class CanValue:
     def normalize(self, state: StateValue) -> StateValue:
         """Return the state the controller would store for a requested state.
 
-        Numbers are moved to the nearest allowed value, or to the step grid
-        within the limits. Raises TypeError or ValueError for states the value
+        Numbers are moved to the step grid within the limits. Raises TypeError or ValueError for states the value
         cannot take.
         """
         match self.platform:
@@ -216,8 +214,6 @@ class CanValue:
                 raise ValueError(f"{self.key} is not a setting")
 
     def _snap(self, number: float) -> float:
-        if self.allowed:
-            return min(self.allowed, key=lambda value: abs(value - number))
         assert self.minimum is not None
         assert self.maximum is not None
         assert self.step is not None
@@ -470,18 +466,6 @@ def _degrees(values: Iterable[int]) -> list[tuple[float, str]]:
         for value in values
     ]
 
-
-def _values(*ranges: tuple[float, float, float]) -> tuple[float, ...]:
-    """Return the sorted values of several (start, stop, step) ranges."""
-    values: set[float] = set()
-    for start, stop, step in ranges:
-        count = round((stop - start) / step)
-        values.update(round(start + index * step, 2) for index in range(count + 1))
-    return tuple(sorted(values))
-
-
-ROOM_SETPOINTS: Final = _values((15, 25, 1), (19.5, 23.5, 0.5))
-HOT_WATER_SETPOINTS: Final = _values((35, 70, 5), (45, 55, 1))
 
 ERROR_CODES: Final = (
     0,
@@ -746,11 +730,10 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
         _number(
             f"target_room{index}_temperature",
             f"31 00 {4 + index:02X}",
-            15,
-            25,
+            5,
+            40,
             0.5,
             offset=3,
-            allowed=ROOM_SETPOINTS,
             category=None,
         )
         for index in (1, 2, 3)
@@ -797,7 +780,6 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
         70,
         1,
         offset=3,
-        allowed=HOT_WATER_SETPOINTS,
         category=None,
     ),
     _number(
@@ -806,7 +788,6 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
         35,
         70,
         1,
-        allowed=HOT_WATER_SETPOINTS,
         category=None,
     ),
     _number(
@@ -815,7 +796,6 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
         35,
         70,
         1,
-        allowed=HOT_WATER_SETPOINTS,
         category=None,
     ),
     CanValue(
@@ -1023,7 +1003,7 @@ def can_values(hot_water_step: float | None = None) -> dict[str, CanValue]:
         return CAN_VALUES_BY_KEY
     values = dict(CAN_VALUES_BY_KEY)
     for key in HOT_WATER_SETPOINT_KEYS:
-        values[key] = replace(values[key], step=hot_water_step, allowed=())
+        values[key] = replace(values[key], step=hot_water_step)
     return values
 
 

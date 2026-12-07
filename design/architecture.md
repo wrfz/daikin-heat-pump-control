@@ -653,10 +653,10 @@ Umsetzung (Teil 3):
     `hot_water`, `defrosting`, Fehlercodes `e9001` …), Anzeige übersetzt.
   - Auswahlen mit Text-Optionen (Betriebsmodus, SG-Modus, HK-Funktion, Gebäudedämmung …) → `select` mit
     übersetzten Optionen.
-  - Einstellungen mit festen Zahlenwerten (Raumsoll 1–3, T-WW-Soll 1–3 …) → `number` mit
-    Min/Max/Schritt; nicht erlaubte Werte werden auf den nächsten gültigen gerundet. T-WW-Soll 1–3:
-    35–70 °C, erlaubt 35, 40, 45–55 (1 °C), 60, 65, 70; hat das gewählte Innengerät einen Schritt
-    (Geräte, oben), dann 35–70 °C in diesem Schritt.
+  - Zahlen-Einstellungen (Raumsoll 1–3, T-WW-Soll 1–3 …) → `number` mit Min/Max/Schritt wie im
+    RoCon-Handbuch; jeder Wert in diesem Raster ist erlaubt, andere werden auf den nächsten Schritt
+    gerundet (keine festen Wertelisten). Raumsoll 1–3: 5–40 °C in 0,5 °C; T-WW-Soll 1–3: 35–70 °C
+    in 1 °C, hat das gewählte Innengerät einen Schritt (Geräte, oben), dann in diesem Schritt.
     Ausnahme: Wertelisten mit Text-Eintrag (T-Frostschutz, Heizgrenze Tag/Nacht, T_HK-Umschaltung,
     jeweils mit „Aus“) bleiben `select`; Optionen `off` und die Zahlenwerte, angezeigt mit Einheit.
   - Ein/Aus-Einstellungen (1× Warmwasser, Raumthermostat, Abtau-Optimierung …) → `switch`;

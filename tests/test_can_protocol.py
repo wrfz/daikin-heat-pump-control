@@ -16,8 +16,6 @@ from custom_components.daikin_heat_pump_control.can.protocol import (
 from custom_components.daikin_heat_pump_control.can.table import (
     CAN_VALUES,
     CAN_VALUES_BY_KEY,
-    HOT_WATER_SETPOINTS,
-    ROOM_SETPOINTS,
     Platform,
 )
 
@@ -146,24 +144,8 @@ def test_table() -> None:
             assert value.step is not None
         if value.platform in (Platform.SELECT, Platform.ENUM):
             assert value.options
-    assert ROOM_SETPOINTS[:3] == (15.0, 16.0, 17.0)
-    assert 19.5 in ROOM_SETPOINTS
-    assert len(ROOM_SETPOINTS) == 16
-    assert HOT_WATER_SETPOINTS == (
-        35.0,
-        40.0,
-        45.0,
-        46.0,
-        47.0,
-        48.0,
-        49.0,
-        50.0,
-        51.0,
-        52.0,
-        53.0,
-        54.0,
-        55.0,
-        60.0,
-        65.0,
-        70.0,
-    )
+    # the ranges and steps of the controller manual
+    room = CAN_VALUES_BY_KEY["target_room1_temperature"]
+    assert (room.minimum, room.maximum, room.step) == (5, 40, 0.5)
+    hot_water = CAN_VALUES_BY_KEY["target_hot_water_temperature_1"]
+    assert (hot_water.minimum, hot_water.maximum, hot_water.step) == (35, 70, 1)
