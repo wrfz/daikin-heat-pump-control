@@ -388,25 +388,41 @@ async def async_setup_entry(
         for description in BRIDGE_SENSORS
         if description.bus is None or description.bus in node.assigned_buses
     ]
+    display = entry.runtime_data.water_display
+    hidden = display.hidden() if display is not None else {}
     if (coordinator := entry.runtime_data.can) is not None:
+        can_hidden = hidden.get(Bus.CAN, set())
         entities.extend(
-            _can_sensor(coordinator, description) for description in CAN_SENSORS
+            _can_sensor(
+                coordinator,
+                replace(description, entity_registry_enabled_default=False)
+                if description.key in can_hidden
+                else description,
+            )
+            for description in CAN_SENSORS
         )
         entities.append(WritesTodaySensor(coordinator, WRITES_TODAY_SENSOR))
     if (uart := entry.runtime_data.uart) is not None:
         entities.extend(
-            UartSensor(uart, description) for description in uart_sensors(uart)
+            UartSensor(uart, description)
+            for description in uart_sensors(uart, hidden.get(Bus.UART, set()))
         )
     if (water := entry.runtime_data.water) is not None:
         entities.extend(WaterSensor(water, WATER_SENSORS[key]) for key in water.offered)
     async_add_entities(entities)
 
 
-def uart_sensors(coordinator: UartCoordinator) -> list[SensorEntityDescription]:
-    """Return the sensors the outdoor unit offers in the protocol in use."""
+def uart_sensors(
+    coordinator: UartCoordinator, hidden: set[str] | frozenset[str] = frozenset()
+) -> list[SensorEntityDescription]:
+    """Return the sensors the outdoor unit offers in the protocol in use.
+
+    `hidden` are the measurements not shown on UART: disabled by default.
+    """
     protocol = coordinator.protocol
     descriptions: list[SensorEntityDescription] = []
-    for key, enabled in uart_entities(coordinator.unit, protocol).items():
+    for key, default in uart_entities(coordinator.unit, protocol).items():
+        enabled = default and key not in hidden
         if key in UART_COMPUTED_SENSORS:
             descriptions.append(
                 replace(

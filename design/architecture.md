@@ -190,8 +190,9 @@ Weitere Wege und Regeln:
   `<name>.local`, sonst die gespeicherte IP.
 
 Options-Flow: Menü „Bus und Abfrage“ (Geräte, Abfrageintervalle, Anlagendiagnose, Protokoll zur
-Fehlersuche, Mehrere Instanzen) und „Dashboard“ (Panel, Debug-Panel, externe Werte, Info-Box);
-Aufbau in Abschnitt 13, Dashboard in Abschnitt 10. Knoten neu zuordnen über Reconfigure.
+Fehlersuche, Mehrere Instanzen), „Vor- und Rücklauf (CAN/UART)“ (nur mit beiden Bussen, 6.3) und
+„Dashboard“ (Panel, Debug-Panel, externe Werte, Info-Box); Aufbau in Abschnitt 13, Dashboard in
+Abschnitt 10. Knoten neu zuordnen über Reconfigure.
 
 Abfrageintervalle (CAN): jede Entity der Tabelle gehört zu einer Gruppe – Messwerte (Temperaturen,
 Druck, Durchfluss, Pumpe, Ventile), Zustände (binäre Werte, Betriebsart, Fehlercode, SG-Zustand),
@@ -444,7 +445,11 @@ verwendet, wenn eingeschickte Logs sie belegen.
     Protokoll (6.2). Je Gerät, ob es die Abtauoptimierung hat (HPSU compact V4/V5; siehe
     Abtauoptimierung). Je Gerät optional der Schritt von T-WW-Soll 1–3, sobald ein Log des Geräts
     einen Wert außerhalb der festen Liste zeigt (heute `RHSX08P50D`: 0,5 °C, belegt durch 47,5 °C an
-    der RoCon); ohne Angabe gilt die feste Liste (siehe Plattformen). Sonst steuert das Innengerät
+    der RoCon); ohne Angabe gilt die feste Liste (siehe Plattformen). Je Gerät die Fühler der
+    Wasserseite (`water_sensors`): `separate` bei HPSU compact V2/V4/V5 (Tv und Tr je an RoCon und
+    A1P, eigene Fühler), `shared` bei Ultra/ECH₂O (`RHSX08P50D`, `EHSX08P50DA3`: Tv, Tr an der
+    Hydro-Platine, CAN bekommt sie weitergereicht; Werkstatthandbuch Ultra, Logs von zwei Anlagen);
+    es bestimmt nur die Standards von „Vor- und Rücklauf“ (6.3). Sonst steuert das Innengerät
     nichts; es steht in Diagnose und Log-Kopf (mit Beschriftung, `indoor_unit_protocol`).
   - Außengerät `outdoor_unit` (die Auswahl, nach der sich das UART-Profil richtet): mit UART Pflicht,
     ohne UART leer erlaubt und nur angezeigt.
@@ -549,15 +554,36 @@ verwendet, wenn eingeschickte Logs sie belegen.
     ≤ 0,5 K, Durchfluss über UART nur beim ERGA. Bei ECH₂O/Ultra lesen beide Busse dieselben Fühler
     (alle Werte ±0,1 K). Zwei Pakete abgeleiteter Werte brächten nur zwei leicht verschiedene
     Rechnungen derselben Messung.
-  - Quellen (Options-Flow, Abschnitt „Anlagendiagnose“, nur mit beiden Bussen): **Vorlauf**
-    (`flow_source`) und **Rücklauf** (`return_source`), je `can` oder `uart`, Standard `can`.
-    Tv kommt aus der Vorlauf-Quelle, Tr aus der Rücklauf-Quelle. Alle anderen Eingänge –
-    Tv<sub>BH</sub>, Durchfluss, Vorlauf-Soll, Speichertemperatur, Betriebsart, Verdichter, Mischer-
-    und Bypassstellung – kommen von CAN (bei Anlagen nur mit UART aus UART, soweit vorhanden).
-    Liefert eine gewählte Quelle nichts (Bus weg, Wert fehlt), sind die davon abhängigen Werte
-    unbekannt; kein Ausweichen auf den anderen Bus.
-  - Jeder Wert des Pakets hat die Attribute `flow_source` und `return_source` (soweit er Tv bzw. Tr
-    nutzt), damit ein Sprung im Verlauf nach dem Umstellen erklärbar bleibt.
+  - Vor- und Rücklauf (Options-Flow, eigener Menüpunkt „Vor- und Rücklauf (CAN/UART)“, nur mit
+    beiden Bussen; Beschreibung: betrifft Dashboard, Entities und Anlagendiagnose): je Größe Tv
+    (`flow_source`, `flow_show_other`), Tr (`return_source`, `return_show_other`) und Tv<sub>BH</sub>
+    (`tvbh_source`, `tvbh_show_other`) die **Quelle** (`can`/`uart`) und **anderen Bus zusätzlich
+    anzeigen** (an/aus). Gerechnet und im Dashboard als Hauptwert gezeigt wird immer der Wert der
+    Quelle; ausblenden lässt sich nur der andere Bus, die Quelle nie. Bei einem Wert in der
+    Abweichung (Tv oder Tr) kann so je Größe der Fühler gewählt werden, der stimmt. Quelle und
+    Anzeige stehen zusammen, weil die Bedeutung von „anderer Bus“ von der Quelle abhängt.
+  - Standards je Innengerät (`water_sensors`, gelten, solange die Option nicht gespeichert ist):
+    `separate` und ohne Innengerät: Quelle CAN, anderer Bus an (Tv, Tr, Tv<sub>BH</sub>); `shared`:
+    Quelle UART, anderer Bus aus (CAN aus, derselbe Fühler doppelt). Alle Felder bleiben änderbar.
+  - Entities: Der andere Bus ist bei „aus“ standardmäßig deaktiviert, bei „an“ aktiv; die Quelle
+    ist immer standardmäßig aktiv. Ändert sich die Einstellung (auch die erste Anwendung der
+    Standards bei bestehenden Installationen), zieht die Integration die Entities einmal nach: „aus“
+    deaktiviert die Entity des anderen Busses (`disabled_by: integration`), „an“ und die Quelle
+    aktivieren eine von der Integration deaktivierte. Die zuletzt angewendete Einstellung steht im
+    Eintrag (`water_display_applied`); was der Nutzer danach in HA schaltet, bleibt bis zur nächsten
+    Änderung. Eine deaktivierte Entity des anderen Busses wird nicht abgefragt.
+  - Ist die Entity einer Quelle in HA deaktiviert, wird weiter mit ihr gerechnet (intern
+    abgefragt), kein stiller Wechsel; Reparatur-Meldung „Quelle deaktiviert“ je Größe mit „Beheben“:
+    Quelle auf den anderen Bus stellen (wenn dessen Entity aktiv ist) oder die Entity wieder
+    aktivieren. Geprüft beim Start und bei jeder Registry-Änderung dieser Entities; erledigt sich
+    von selbst, sobald die Quelle wieder aktiv ist.
+  - Alle anderen Eingänge – Durchfluss, Vorlauf-Soll, Speichertemperatur, Betriebsart, Verdichter,
+    Mischer- und Bypassstellung – kommen von CAN (bei Anlagen nur mit UART aus UART, soweit
+    vorhanden). Liefert eine gewählte Quelle nichts (Bus weg, Wert fehlt), sind die davon
+    abhängigen Werte unbekannt; kein Ausweichen auf den anderen Bus.
+  - Jeder Wert des Pakets hat die Attribute `flow_source`, `return_source` und `tvbh_source`
+    (soweit er Tv, Tr bzw. Tv<sub>BH</sub> nutzt), damit ein Sprung im Verlauf nach dem Umstellen
+    erklärbar bleibt.
   - Die Offsets der Anlagendiagnose gelten für den Fühler der jeweiligen Quelle (Offset TV für die
     Vorlauf-Quelle, Offset TR für die Rücklauf-Quelle, Offset TVBH für Tv<sub>BH</sub>).
   - TV-Maximum: aus der Vorlauf-Quelle; bei CAN wie bisher (`tv` intern alle 2 s), bei UART ist
@@ -694,9 +720,12 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
   - Wert-IDs nach Bedeutung, ohne Bus (`tv`, `tr`, `error_code`, `cop`, …); sie stehen in den
     SVG-Attributen `data-run-map`/`data-temp-vars` und in der WebSocket-Antwort, die Element-IDs der
     SVGs bleiben. Liefern CAN und UART denselben Wert, gilt CAN; UART nur, wenn es den Wert per CAN
-    nicht gibt oder kein CAN eingerichtet ist (fest, keine Einstellung). Ausnahme wie im bisherigen
-    Dashboard: TV, TVBH und TR zeigen in einer zweiten Zeile den UART-Wert (`tv_uart`, `tvbh_uart`,
-    `tr_uart`), solange die erste Zeile von CAN kommt; sonst bleibt sie leer (kein Wert doppelt).
+    nicht gibt oder kein CAN eingerichtet ist (fest, keine Einstellung). Ausnahme: TV, TVBH und TR
+    zeigen in der ersten Zeile den Wert der Quelle und in einer zweiten Zeile den des anderen
+    Busses (`tv_uart`, `tvbh_uart`, `tr_uart`; die IDs bleiben, auch wenn der zweite Wert von CAN
+    kommt), wenn „anderen Bus zusätzlich anzeigen“ an und dessen Entity aktiv ist (6.3); sonst
+    bleibt sie leer. Ist die Entity der Quelle deaktiviert, bleibt die erste Zeile leer (Reparatur-
+    Meldung, 6.3).
   - Externe Werte ohne Bus (COP, elektrische Leistung, Raum-Ist, Raum-Soll, Heißgas am Kondensator,
     Heizstab-Leistung): Options-Flow, Schritt „Dashboard“, je Wert ein Entity-Selector (Domain und
     Geräteklasse eingeschränkt). Raum-Ist und Raum-Soll nehmen auch ein Thermostat (`climate`): das
@@ -721,8 +750,8 @@ Umsetzung (Teil 5):
   |---|---|---|
   | `temperature_outside` | `temperature_outside` (RoCon-Fühler) | `outdoor_temp` (Luftfühler Außengerät) |
   | `ta2` | `ta2` | – |
-  | `tv` / `tr` / `tvbh` | `tv` / `tr` / `tvbh` | `tv` / `tr` / `tv_bh` |
-  | `tv_uart` / `tr_uart` / `tvbh_uart` | – | `tv` / `tr` / `tv_bh`, nur wenn die erste Zeile von CAN kommt |
+  | `tv` / `tr` / `tvbh` | `tv` / `tr` / `tvbh`, wenn Quelle CAN | `tv` / `tr` / `tv_bh`, wenn Quelle UART |
+  | `tv_uart` / `tr_uart` / `tvbh_uart` | wenn Quelle UART | wenn Quelle CAN; je nur mit „anderen Bus zusätzlich anzeigen“ |
   | `target_supply_temperature` | `target_supply_temperature` | `supply_setpoint` |
   | `temperature_spread` | Gerät „Wärmepumpe“ (geglättet; die rohe ist standardmäßig aus; Quellen 6.3) | – |
   | `thermal_power` | Gerät „Wärmepumpe“ (wie bisher geglättet; Quellen 6.3) | – |
@@ -772,7 +801,8 @@ Umsetzung (Teil 5):
 - SVG-Layouts als `frontend/daikin_glass_{light,dark,petrol}.svg`: die Wert-Rechtecke tragen
   `data-value="<Wert-ID>"`, die Symbole mit More-Info `data-more-info="<Wert-ID>"`, `data-run-map` und
   `data-temp-vars` nennen Wert-IDs, das 4-Wege-Ventil vergleicht mit `heating`/`cooling`. Die zweite
-  Zeile von Vorlauf, Vorlauf-BH und Rücklauf trägt `tv_uart`/`tvbh_uart`/`tr_uart`; fehlende Werte
+  Zeile von Vorlauf, Vorlauf-BH und Rücklauf trägt `tv_uart`/`tvbh_uart`/`tr_uart` (Wert des anderen
+  Busses); fehlende Werte
   werden ausgeblendet. Ein Test prüft: jede Wert-ID kommt in jedem SVG vor und umgekehrt.
 - Kästen mit Wort-Spalte (Kältekreis): ohne Kopfzeile; jede Zeile nennt links ihren Wert (Übersetzung
   `row.<Wert-ID>` des gerade gezeigten Werts), die Werte stehen am Dezimaltrennzeichen untereinander;
@@ -822,8 +852,9 @@ Umsetzung (Teil 5):
   alle Dateien in `frontend/`, beim HA-Start berechnet); die SVGs werden neben dem Modul mit derselben
   Query geladen. So lädt der Browser geänderte Layouts trotz langer Cache-Header, auch ohne neue
   Version.
-- Options-Flow: Einstieg ist ein Menü mit „Bus und Abfrage“ (bisheriges Formular) und „Dashboard“
-  (`show_panel`, je externer Wert ein Entity-Selector mit Domain/Geräteklasse, Info-Box als
+- Options-Flow: Einstieg ist ein Menü mit „Bus und Abfrage“ (bisheriges Formular), „Vor- und
+  Rücklauf (CAN/UART)“ (6.3; die Beschreibung des Dashboard-Schritts verweist dorthin) und
+  „Dashboard“ (`show_panel`, je externer Wert ein Entity-Selector mit Domain/Geräteklasse, Info-Box als
   `SelectSelector` mit `multiple` im Dropdown-Modus; Reihenfolge = Reihenfolge der Auswahl, weil
   core 2026.11 `reorder` im SelectSelector-Schema nicht erlaubt – offen: auf `reorder` umstellen,
   sobald core es erlaubt). Jeder Punkt speichert für sich und übernimmt die
@@ -1285,12 +1316,13 @@ Tests und Frontend-Build.
 | Durchfluss UART | 0x62 liefert l/min ×10; umgerechnet in L/h wie CAN |
 | UART-Werte je Gerät | Geräteprofile als Daten: belegt → aktiv, unbelegt → angelegt und deaktiviert, fehlt → nicht angelegt |
 | UART ohne Antwort | nach 3 Fehlschlägen nur noch alle 10 min, Werte `unavailable`, einmal Warnung |
-| Options-Flow „Bus und Abfrage“ | Abschnitte Geräte (Innen- und Außengerät, nur Auswahl) / Abfrageintervalle (CAN) / Anlagendiagnose (mit Quelle von Vorlauf und Rücklauf) / Protokoll (UART; Beschreibung beginnt mit „Nur zur Fehlersuche“) / Mehrere Home-Assistant-Instanzen (alle außer Geräte zugeklappt; Namen einheitlich „Thema (Bus)“); Außengeräte beschriftet mit Baureihe, Kältemittel, kW und Netzanschluss (230 V / 3×400 V), sortiert nach Baureihe; Aufbau der Modellbezeichnung als Hilfetext. Kein Baum, kein Raster (gibt der Flow nicht her) |
+| Options-Flow „Bus und Abfrage“ | Abschnitte Geräte (Innen- und Außengerät, nur Auswahl) / Abfrageintervalle (CAN) / Anlagendiagnose (Offsets und Grenzen) / Protokoll (UART; Beschreibung beginnt mit „Nur zur Fehlersuche“) / Mehrere Home-Assistant-Instanzen (alle außer Geräte zugeklappt; Namen einheitlich „Thema (Bus)“); Außengeräte beschriftet mit Baureihe, Kältemittel, kW und Netzanschluss (230 V / 3×400 V), sortiert nach Baureihe; Aufbau der Modellbezeichnung als Hilfetext. Kein Baum, kein Raster (gibt der Flow nicht her) |
 | Dashboard-Konfiguration | zentral im Options-Flow (externe Werte, Info-Box); Card-Editor nur Darstellung |
 | Wert-IDs Dashboard | nach Bedeutung ohne Bus (`tv`, `cop`); CAN vor UART, fest; deaktivierte Entity zählt als fehlend |
 | TV/TVBH/TR im Dashboard | wie bisher beide Werte: CAN oben, UART in der zweiten Zeile (nur wenn oben CAN steht) |
 | Panel | `daikin-heat-pump`, Titel in der Systemsprache, Darstellung im Store für alle Nutzer, Zahnrad nur Admins |
-| Options-Flow | Menü „Bus und Abfrage“ / „Dashboard“, jeder Punkt speichert für sich |
+| Options-Flow | Menü „Bus und Abfrage“ / „Vor- und Rücklauf (CAN/UART)“ (nur mit beiden Bussen) / „Dashboard“, jeder Punkt speichert für sich |
+| Vor- und Rücklauf | je Tv, Tr, Tv<sub>BH</sub> Quelle + anderen Bus zusätzlich anzeigen, nicht im Dashboard-Schritt (wirkt auch auf Rechnung und Entities); gerechnet wird mit dem sichtbaren Wert; Standards nach Innengerät (V2/V4/V5 beide, Ultra/ECH₂O nur UART) |
 | Reihenfolge Info-Box | Reihenfolge der Auswahl (SelectSelector `multiple`, Dropdown); `reorder`, sobald core es erlaubt (offen) |
 | Frontend-Build | Vite, ein ES-Modul ohne Hash, `?v=<Version>`, Build eingecheckt und in CI geprüft |
 | UART-Protokoll | vom Innengerät, wenn Logs es belegen; sonst automatisch erkannt (Ergebnis gespeichert, einmal neu laden, nur passende Entities; neu erkennen bei Geräte- oder Optionsänderung oder dauerhaftem Ausfall); I/S erzwingen nur zur Fehlersuche und nur ohne Innengerät mit bekanntem Protokoll; Abweichung erkannt/Innengerät → Warnung |

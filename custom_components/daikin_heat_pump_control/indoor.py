@@ -16,10 +16,23 @@ unit show it, else None; with it the protocol need not be detected.
 
 `hot_water_step` is the step of the hot water setpoints 1-3 once a log of the
 unit shows a value outside the fixed list, else None (the fixed list).
+
+`water_sensors` tells whether CAN and UART read Tv and Tr with their own
+sensors (`separate`: HPSU compact V2/V4/V5, at the controller and at the
+board of the heat pump) or the same ones (`shared`: Ultra/ECH2O, both at the
+hydro board). It sets the defaults of the flow and return options.
 """
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Final
+
+
+class WaterSensors(StrEnum):
+    """Whether CAN and UART read Tv and Tr with their own sensors."""
+
+    SEPARATE = "separate"
+    SHARED = "shared"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -34,6 +47,7 @@ class IndoorUnit:
     protocol: str | None = None
     defrost_optimization: bool = False
     hot_water_step: float | None = None
+    water_sensors: WaterSensors = WaterSensors.SEPARATE
 
     @property
     def label(self) -> str:
@@ -113,6 +127,7 @@ INDOOR_UNITS: Final[tuple[IndoorUnit, ...]] = (
         tank_litres=477,
         # The controller holds 47.5 °C as hot water setpoint 1.
         hot_water_step=0.5,
+        water_sensors=WaterSensors.SHARED,
     ),
     IndoorUnit(
         model="EHSX08P50DA3",
@@ -120,6 +135,7 @@ INDOOR_UNITS: Final[tuple[IndoorUnit, ...]] = (
         type="8 kW",
         generation="Altherma 3 R ECH₂O",
         tank_litres=477,
+        water_sensors=WaterSensors.SHARED,
     ),
     IndoorUnit(
         model="EHSX16P50BB",
@@ -152,6 +168,12 @@ def indoor_defrost_optimization(model: object) -> bool | None:
     """Return whether an indoor unit has the defrost optimization, None if unknown."""
     unit = INDOOR_UNITS_BY_MODEL.get(model) if isinstance(model, str) else None
     return unit.defrost_optimization if unit is not None else None
+
+
+def indoor_water_sensors(model: object) -> WaterSensors:
+    """Return whether CAN and UART read their own Tv and Tr; separate if unknown."""
+    unit = INDOOR_UNITS_BY_MODEL.get(model) if isinstance(model, str) else None
+    return unit.water_sensors if unit is not None else WaterSensors.SEPARATE
 
 
 def indoor_unit_choices() -> list[tuple[str, str]]:

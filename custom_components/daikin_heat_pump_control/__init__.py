@@ -22,17 +22,16 @@ from .bridge.node import BridgeNode, CanChannel, UartChannel
 from .can.table import can_values
 from .const import (
     BUS_CONF,
-    CONF_FLOW_SOURCE,
     CONF_INDOOR_UNIT,
     CONF_INFO_ROWS,
     CONF_NODE_NAME,
     CONF_NODES,
     CONF_NOISE_PSK,
     CONF_OUTDOOR_UNIT,
-    CONF_RETURN_SOURCE,
     CONF_SHOW_DEBUG_PANEL,
     CONF_UART_DETECTED_PROTOCOL,
     CONF_UART_PROTOCOL,
+    CONF_WATER_DISPLAY_APPLIED,
     DEFAULT_PORT,
     DOMAIN,
     ISSUE_NO_BRIDGE_FIRMWARE,
@@ -66,7 +65,8 @@ from .storage import CanStorage, MigrationStorage, PanelStorage, SurveyStorage
 from .uart.protocol import Protocol
 from .uart.table import OutdoorUnit, outdoor_unit
 from .uart_coordinator import UartCoordinator, resolve_protocol, uart_entities
-from .water import Sources, WaterSide, source_option
+from .water import Sources, WaterSide
+from .water_sources import async_remove_source_issues, async_track_sources
 from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -168,7 +168,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         water_defaults = water.defaults(
             has_can, uart_setup.entities if uart_setup is not None else ()
         )
-    sources = _sources(entry, has_can, uart_setup is not None)
+    display = water.water_display(
+        entry.options,
+        entry.options.get(CONF_INDOOR_UNIT),
+        can=has_can,
+        uart=uart_setup is not None,
+    )
+    hidden = display.hidden()
+    if has_can and uart_setup is not None:
+        _async_apply_water_display(hass, entry, display)
+    sources = display.sources
     water_active = (
         _active_keys(hass, entry, water_bus, water_defaults)
         if water_defaults
@@ -186,6 +195,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         if defrost is False:
             del defaults[OPTIMIZED_DEFROSTING]
             _async_remove_entity(hass, entry, Platform.SWITCH, OPTIMIZED_DEFROSTING)
+        defaults.update(dict.fromkeys(hidden[Bus.CAN], False))
         can = CanCoordinator(
             hass,
             channel,
@@ -211,6 +221,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
             uart_setup,
             water_active=water_needs(Bus.UART),
             water_keys=set(water_defaults) if water_bus is Bus.UART else set(),
+            hidden=hidden[Bus.UART],
         )
     water_side = None
     if water_defaults:
@@ -240,6 +251,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         can=can,
         uart=uart,
         water=water_side,
+        water_display=display,
     )
     migration_storage = MigrationStorage(hass, entry.entry_id)
     await migration_storage.async_load()
@@ -267,6 +279,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_on_hass_stop)
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if has_can and uart_setup is not None:
+        entry.async_on_unload(async_track_sources(hass, entry, display))
+    else:
+        async_remove_source_issues(hass, entry)
     await async_register_panel(hass, entry)
     for node in nodes.values():
         entry.async_on_unload(
@@ -365,15 +381,37 @@ def _uart_setup(entry: DaikinConfigEntry) -> _UartSetup:
     return _UartSetup(unit, indoor, protocol, may_detect, uart_entities(unit, protocol))
 
 
-def _sources(entry: DaikinConfigEntry, can: bool, uart: bool) -> Sources:
-    """Return the buses of Tv and Tr: chosen with both buses, else the one bus."""
-    if can and uart:
-        return Sources(
-            flow=source_option(entry.options.get(CONF_FLOW_SOURCE)),
-            ret=source_option(entry.options.get(CONF_RETURN_SOURCE)),
-        )
-    bus = Bus.CAN if can else Bus.UART
-    return Sources(flow=bus, ret=bus)
+@callback
+def _async_apply_water_display(
+    hass: HomeAssistant, entry: DaikinConfigEntry, display: water.WaterDisplay
+) -> None:
+    """Enable or disable the Tv, Tr and TvBH entities once the settings change.
+
+    A measurement not shown on a bus gets its entity disabled by the
+    integration; a shown one gets it enabled if the integration disabled it.
+    What the user switches afterwards stays until the next change.
+    """
+    applied = display.applied()
+    if entry.data.get(CONF_WATER_DISPLAY_APPLIED) == applied:
+        return
+    registry = er.async_get(hass)
+    for name in water.SOURCED:
+        for bus in (Bus.CAN, Bus.UART):
+            unique_id = bus_unique_id(entry, bus, display.entity_key(name, bus))
+            entity_id = registry.async_get_entity_id(Platform.SENSOR, DOMAIN, unique_id)
+            if entity_id is None or (entity := registry.async_get(entity_id)) is None:
+                continue
+            if display.shown(name, bus):
+                if entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION:
+                    registry.async_update_entity(entity_id, disabled_by=None)
+            elif entity.disabled_by is None:
+                _LOGGER.info("Disabling %s, not shown in flow and return", entity_id)
+                registry.async_update_entity(
+                    entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+                )
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_WATER_DISPLAY_APPLIED: applied}
+    )
 
 
 def _water_needs(active: set[str], sources: Sources, main: Bus, bus: Bus) -> set[str]:
@@ -393,14 +431,18 @@ def _create_uart(
     *,
     water_active: set[str],
     water_keys: set[str],
+    hidden: set[str],
 ) -> UartCoordinator:
     """Create the UART coordinator for the configured unit and protocol.
 
     `water_active` are the keys the water side needs from UART; `water_keys`
-    are its values when they keep the UART unique ids (no CAN).
+    are its values when they keep the UART unique ids (no CAN); `hidden` are
+    the measurements not shown on this bus (disabled by default).
     """
     unit, indoor, protocol = setup.unit, setup.indoor, setup.protocol
-    entities = setup.entities
+    entities = {
+        key: enabled and key not in hidden for key, enabled in setup.entities.items()
+    }
     if protocol is not None:
         _async_remove_other_entities(hass, entry, Bus.UART, set(entities) | water_keys)
 

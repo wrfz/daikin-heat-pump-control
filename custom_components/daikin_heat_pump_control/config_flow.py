@@ -52,7 +52,6 @@ from .const import (
     BUS_CONF,
     CONF_CAN_NODE,
     CONF_EXTERNAL_PREFIX,
-    CONF_FLOW_SOURCE,
     CONF_INDOOR_UNIT,
     CONF_INFO_ROWS,
     CONF_MAX_SPREAD_TVBH_TR,
@@ -62,7 +61,6 @@ from .const import (
     CONF_NOISE_PSK,
     CONF_OUTDOOR_UNIT,
     CONF_PREFERRED_MASTER,
-    CONF_RETURN_SOURCE,
     CONF_SCAN_INTERVAL,
     CONF_SHOW_DEBUG_PANEL,
     CONF_SHOW_PANEL,
@@ -88,6 +86,7 @@ from .coordinator import group_option
 from .dashboard import EXTERNAL_VALUES, INFO_VALUES, external_option, info_rows
 from .indoor import indoor_protocol, indoor_unit_choices
 from .uart.table import outdoor_unit_choices
+from .water import SOURCED, WaterDisplay, water_display
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -832,23 +831,28 @@ def _kelvin_selector(minimum: float, maximum: float) -> NumberSelector:
     )
 
 
-def _error_check_schema(options: Mapping[str, Any], *, uart: bool) -> dict[Any, Any]:
-    """Return the sources of Tv and Tr, the offsets and the limits of the checks.
-
-    The sources are chosen only when CAN and UART both run.
-    """
+def _water_schema(display: WaterDisplay) -> dict[Any, Any]:
+    """Return the source and the second bus of Tv, Tr and TvBH."""
     fields: dict[Any, Any] = {}
-    if uart:
-        for key in (CONF_FLOW_SOURCE, CONF_RETURN_SOURCE):
-            fields[probatio.Required(key, default=options.get(key, Bus.CAN.value))] = (
-                SelectSelector(
-                    SelectSelectorConfig(
-                        options=[Bus.CAN.value, Bus.UART.value],
-                        mode=SelectSelectorMode.LIST,
-                        translation_key="bus_source",
-                    )
-                )
+    for name, (source_key, show_key, _attribute) in SOURCED.items():
+        source = display.sources.of(name)
+        assert source is not None
+        fields[probatio.Required(source_key, default=source.value)] = SelectSelector(
+            SelectSelectorConfig(
+                options=[Bus.CAN.value, Bus.UART.value],
+                mode=SelectSelectorMode.LIST,
+                translation_key="bus_source",
             )
+        )
+        fields[
+            probatio.Required(show_key, default=display.show_other.get(name, True))
+        ] = BooleanSelector()
+    return fields
+
+
+def _error_check_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
+    """Return the offsets and the limits of the checks of the system diagnosis."""
+    fields: dict[Any, Any] = {}
     for key in (CONF_TV_OFFSET, CONF_TVBH_OFFSET, CONF_TR_OFFSET):
         fields[probatio.Required(key, default=options.get(key, 0.0))] = (
             _kelvin_selector(-5.0, 5.0)
@@ -922,8 +926,26 @@ class DaikinOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the parts of the options."""
-        return self.async_show_menu(step_id="init", menu_options=["bus", "dashboard"])
+        """Show the parts of the options; flow and return only with both buses."""
+        data = self.config_entry.data
+        menu = ["bus", "dashboard"]
+        if data.get(CONF_CAN_NODE) is not None and data.get(CONF_UART_NODE) is not None:
+            menu = ["bus", "water", "dashboard"]
+        return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_water(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the source and the second bus of Tv, Tr and TvBH."""
+        options = self.config_entry.options
+        if user_input is not None:
+            return self.async_create_entry(data={**options, **user_input})
+        display = water_display(
+            options, options.get(CONF_INDOOR_UNIT), can=True, uart=True
+        )
+        return self.async_show_form(
+            step_id="water", data_schema=probatio.Schema(_water_schema(display))
+        )
 
     async def async_step_bus(
         self, user_input: dict[str, Any] | None = None
@@ -973,7 +995,7 @@ class DaikinOptionsFlow(OptionsFlowWithReload):
                 probatio.Schema(_interval_schema(options)), {"collapsed": True}
             )
             fields[probatio.Required(SECTION_ERROR_CHECKS)] = section(
-                probatio.Schema(_error_check_schema(options, uart=uart)),
+                probatio.Schema(_error_check_schema(options)),
                 {"collapsed": True},
             )
         if uart:

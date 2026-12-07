@@ -1106,6 +1106,24 @@
     "no_bridge_firmware": {
       "description": "Auf dem Knoten {name} ({host}) läuft nicht die Daikin-Bridge-Firmware; seine Busse bleiben nicht verfügbar. Eines der Bridge-Firmware-Beispiele flashen. Die Integration prüft bei jeder Wiederverbindung erneut.",
       "title": "Auf {name} läuft nicht die Bridge-Firmware"
+    },
+    "source_disabled": {
+      "title": "Quelle {bus} von {value} ist deaktiviert",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Quelle von {value} ist deaktiviert",
+            "description": "Die Entity `{entity}` von {value} auf {bus} ist deaktiviert, {bus} ist aber in den Optionen „Vor- und Rücklauf“ die Quelle von {value}. Spreizung, thermische Leistung und Anlagendiagnose werden weiter damit berechnet, das Dashboard zeigt aber keinen Wert.\n\nBitte einen Weg wählen:",
+            "menu_options": {
+              "use_other": "{other} als Quelle von {value} verwenden",
+              "enable_entity": "`{entity}` wieder aktivieren"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Die Integration ist nicht geladen."
+        }
+      }
     }
   },
   "options": {
@@ -1145,10 +1163,8 @@
           },
           "error_checks": {
             "name": "Anlagendiagnose",
-            "description": "Quellen von TV und TR für die Werte des Geräts Wärmepumpe, Fühlerkorrekturen und Grenzen der Prüfungen der Anlagendiagnose.",
+            "description": "Fühlerkorrekturen und Grenzen der Prüfungen der Anlagendiagnose.",
             "data": {
-              "flow_source": "Vorlauftemperatur (TV)",
-              "return_source": "Rücklauftemperatur (TR)",
               "tv_offset": "Offset TV",
               "tvbh_offset": "Offset TVBH",
               "tr_offset": "Offset TR",
@@ -1156,11 +1172,9 @@
               "max_spread_tvbh_tr": "Max. Differenz TVBH − TR"
             },
             "data_description": {
-              "flow_source": "Bus, dessen TV Spreizung, thermische Leistung, Differenzen, TV-Maximum und Anlagendiagnose verwenden. CAN und UART messen mit eigenen Fühlern; sie können um etwa 1 K abweichen.",
-              "return_source": "Bus, dessen TR Spreizung, thermische Leistung, Differenzen und Anlagendiagnose verwenden.",
-              "tv_offset": "Korrektur von TV der gewählten Quelle für die Ventilprüfungen der Anlagendiagnose.",
+              "tv_offset": "Korrektur von TV der gewählten Quelle (Vor- und Rücklauf) für die Ventilprüfungen der Anlagendiagnose.",
               "tvbh_offset": "Korrektur von TVBH für die Ventilprüfungen der Anlagendiagnose.",
-              "tr_offset": "Korrektur von TR der gewählten Quelle für die Ventilprüfungen der Anlagendiagnose.",
+              "tr_offset": "Korrektur von TR der gewählten Quelle (Vor- und Rücklauf) für die Ventilprüfungen der Anlagendiagnose.",
               "max_spread_tvbh_tv": "Bei Mischer Warmwasser 0 % und mehr als 600 L/h meldet eine größere Differenz über 10 Minuten das 3-Wege-Ventil als defekt.",
               "max_spread_tvbh_tr": "Bei Bypassventil 100 % und mehr als 600 L/h meldet eine größere Differenz über 10 Minuten das Bypassventil als defekt."
             }
@@ -1187,6 +1201,26 @@
           }
         }
       },
+      "water": {
+        "title": "Vor- und Rücklauf (CAN/UART)",
+        "description": "CAN und UART liefern beide TV, TR und TVBH. Die Quelle wird angezeigt und für Spreizung, thermische Leistung, Differenzen und Anlagendiagnose verwendet; der andere Bus kann zusätzlich angezeigt werden. Betrifft Dashboard, Entities und Anlagendiagnose. Bei der HPSU compact V2/V4/V5 messen beide Busse TV und TR mit eigenen Fühlern, sie können um etwa 1 K abweichen; bei Ultra/ECH₂O melden beide dieselben Fühler.",
+        "data": {
+          "flow_source": "Vorlauf (TV): Quelle",
+          "flow_show_other": "Vorlauf: anderen Bus zusätzlich anzeigen",
+          "return_source": "Rücklauf (TR): Quelle",
+          "return_show_other": "Rücklauf: anderen Bus zusätzlich anzeigen",
+          "tvbh_source": "Vorlauf Backup-Heater (TVBH): Quelle",
+          "tvbh_show_other": "Vorlauf Backup-Heater: anderen Bus zusätzlich anzeigen"
+        },
+        "data_description": {
+          "flow_source": "Bus, dessen TV angezeigt und für die berechneten Werte verwendet wird.",
+          "flow_show_other": "Zeigt TV des anderen Busses als zweiten Wert und aktiviert seine Entity; aus deaktiviert sie.",
+          "return_source": "Bus, dessen TR angezeigt und für die berechneten Werte verwendet wird.",
+          "return_show_other": "Zeigt TR des anderen Busses als zweiten Wert und aktiviert seine Entity; aus deaktiviert sie.",
+          "tvbh_source": "Bus, dessen TVBH angezeigt und für die berechneten Werte verwendet wird. Beide Busse melden denselben Fühler.",
+          "tvbh_show_other": "Zeigt TVBH des anderen Busses als zweiten Wert und aktiviert seine Entity; aus deaktiviert sie."
+        }
+      },
       "dashboard": {
         "data": {
           "external_backup_heater_power": "Heizstab-Leistung",
@@ -1210,12 +1244,13 @@
           "show_debug_panel": "Zeigt den Daikin Debugger mit der CAN- und UART-Kommunikation als Seite in der Seitenleiste (nur für Administratoren).",
           "show_panel": "Zeigt das Dashboard der Wärmepumpe als Seite in der Seitenleiste."
         },
-        "description": "Werte aus anderen Entities und die Zeilen der Info-Box; gilt für das Panel und jede Card.",
+        "description": "Werte aus anderen Entities und die Zeilen der Info-Box; gilt für das Panel und jede Card. Welche Vor- und Rücklaufwerte erscheinen, steht unter Vor- und Rücklauf.",
         "title": "Dashboard"
       },
       "init": {
         "menu_options": {
           "bus": "Bus und Abfrage",
+          "water": "Vor- und Rücklauf (CAN/UART)",
           "dashboard": "Dashboard"
         },
         "title": "Optionen"

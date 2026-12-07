@@ -2,10 +2,14 @@
 
 Everything derived from the flow (Tv), backup heater flow (TvBH) and return
 (Tr) temperatures exists once: spread, thermal power, the differences, the
-highest flow temperature and the system diagnosis. Tv and Tr come from the
-bus chosen in the options (CAN or UART), the other inputs from CAN (from UART
-on installations without CAN). A chosen bus without a value gives unknown
-values; there is no fallback to the other bus.
+highest flow temperature and the system diagnosis. Tv, Tr and TvBH come from
+the bus chosen in the options (CAN or UART), the other inputs from CAN (from
+UART on installations without CAN). A chosen bus without a value gives
+unknown values; there is no fallback to the other bus.
+
+With both buses the options also tell whether the other bus is shown in
+addition (its entities and the second row of the dashboard); the source is
+always shown, so the values are computed from what is visible.
 """
 
 from collections import defaultdict
@@ -17,7 +21,16 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.util import dt as dt_util
 
-from .const import Bus
+from .const import (
+    CONF_FLOW_SHOW_OTHER,
+    CONF_FLOW_SOURCE,
+    CONF_RETURN_SHOW_OTHER,
+    CONF_RETURN_SOURCE,
+    CONF_TVBH_SHOW_OTHER,
+    CONF_TVBH_SOURCE,
+    Bus,
+)
+from .indoor import WaterSensors, indoor_water_sensors
 from .logic.derived import DERIVED, SMOOTHED, Derived
 from .logic.errors import OK, ErrorDetection, ErrorSettings, known
 from .logic.smoothing import Smoother
@@ -32,6 +45,7 @@ _LOGGER = logging.getLogger(__name__)
 
 TV: Final = "tv"
 TR: Final = "tr"
+TVBH: Final = "tvbh"
 TV_MAX: Final = "tv_max"
 SYSTEM_DIAGNOSIS: Final = "system_diagnosis"
 TEMPERATURE_SPREAD: Final = "temperature_spread"
@@ -41,7 +55,7 @@ TEMPERATURE_SPREAD: Final = "temperature_spread"
 INPUTS: Final[dict[str, tuple[str | None, str | None]]] = {
     TV: ("tv", "tv"),
     TR: ("tr", "tr"),
-    "tvbh": ("tvbh", "tv_bh"),
+    TVBH: ("tvbh", "tv_bh"),
     "flow_rate": ("flow_rate", "flow_rate"),
     "target_supply_temperature": ("target_supply_temperature", "supply_setpoint"),
     "tdhw1": ("tdhw1", "dhw_temp"),
@@ -102,10 +116,83 @@ def defaults(can: bool, uart_keys: Iterable[str]) -> dict[str, bool]:
 
 @dataclass(frozen=True, slots=True)
 class Sources:
-    """Bus of the flow and of the return temperature."""
+    """Bus of the flow, the return and the backup heater flow temperature."""
 
     flow: Bus = Bus.CAN
     ret: Bus = Bus.CAN
+    tvbh: Bus = Bus.CAN
+
+    def of(self, name: str) -> Bus | None:
+        """Return the bus of an input with its own source, None for the others."""
+        return {TV: self.flow, TR: self.ret, TVBH: self.tvbh}.get(name)
+
+
+# Measurements with a source and an optional second bus: name -> (source
+# option, show option, source attribute).
+SOURCED: Final[dict[str, tuple[str, str, str]]] = {
+    TV: (CONF_FLOW_SOURCE, CONF_FLOW_SHOW_OTHER, "flow_source"),
+    TR: (CONF_RETURN_SOURCE, CONF_RETURN_SHOW_OTHER, "return_source"),
+    TVBH: (CONF_TVBH_SOURCE, CONF_TVBH_SHOW_OTHER, "tvbh_source"),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class WaterDisplay:
+    """Sources of Tv, Tr and TvBH and whether the other bus is shown too."""
+
+    sources: Sources
+    show_other: Mapping[str, bool]
+
+    def entity_key(self, name: str, bus: Bus) -> str:
+        """Return the key of the entity of a measurement on a bus."""
+        can_key, uart_key = INPUTS[name]
+        key = can_key if bus is Bus.CAN else uart_key
+        assert key is not None
+        return key
+
+    def shown(self, name: str, bus: Bus) -> bool:
+        """Return True when the entity of a measurement on a bus is shown."""
+        return self.sources.of(name) is bus or self.show_other.get(name, True)
+
+    def hidden(self) -> dict[Bus, set[str]]:
+        """Return the entity keys of each bus that are not shown."""
+        hidden: dict[Bus, set[str]] = {Bus.CAN: set(), Bus.UART: set()}
+        for name in SOURCED:
+            for bus in (Bus.CAN, Bus.UART):
+                if not self.shown(name, bus):
+                    hidden[bus].add(self.entity_key(name, bus))
+        return hidden
+
+    def applied(self) -> dict[str, list[Any]]:
+        """Return the settings as stored after they were applied to the entities."""
+        return {
+            name: [str(self.sources.of(name)), self.show_other.get(name, True)]
+            for name in SOURCED
+        }
+
+
+def water_display(
+    options: Mapping[str, Any], indoor_model: object, *, can: bool, uart: bool
+) -> WaterDisplay:
+    """Return the sources and the shown buses of Tv, Tr and TvBH.
+
+    With both buses the options decide, else the defaults of the indoor unit:
+    own sensors on both buses: CAN, the other bus shown; the same sensors:
+    UART, CAN not shown. With one bus it is the source.
+    """
+    if not (can and uart):
+        bus = Bus.CAN if can else Bus.UART
+        return WaterDisplay(Sources(bus, bus, bus), dict.fromkeys(SOURCED, False))
+    shared = indoor_water_sensors(indoor_model) is WaterSensors.SHARED
+    default_source = Bus.UART if shared else Bus.CAN
+    buses: dict[str, Bus] = {}
+    show: dict[str, bool] = {}
+    for name, (source_key, show_key, _attribute) in SOURCED.items():
+        value = options.get(source_key)
+        buses[name] = source_option(value) if value is not None else default_source
+        shown = options.get(show_key)
+        show[name] = shown if isinstance(shown, bool) else not shared
+    return WaterDisplay(Sources(buses[TV], buses[TR], buses[TVBH]), show)
 
 
 def needed_inputs(
@@ -119,7 +206,7 @@ def needed_inputs(
     needed: set[str] = set()
     for key in active:
         for name in needs(key):
-            source = {TV: sources.flow, TR: sources.ret}.get(name, main)
+            source = sources.of(name) or main
             if source is not bus:
                 continue
             can_key, uart_key = INPUTS[name]
@@ -186,14 +273,13 @@ class WaterSide:
         return self._states.get(key)
 
     def attributes(self, key: str) -> dict[str, str]:
-        """Return the buses a value takes Tv and Tr from."""
+        """Return the buses a value takes Tv, Tr and TvBH from."""
         inputs = needs(key)
-        attributes: dict[str, str] = {}
-        if TV in inputs:
-            attributes["flow_source"] = self.sources.flow.value
-        if TR in inputs:
-            attributes["return_source"] = self.sources.ret.value
-        return attributes
+        return {
+            attribute: bus.value
+            for name, (_source, _show, attribute) in SOURCED.items()
+            if name in inputs and (bus := self.sources.of(name)) is not None
+        }
 
     @callback
     def async_add_listener(self, key: str, listener: CALLBACK_TYPE) -> CALLBACK_TYPE:
@@ -219,7 +305,7 @@ class WaterSide:
     def _read_inputs(self) -> dict[str, object]:
         values: dict[str, object] = {}
         for name, (can_key, uart_key) in INPUTS.items():
-            bus = {TV: self.sources.flow, TR: self.sources.ret}.get(name, self.bus)
+            bus = self.sources.of(name) or self.bus
             value = self._coordinator_state(
                 bus, can_key if bus is Bus.CAN else uart_key
             )
@@ -310,6 +396,7 @@ class WaterSide:
         return {
             "flow_source": self.sources.flow.value,
             "return_source": self.sources.ret.value,
+            "tvbh_source": self.sources.tvbh.value,
             "inputs": dict(self._inputs),
             "values": dict(sorted(self._states.items())),
         }

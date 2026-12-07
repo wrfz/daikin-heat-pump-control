@@ -1106,6 +1106,24 @@
     "no_bridge_firmware": {
       "description": "Il nodo {name} ({host}) non usa il firmware bridge Daikin; i suoi bus restano non disponibili. Installa uno degli esempi di firmware bridge. L'integrazione ricontrolla a ogni riconnessione.",
       "title": "{name} non usa il firmware bridge"
+    },
+    "source_disabled": {
+      "title": "La fonte {bus} di {value} è disattivata",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "La fonte di {value} è disattivata",
+            "description": "L'entità `{entity}` di {value} su {bus} è disattivata, ma {bus} è la fonte di {value} nelle opzioni mandata e ritorno. Il differenziale, la potenza termica e la diagnosi dell'impianto sono ancora calcolati con essa, mentre la dashboard non mostra alcun valore.\n\nScegliere una soluzione:",
+            "menu_options": {
+              "use_other": "Usa {other} come fonte di {value}",
+              "enable_entity": "Riattiva `{entity}`"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "L'integrazione non è caricata."
+        }
+      }
     }
   },
   "options": {
@@ -1145,10 +1163,8 @@
           },
           "error_checks": {
             "name": "Diagnosi dell'impianto",
-            "description": "Fonti di TV e TR per i valori del dispositivo pompa di calore, correzioni delle sonde e limiti dei controlli della diagnosi dell'impianto.",
+            "description": "Correzioni delle sonde e limiti dei controlli della diagnosi dell'impianto.",
             "data": {
-              "flow_source": "Temperatura di mandata (TV)",
-              "return_source": "Temperatura di ritorno (TR)",
               "tv_offset": "Offset TV",
               "tvbh_offset": "Offset TVBH",
               "tr_offset": "Offset TR",
@@ -1156,11 +1172,9 @@
               "max_spread_tvbh_tr": "Differenza max. TVBH − TR"
             },
             "data_description": {
-              "flow_source": "Bus la cui TV è usata per il differenziale, la potenza termica, le differenze, il massimo TV e la diagnosi dell'impianto. CAN e UART misurano con sonde proprie; possono differire di circa 1 K.",
-              "return_source": "Bus la cui TR è usata per il differenziale, la potenza termica, le differenze e la diagnosi dell'impianto.",
-              "tv_offset": "Correzione della TV della fonte scelta per i controlli delle valvole della diagnosi dell'impianto.",
+              "tv_offset": "Correzione della TV della fonte scelta (mandata e ritorno) per i controlli delle valvole della diagnosi dell'impianto.",
               "tvbh_offset": "Correzione di TVBH per i controlli delle valvole della diagnosi dell'impianto.",
-              "tr_offset": "Correzione della TR della fonte scelta per i controlli delle valvole della diagnosi dell'impianto.",
+              "tr_offset": "Correzione della TR della fonte scelta (mandata e ritorno) per i controlli delle valvole della diagnosi dell'impianto.",
               "max_spread_tvbh_tv": "Con il miscelatore ACS a 0 % e oltre 600 L/h, una differenza maggiore per 10 minuti segnala la valvola a 3 vie come guasta.",
               "max_spread_tvbh_tr": "Con la valvola di bypass al 100 % e oltre 600 L/h, una differenza maggiore per 10 minuti segnala la valvola di bypass come guasta."
             }
@@ -1187,6 +1201,26 @@
           }
         }
       },
+      "water": {
+        "title": "Mandata e ritorno (CAN/UART)",
+        "description": "CAN e UART forniscono entrambi TV, TR e TVBH. La fonte viene mostrata e usata per il differenziale, la potenza termica, le differenze e la diagnosi dell'impianto; l'altro bus può essere mostrato in aggiunta. Riguarda la dashboard, le entità e la diagnosi dell'impianto. Sulla HPSU compact V2/V4/V5 i due bus misurano TV e TR con sonde proprie, che possono differire di circa 1 K; su Ultra/ECH₂O entrambi forniscono le stesse sonde.",
+        "data": {
+          "flow_source": "Mandata (TV): fonte",
+          "flow_show_other": "Mandata: mostra anche l'altro bus",
+          "return_source": "Ritorno (TR): fonte",
+          "return_show_other": "Ritorno: mostra anche l'altro bus",
+          "tvbh_source": "Mandata riscaldatore di riserva (TVBH): fonte",
+          "tvbh_show_other": "Mandata riscaldatore di riserva: mostra anche l'altro bus"
+        },
+        "data_description": {
+          "flow_source": "Bus la cui TV viene mostrata e usata per i valori calcolati.",
+          "flow_show_other": "Mostra la TV dell'altro bus come secondo valore e attiva la sua entità; disattivato la disattiva.",
+          "return_source": "Bus la cui TR viene mostrata e usata per i valori calcolati.",
+          "return_show_other": "Mostra la TR dell'altro bus come secondo valore e attiva la sua entità; disattivato la disattiva.",
+          "tvbh_source": "Bus la cui TVBH viene mostrata e usata per i valori calcolati. Entrambi i bus forniscono la stessa sonda.",
+          "tvbh_show_other": "Mostra la TVBH dell'altro bus come secondo valore e attiva la sua entità; disattivato la disattiva."
+        }
+      },
       "dashboard": {
         "data": {
           "external_backup_heater_power": "Potenza della resistenza",
@@ -1210,12 +1244,13 @@
           "show_debug_panel": "Mostra il Daikin Debugger con la comunicazione CAN e UART come pagina nella barra laterale (solo amministratori).",
           "show_panel": "Mostra la dashboard della pompa di calore come pagina nella barra laterale."
         },
-        "description": "Valori da altre entità e righe del riquadro informazioni, per il pannello e ogni scheda.",
+        "description": "Valori da altre entità e righe del riquadro informazioni, per il pannello e ogni scheda. Quali valori di mandata e ritorno compaiono si imposta in mandata e ritorno.",
         "title": "Dashboard"
       },
       "init": {
         "menu_options": {
           "bus": "Bus e interrogazione",
+          "water": "Mandata e ritorno (CAN/UART)",
           "dashboard": "Dashboard"
         },
         "title": "Opzioni"

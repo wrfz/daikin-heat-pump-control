@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import CONF_EXTERNAL_PREFIX, CONF_INFO_ROWS, DOMAIN, Bus
 from .entity import bus_unique_id
+from .water import TR, TV, TVBH, WaterDisplay
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -163,6 +164,43 @@ def _bus_entities(hass: HomeAssistant, entry: ConfigEntry, bus: Bus) -> dict[str
     }
 
 
+# Measurements with a source (flow and return options): value id -> id of the
+# second row and name of the measurement.
+SOURCED_VALUES: Final[dict[str, tuple[str, str]]] = {
+    "tv": ("tv_uart", TV),
+    "tr": ("tr_uart", TR),
+    "tvbh": ("tvbh_uart", TVBH),
+}
+
+
+def _sourced_values(
+    entities: dict[str, str],
+    display: WaterDisplay,
+    buses: Mapping[Bus, Mapping[str, str]],
+) -> None:
+    """Show Tv, Tr and TvBH from their source, the other bus in the second row.
+
+    The second row only while the other bus is shown; nothing while the
+    entity of a row is disabled.
+    """
+    for value_id, (second_id, name) in SOURCED_VALUES.items():
+        source = display.sources.of(name)
+        assert source is not None
+        other = Bus.UART if source is Bus.CAN else Bus.CAN
+        entities.pop(value_id, None)
+        entities.pop(second_id, None)
+        if (
+            entity_id := buses[source].get(display.entity_key(name, source))
+        ) is not None:
+            entities[value_id] = entity_id
+        if (
+            display.show_other.get(name, True)
+            and (entity_id := buses[other].get(display.entity_key(name, other)))
+            is not None
+        ):
+            entities[second_id] = entity_id
+
+
 def dashboard_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
     """Return the entity of every dashboard value that has one."""
     can = _bus_entities(hass, entry, Bus.CAN)
@@ -178,6 +216,9 @@ def dashboard_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str
             from_can.add(value.id)
         elif value.uart is not None and value.uart in uart:
             entities[value.id] = uart[value.uart]
+    display = getattr(getattr(entry, "runtime_data", None), "water_display", None)
+    if display is not None and can and uart:
+        _sourced_values(entities, display, {Bus.CAN: can, Bus.UART: uart})
     for external in EXTERNAL_VALUES:
         entity_id = entry.options.get(external_option(external))
         if isinstance(entity_id, str) and entity_id:

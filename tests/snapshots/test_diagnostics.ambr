@@ -679,6 +679,20 @@
           }),
         }),
         'uart_node': 'aa:bb:cc:00:00:02',
+        'water_display_applied': dict({
+          'tr': list([
+            'can',
+            True,
+          ]),
+          'tv': list([
+            'can',
+            True,
+          ]),
+          'tvbh': list([
+            'can',
+            True,
+          ]),
+        }),
       }),
       'options': dict({
         'outdoor_unit': 'RRLQ008CAV3',
@@ -963,6 +977,7 @@
         'tvbh': None,
       }),
       'return_source': 'can',
+      'tvbh_source': 'can',
       'values': dict({
         'temperature_spread_raw': None,
         'thermal_power_raw': None,
@@ -971,6 +986,20 @@
         'tvbh_tr_delta': None,
         'vorlauf_soll_tv_delta': None,
       }),
+    }),
+    'water_display': dict({
+      'tr': list([
+        'can',
+        True,
+      ]),
+      'tv': list([
+        'can',
+        True,
+      ]),
+      'tvbh': list([
+        'can',
+        True,
+      ]),
     }),
   })
 # ---
@@ -2788,6 +2817,7 @@
         'missing_flow',
       ]),
       'return_source': 'can',
+      'tvbh_source': 'can',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.daikin_heat_pump_system_diagnosis',
@@ -3145,6 +3175,7 @@
       'flow_source': 'can',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump TV-TVBH delta',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      'tvbh_source': 'can',
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.KELVIN: 'K'>,
     }),
     'context': <ANY>,
@@ -3204,6 +3235,7 @@
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump TVBH-TR delta',
       'return_source': 'can',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      'tvbh_source': 'can',
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.KELVIN: 'K'>,
     }),
     'context': <ANY>,

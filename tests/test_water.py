@@ -4,14 +4,29 @@ from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
+from pytest_homeassistant.components.repairs import (
+    process_repair_fix_flow,
+    start_repair_fix_flow,
+)
+from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.daikin_heat_pump_control import water
 from custom_components.daikin_heat_pump_control.const import DOMAIN, Bus
-from custom_components.daikin_heat_pump_control.water import Sources, needed_inputs
+from custom_components.daikin_heat_pump_control.dashboard import dashboard_entities
+from custom_components.daikin_heat_pump_control.water import (
+    Sources,
+    needed_inputs,
+    water_display,
+)
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
+from homeassistant.setup import async_setup_component
 
-from helpers import ENTRY_ID, daikin_entry, options_step, run_bus, state_of
+from helpers import ENTRY_ID, daikin_entry, run_bus, state_of
 from sim.esp import SimulatedEsp
 from sim.heat_pump import HeatPump
 
@@ -111,27 +126,39 @@ async def test_uart_duplicates_removed(
     assert registry.async_get(SPREAD) is not None
 
 
-async def test_source_options_only_with_both_buses(
+async def test_water_step_only_with_both_buses(
     hass: HomeAssistant, both_esp: SimulatedEsp, can_esp: SimulatedEsp
 ) -> None:
-    """The sources are chosen only when CAN and UART both run."""
+    """The flow and return options are a menu entry only with both buses."""
     entry = await _setup(hass, both_esp)
-    result = await options_step(hass, entry, "bus")
-    fields = {
-        str(key) for key in result["data_schema"].schema["error_checks"].schema.schema
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["menu_options"] == ["bus", "water", "dashboard"]
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "water"}
+    )
+    defaults = {str(key): key.default() for key in result["data_schema"].schema}
+    assert defaults == {
+        "flow_source": "can",
+        "flow_show_other": True,
+        "return_source": "can",
+        "return_show_other": True,
+        "tvbh_source": "can",
+        "tvbh_show_other": True,
     }
-    assert {"flow_source", "return_source"} <= fields
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**defaults, "return_source": "uart"}
+    )
+    assert entry.options["return_source"] == "uart"
+    assert entry.options["outdoor_unit"] == "RRLQ008CAV3"
+    await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.config_entries.async_remove(entry.entry_id)
 
     can_only = daikin_entry(hass, can=can_esp)
     assert await hass.config_entries.async_setup(can_only.entry_id)
     await hass.async_block_till_done()
-    result = await options_step(hass, can_only, "bus")
-    fields = {
-        str(key) for key in result["data_schema"].schema["error_checks"].schema.schema
-    }
-    assert "flow_source" not in fields
+    result = await hass.config_entries.options.async_init(can_only.entry_id)
+    assert result["menu_options"] == ["bus", "dashboard"]
 
 
 @pytest.mark.parametrize(
@@ -150,7 +177,141 @@ def test_needed_inputs(sources: Sources, bus: Bus, expected: set[str]) -> None:
 def test_uart_only_inputs() -> None:
     """Without CAN every input comes from UART."""
     assert needed_inputs(
-        {"tvbh_tr_delta"}, Sources(Bus.UART, Bus.UART), Bus.UART, Bus.UART
+        {"tvbh_tr_delta"}, Sources(Bus.UART, Bus.UART, Bus.UART), Bus.UART, Bus.UART
     ) == {"tv_bh", "tr"}
     assert water.source_option("uart") is Bus.UART
     assert water.source_option(None) is Bus.CAN
+
+
+@pytest.mark.parametrize(
+    ("indoor", "source", "show"),
+    [
+        ("141532", Bus.CAN, True),  # HPSU compact V4: own sensors on each bus
+        ("RHSX08P50D", Bus.UART, False),  # Ultra: the same sensors
+        (None, Bus.CAN, True),  # no indoor unit chosen
+    ],
+)
+def test_display_defaults(indoor: str | None, source: Bus, show: bool) -> None:
+    """Without stored options the indoor unit sets source and second bus."""
+    display = water_display({}, indoor, can=True, uart=True)
+    assert display.sources == Sources(source, source, source)
+    assert display.show_other == {"tv": show, "tr": show, "tvbh": show}
+
+
+def test_display_options() -> None:
+    """Stored options win; the source is always shown; one bus is the source."""
+    display = water_display(
+        {"flow_source": "uart", "flow_show_other": False},
+        "141532",
+        can=True,
+        uart=True,
+    )
+    assert display.sources == Sources(Bus.UART, Bus.CAN, Bus.CAN)
+    assert display.hidden() == {Bus.CAN: {"tv"}, Bus.UART: set()}
+    shared = water_display({}, "RHSX08P50D", can=True, uart=True)
+    assert shared.hidden() == {Bus.CAN: {"tv", "tr", "tvbh"}, Bus.UART: set()}
+    only_uart = water_display({"flow_source": "can"}, None, can=False, uart=True)
+    assert only_uart.sources == Sources(Bus.UART, Bus.UART, Bus.UART)
+
+
+async def test_shared_sensors(
+    hass: HomeAssistant, both_esp: SimulatedEsp, freezer: FrozenDateTimeFactory
+) -> None:
+    """Ultra/ECH2O: UART is the source, the CAN readings are disabled."""
+    registry = er.async_get(hass)
+    entry = daikin_entry(
+        hass,
+        can=both_esp,
+        uart=both_esp,
+        options={**OPTIONS, "indoor_unit": "RHSX08P50D"},
+    )
+    # an installation from before: the CAN readings were enabled
+    can_tv = registry.async_get_or_create(
+        "sensor", DOMAIN, f"{ENTRY_ID}_can_tv", config_entry=entry
+    ).entity_id
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await run_bus(hass, freezer, FULL_POLL)
+    for key in ("tv", "tr", "tvbh"):
+        entity_id = registry.async_get_entity_id(
+            "sensor", DOMAIN, f"{ENTRY_ID}_can_{key}"
+        )
+        assert entity_id is not None
+        entity = registry.async_get(entity_id)
+        assert entity is not None
+        assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
+    state = hass.states.get(SPREAD)
+    assert state is not None
+    assert state.state == "3.0"  # UART 29.7 - 26.7
+    assert state.attributes["flow_source"] == "uart"
+    entities = dashboard_entities(hass, entry)
+    assert entities["tv"] == "sensor.daikin_uart_tv"
+    assert "tv_uart" not in entities
+    assert entry.data["water_display_applied"]["tv"] == ["uart", False]
+
+    # enabled again by the user: stays enabled while the settings stay
+    registry.async_update_entity(can_tv, disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    entity = registry.async_get(can_tv)
+    assert entity is not None
+    assert entity.disabled_by is None
+    entities = dashboard_entities(hass, entry)
+    assert "tv_uart" not in entities  # the second bus is not shown
+
+
+async def test_source_disabled_repair(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    both_esp: SimulatedEsp,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A disabled source raises an issue; it offers the other bus or enabling."""
+    entry = await _setup(hass, both_esp)
+    registry = er.async_get(hass)
+    issues = ir.async_get(hass)
+    issue_id = f"source_disabled_{ENTRY_ID}_tv"
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    registry.async_update_entity(
+        "sensor.daikin_can_tv", disabled_by=er.RegistryEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+    issue = issues.async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_placeholders == {
+        "value": "TV",
+        "bus": "CAN",
+        "other": "UART",
+        "entity": "sensor.daikin_can_tv",
+    }
+    # still computed with the source
+    await run_bus(hass, freezer, FULL_POLL)
+    assert state_of(hass, SPREAD) == "5.0"
+
+    assert await async_setup_component(hass, "repairs", {})
+    client = await hass_client()
+    flow = await start_repair_fix_flow(client, DOMAIN, issue_id)
+    assert flow["menu_options"] == ["use_other", "enable_entity"]
+    result = await process_repair_fix_flow(
+        client, flow["flow_id"], {"next_step_id": "enable_entity"}
+    )
+    assert result["type"] == "create_entry"
+    entity = registry.async_get("sensor.daikin_can_tv")
+    assert entity is not None
+    assert entity.disabled_by is None
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+    # the other way: UART as source
+    registry.async_update_entity(
+        "sensor.daikin_can_tv", disabled_by=er.RegistryEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+    flow = await start_repair_fix_flow(client, DOMAIN, issue_id)
+    result = await process_repair_fix_flow(
+        client, flow["flow_id"], {"next_step_id": "use_other"}
+    )
+    assert result["type"] == "create_entry"
+    assert entry.options["flow_source"] == "uart"
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None

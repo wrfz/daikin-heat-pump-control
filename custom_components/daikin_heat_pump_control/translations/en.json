@@ -1106,6 +1106,24 @@
     "no_bridge_firmware": {
       "description": "The node {name} ({host}) does not run the Daikin bridge firmware; its buses stay unavailable. Flash one of the bridge firmware examples. The integration checks again on every reconnection.",
       "title": "{name} does not run the bridge firmware"
+    },
+    "source_disabled": {
+      "title": "{value} source {bus} is disabled",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{value} source is disabled",
+            "description": "The entity `{entity}` of {value} on {bus} is disabled, but {bus} is the source of {value} in the flow and return options. The spread, thermal power and system diagnosis are still computed with it, while the dashboard shows no value.\n\nPlease choose one way:",
+            "menu_options": {
+              "use_other": "Use {other} as source of {value}",
+              "enable_entity": "Enable `{entity}` again"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "The integration is not loaded."
+        }
+      }
     }
   },
   "options": {
@@ -1145,10 +1163,8 @@
           },
           "error_checks": {
             "name": "System diagnosis",
-            "description": "Sources of TV and TR for the values of the heat pump device, sensor corrections and limits of the checks of the system diagnosis.",
+            "description": "Sensor corrections and limits of the checks of the system diagnosis.",
             "data": {
-              "flow_source": "Flow temperature (TV)",
-              "return_source": "Return temperature (TR)",
               "tv_offset": "Offset TV",
               "tvbh_offset": "Offset TVBH",
               "tr_offset": "Offset TR",
@@ -1156,11 +1172,9 @@
               "max_spread_tvbh_tr": "Max. difference TVBH − TR"
             },
             "data_description": {
-              "flow_source": "Bus whose TV the spread, thermal power, differences, TV maximum and system diagnosis use. CAN and UART measure with their own sensors; they can differ by about 1 K.",
-              "return_source": "Bus whose TR the spread, thermal power, differences and system diagnosis use.",
-              "tv_offset": "Correction of TV of the chosen source for the valve checks of the system diagnosis.",
+              "tv_offset": "Correction of TV of the chosen source (flow and return) for the valve checks of the system diagnosis.",
               "tvbh_offset": "Correction of TVBH for the valve checks of the system diagnosis.",
-              "tr_offset": "Correction of TR of the chosen source for the valve checks of the system diagnosis.",
+              "tr_offset": "Correction of TR of the chosen source (flow and return) for the valve checks of the system diagnosis.",
               "max_spread_tvbh_tv": "With the hot water mixer at 0 % and more than 600 L/h, a larger difference for 10 minutes reports the 3-way valve as defective.",
               "max_spread_tvbh_tr": "With the bypass valve at 100 % and more than 600 L/h, a larger difference for 10 minutes reports the bypass valve as defective."
             }
@@ -1187,6 +1201,26 @@
           }
         }
       },
+      "water": {
+        "title": "Flow and return (CAN/UART)",
+        "description": "CAN and UART each report TV, TR and TVBH. The source is shown and used for the spread, thermal power, differences and system diagnosis; the other bus can be shown in addition. Affects the dashboard, the entities and the system diagnosis. On HPSU compact V2/V4/V5 both buses measure TV and TR with their own sensors, they can differ by about 1 K; on Ultra/ECH₂O both report the same sensors.",
+        "data": {
+          "flow_source": "Flow (TV): source",
+          "flow_show_other": "Flow: show the other bus too",
+          "return_source": "Return (TR): source",
+          "return_show_other": "Return: show the other bus too",
+          "tvbh_source": "Backup heater flow (TVBH): source",
+          "tvbh_show_other": "Backup heater flow: show the other bus too"
+        },
+        "data_description": {
+          "flow_source": "Bus whose TV is shown and used for the computed values.",
+          "flow_show_other": "Shows the TV of the other bus as a second value and enables its entity; off disables it.",
+          "return_source": "Bus whose TR is shown and used for the computed values.",
+          "return_show_other": "Shows the TR of the other bus as a second value and enables its entity; off disables it.",
+          "tvbh_source": "Bus whose TVBH is shown and used for the computed values. Both buses report the same sensor.",
+          "tvbh_show_other": "Shows the TVBH of the other bus as a second value and enables its entity; off disables it."
+        }
+      },
       "dashboard": {
         "data": {
           "external_backup_heater_power": "Backup heater power",
@@ -1210,12 +1244,13 @@
           "show_debug_panel": "Shows the Daikin Debugger with the CAN and UART communication as a page in the sidebar (administrators only).",
           "show_panel": "Shows the heat pump dashboard as a page in the sidebar."
         },
-        "description": "Values from other entities and the rows of the info box, used by the panel and every card.",
+        "description": "Values from other entities and the rows of the info box, used by the panel and every card. Which flow and return values appear is set under flow and return.",
         "title": "Dashboard"
       },
       "init": {
         "menu_options": {
           "bus": "Buses and polling",
+          "water": "Flow and return (CAN/UART)",
           "dashboard": "Dashboard"
         },
         "title": "Options"

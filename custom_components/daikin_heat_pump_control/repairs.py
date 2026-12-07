@@ -1,7 +1,7 @@
 """Repair flows of the integration.
 
-Taking over the previous statistics, and setting the antifreeze temperature
-off for the defrost optimization.
+Taking over the previous statistics, setting the antifreeze temperature off
+for the defrost optimization, and a disabled source of flow or return.
 """
 
 import asyncio
@@ -12,11 +12,15 @@ from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
+from .const import DOMAIN, Bus
 from .coordinator import ISSUE_DEFROST_ANTIFREEZE, CanCoordinator
 from .migration import ISSUE_LEGACY_STATISTICS, LegacyMigration
 from .migration.statistics import Job, async_import, async_plan
 from .runtime import DaikinConfigEntry
+from .water import SOURCED
+from .water_sources import ISSUE_SOURCE_DISABLED, source_entity_id, source_issue_id
 
 # Errors of a write that end the repair with a text of their own.
 WRITE_ERRORS: Final = frozenset(
@@ -156,6 +160,59 @@ class DefrostAntifreezeFlow(RepairsFlow):
         return self.async_create_entry(data={})
 
 
+class SourceDisabledFlow(RepairsFlow):
+    """Take the other bus as source, or enable the entity of the source again."""
+
+    def __init__(self, entry: DaikinConfigEntry | None, name: str) -> None:
+        """Initialize the flow for a measurement (tv, tr or tvbh)."""
+        self.entry = entry
+        self.name = name
+
+    async def async_step_init(
+        self, user_input: dict[str, str] | None = None
+    ) -> RepairsFlowResult:
+        """Offer the two ways."""
+        if self.entry is None or self.entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        issue = ir.async_get(self.hass).async_get_issue(
+            DOMAIN, source_issue_id(self.entry, self.name)
+        )
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["use_other", "enable_entity"],
+            description_placeholders=dict(issue.translation_placeholders or {})
+            if issue is not None
+            else None,
+        )
+
+    async def async_step_use_other(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Take the other bus as source and reload."""
+        entry = self.entry
+        assert entry is not None and entry.runtime_data.water_display is not None
+        source_key = SOURCED[self.name][0]
+        bus = entry.runtime_data.water_display.sources.of(self.name)
+        other = Bus.UART if bus is Bus.CAN else Bus.CAN
+        self.hass.config_entries.async_update_entry(
+            entry, options={**entry.options, source_key: other.value}
+        )
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_create_entry(data={})
+
+    async def async_step_enable_entity(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Enable the entity of the source; Home Assistant reloads the entry."""
+        entry = self.entry
+        assert entry is not None and entry.runtime_data.water_display is not None
+        display = entry.runtime_data.water_display
+        entity_id = source_entity_id(self.hass, entry, display, self.name)
+        if entity_id is not None:
+            er.async_get(self.hass).async_update_entity(entity_id, disabled_by=None)
+        return self.async_create_entry(data={})
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant, issue_id: str, data: dict[str, Any] | None
 ) -> RepairsFlow:
@@ -164,6 +221,9 @@ async def async_create_fix_flow(
     entry: DaikinConfigEntry | None = hass.config_entries.async_get_entry(
         str(data["entry_id"])
     )
+    if issue_id.startswith(ISSUE_SOURCE_DISABLED):
+        loaded = entry is not None and entry.state is ConfigEntryState.LOADED
+        return SourceDisabledFlow(entry if loaded else None, str(data["name"]))
     if issue_id.startswith(ISSUE_DEFROST_ANTIFREEZE):
         if entry is None or entry.state is not ConfigEntryState.LOADED:
             return DefrostAntifreezeFlow(None)

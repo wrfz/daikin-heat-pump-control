@@ -208,7 +208,10 @@ async def test_entities_disabled_can_uses_uart(
     can_esp: SimulatedEsp,
     uart_esp: SimulatedEsp,
 ) -> None:
-    """A disabled CAN entity counts as missing; a hidden one still counts."""
+    """A disabled source leaves the first row empty; a hidden one still counts.
+
+    The other bus stays in the second row.
+    """
     await _setup(hass, can=can_esp, uart=uart_esp)
     registry = er.async_get(hass)
     registry.async_update_entity(
@@ -218,9 +221,8 @@ async def test_entities_disabled_can_uses_uart(
         _entity_id(hass, "can", "tr"), hidden_by=er.RegistryEntryHider.USER
     )
     entities = (await _entities(hass, hass_ws_client))["entities"]
-    assert entities["tv"] == _entity_id(hass, "uart", "tv")
-    # Not shown twice: without the CAN reading there is no second line.
-    assert "tv_uart" not in entities
+    assert "tv" not in entities
+    assert entities["tv_uart"] == _entity_id(hass, "uart", "tv")
     assert entities["tr"] == _entity_id(hass, "can", "tr")
     assert entities["tr_uart"] == _entity_id(hass, "uart", "tr")
 
