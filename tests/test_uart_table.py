@@ -389,6 +389,9 @@ def test_w1_profiles(model: str) -> None:
         "refrigerant_high_pressure",
         "condensing_temp",
         "tgt_cond_temp",
+        "exch_inlet_temp",
+        "suction_temp",
+        "outdoor_liquid_temp",
     ):
         assert entities[key] is True
     for key in (
@@ -399,6 +402,28 @@ def test_w1_profiles(model: str) -> None:
         "discharge_superheat",
     ):
         assert key not in entities
+
+
+def test_outdoor_pipes() -> None:
+    """Only the 11-16 kW units have the sensors in 0x20 bytes 2, 6 and 10."""
+    unit = OUTDOOR_UNIT_PROFILES["RRLQ011CAW1"]
+    values = unit_values(unit, Protocol.I)
+    # A real 0x20 frame of an RRLQ011CAW1 while heating.
+    data = bytes.fromhex("2F 00 0D 00 8D 01 0D 00 09 00 22 01 75 00 49 00")
+    decoded = {
+        key: decode(values[key].value, values[key].layout, data, unit)
+        for key in ("exch_inlet_temp", "suction_temp", "outdoor_liquid_temp")
+    }
+    assert decoded == {
+        "exch_inlet_temp": 1.3,
+        "suction_temp": 1.3,
+        "outdoor_liquid_temp": 29.0,
+    }
+    for model, other in OUTDOOR_UNIT_PROFILES.items():
+        if model in ("RRLQ011CAW1", "ERLQ016CAW1"):
+            continue
+        for protocol in Protocol:
+            assert "suction_temp" not in unit_values(other, protocol), model
 
 
 def test_resolve_protocol() -> None:

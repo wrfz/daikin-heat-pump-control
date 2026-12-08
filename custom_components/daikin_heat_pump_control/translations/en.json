@@ -720,6 +720,9 @@
       "evaporating_temp": {
         "name": "Evaporating temperature"
       },
+      "exch_inlet_temp": {
+        "name": "Fin heat exchanger inlet temperature"
+      },
       "exch_temp": {
         "name": "Fin heat exchanger temperature"
       },
@@ -802,6 +805,9 @@
       "outdoor_inv_compressors": {
         "name": "Outdoor unit inverter compressors"
       },
+      "outdoor_liquid_temp": {
+        "name": "Outdoor unit liquid line temperature"
+      },
       "outdoor_solenoid_valves": {
         "name": "Outdoor unit solenoid valves"
       },
@@ -846,6 +852,9 @@
       },
       "subcooling": {
         "name": "Subcooling"
+      },
+      "suction_temp": {
+        "name": "Compressor suction temperature"
       },
       "supply_setpoint": {
         "name": "Flow setpoint"

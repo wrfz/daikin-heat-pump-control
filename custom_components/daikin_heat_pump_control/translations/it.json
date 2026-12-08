@@ -720,6 +720,9 @@
       "evaporating_temp": {
         "name": "Temperatura di evaporazione"
       },
+      "exch_inlet_temp": {
+        "name": "Temperatura ingresso scambiatore lamellare"
+      },
       "exch_temp": {
         "name": "Temperatura scambiatore lamellare"
       },
@@ -802,6 +805,9 @@
       "outdoor_inv_compressors": {
         "name": "Unità esterna compressori inverter"
       },
+      "outdoor_liquid_temp": {
+        "name": "Temperatura linea liquido unità esterna"
+      },
       "outdoor_solenoid_valves": {
         "name": "Unità esterna elettrovalvole"
       },
@@ -846,6 +852,9 @@
       },
       "subcooling": {
         "name": "Sottoraffreddamento"
+      },
+      "suction_temp": {
+        "name": "Temperatura aspirazione compressore"
       },
       "supply_setpoint": {
         "name": "Setpoint di mandata"

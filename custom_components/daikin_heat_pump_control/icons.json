@@ -293,6 +293,9 @@
       "evaporating_temp": {
         "default": "mdi:thermometer-low"
       },
+      "exch_inlet_temp": {
+        "default": "mdi:radiator"
+      },
       "exch_temp": {
         "default": "mdi:radiator"
       },
@@ -357,6 +360,9 @@
       "outdoor_inv_compressors": {
         "default": "mdi:heat-pump-outline"
       },
+      "outdoor_liquid_temp": {
+        "default": "mdi:thermometer-water"
+      },
       "outdoor_solenoid_valves": {
         "default": "mdi:valve"
       },
@@ -386,6 +392,9 @@
       },
       "subcooling": {
         "default": "mdi:snowflake-thermometer"
+      },
+      "suction_temp": {
+        "default": "mdi:thermometer-low"
       },
       "supply_setpoint": {
         "default": "mdi:thermometer-lines"

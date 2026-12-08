@@ -720,6 +720,9 @@
       "evaporating_temp": {
         "name": "Température d'évaporation"
       },
+      "exch_inlet_temp": {
+        "name": "Température entrée échangeur à ailettes"
+      },
       "exch_temp": {
         "name": "Température de l'échangeur à ailettes"
       },
@@ -802,6 +805,9 @@
       "outdoor_inv_compressors": {
         "name": "Unité extérieure compresseurs inverter"
       },
+      "outdoor_liquid_temp": {
+        "name": "Température conduite liquide unité extérieure"
+      },
       "outdoor_solenoid_valves": {
         "name": "Unité extérieure électrovannes"
       },
@@ -846,6 +852,9 @@
       },
       "subcooling": {
         "name": "Sous-refroidissement"
+      },
+      "suction_temp": {
+        "name": "Température d'aspiration du compresseur"
       },
       "supply_setpoint": {
         "name": "Consigne de départ"

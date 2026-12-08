@@ -346,7 +346,7 @@ testbar.
   RRLQ006CAV3, Druck in 0x20 und 4-Wege-Ventil auf ERGA E). Weitere Geräte brauchen nur einen
   Tabelleneintrag. Was bei allen aufgezeichneten Außengeräten (CAV3, W1, ERGA E, RRGA D) gleich
   aufgebaut ist und stimmt – Ausstattung (0x00), Zustand (0x10 Byte 0–1), Temperaturen (0x20 Byte
-  0–11), Ströme (0x21 Byte 0–3) und Verdichter (0x30 Byte 0, 3–4) –, ist bei jedem Außengerät
+  0–1, 4–5, 8–9), Ströme (0x21 Byte 0–3) und Verdichter (0x30 Byte 0, 3–4) –, ist bei jedem Außengerät
   `confirmed`, auch bei Geräten ohne Log und ohne gewähltes Außengerät. Die Lüfterdrehzahl (0x30
   Byte 1) ist eine eigene Wertegruppe, weil ihr Faktor vom Gerät abhängt; sie ist nur bei Geräten mit
   Log bestätigt. Das Bit des 4-Wege-Ventils (0x30 Byte 7, 0x80) heißt je Außengerät „Heizen“
@@ -368,8 +368,12 @@ testbar.
   fehlen. Bei den aufgezeichneten CAV3 und W1 hat 0x21 keine Spannung (5 Bytes) und sie antworten auf
   0x62 mit NAK. Beim ERGA08EAV3 hat 0x21 16 Bytes: die Ströme (Byte 0–1, 2–3) sind belegt (0 A bei
   stehendem Verdichter, steigen mit der Frequenz); die Spannung (Byte 4–5) stimmt nur bei laufendem
-  Verdichter (226–244 V, im Stillstand 35 V) und bleibt `unconfirmed`. Weitere Werte aus 0x20
-  (Bytes 2, 6, 10 bei W1) erst, wenn mehr Logs ihre Bedeutung belegen.
+  Verdichter (226–244 V, im Stillstand 35 V) und bleibt `unconfirmed`. 0x20 Byte 2, 6 und 10 sind
+  eine eigene Wertegruppe mit drei Fühlern, die laut Installationsanleitung der HPSU compact nur die
+  Außengeräte mit 11–16 kW haben: Lamellen-Wärmetauscher Eintritt (R4T, `exch_inlet_temp`),
+  Ansaugtemperatur Verdichter (R3T, `suction_temp`) und Flüssigkeitsleitung Außengerät (R6T,
+  `outdoor_liquid_temp`). Bestätigt bei den W1-Geräten (ERLQ016CAW1, RRLQ011CAW1); bei allen anderen
+  aufgezeichneten Geräten sind die Bytes immer 0, die Gruppe fehlt dort.
 - Lüfterfaktor (Drehzahl = 0x30 Byte 1 × Faktor): 100 bei den W1-Geräten und ERGA08DAV3, sonst 10;
   RRGA08DAV3 10 nach der Anzeige eines Nutzers (mit 100 zehnfach zu hoch).
 - Einheiten: Kältemitteldruck bar. Durchfluss: 0x62 Byte 9–10

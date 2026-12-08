@@ -720,6 +720,9 @@
       "evaporating_temp": {
         "name": "Verdampfungstemperatur"
       },
+      "exch_inlet_temp": {
+        "name": "Temperatur Lamellenwärmetauscher Eintritt"
+      },
       "exch_temp": {
         "name": "Temperatur Lamellenwärmetauscher"
       },
@@ -802,6 +805,9 @@
       "outdoor_inv_compressors": {
         "name": "Außengerät Inverter-Verdichter"
       },
+      "outdoor_liquid_temp": {
+        "name": "Temperatur Flüssigkeitsleitung Außengerät"
+      },
       "outdoor_solenoid_valves": {
         "name": "Außengerät Magnetventile"
       },
@@ -846,6 +852,9 @@
       },
       "subcooling": {
         "name": "Unterkühlung"
+      },
+      "suction_temp": {
+        "name": "Ansaugtemperatur Verdichter"
       },
       "supply_setpoint": {
         "name": "Vorlauf-Soll"

@@ -65,7 +65,8 @@ class Feature(StrEnum):
     OUTDOOR_STATE = "outdoor_state"  # 0x10 bytes 0-1
     TARGET_EVAPORATION = "target_evaporation"  # 0x10 bytes 6-7
     TARGET_CONDENSATION = "target_condensation"  # 0x10 bytes 8-9
-    OUTDOOR_TEMPERATURES = "outdoor_temperatures"  # 0x20 bytes 0-11
+    OUTDOOR_TEMPERATURES = "outdoor_temperatures"  # 0x20 bytes 0-1, 4-5, 8-9
+    OUTDOOR_PIPES = "outdoor_pipes"  # 0x20 bytes 2-3, 6-7, 10-11
     HEAT_SINK = "heat_sink"  # 0x20 bytes 12-13
     PRESSURE_0X20 = "pressure_0x20"  # 0x20 bytes 14-15
     CURRENTS = "currents"  # 0x21 bytes 0-3
@@ -448,6 +449,10 @@ UART_VALUES: Final[tuple[UartValue, ...]] = (
     _temperature("outdoor_temp", _s16(0x20, 0, Feature.OUTDOOR_TEMPERATURES)),
     _temperature("temp_after_compr", _s16(0x20, 4, Feature.OUTDOOR_TEMPERATURES)),
     _temperature("exch_temp", _s16(0x20, 8, Feature.OUTDOOR_TEMPERATURES)),
+    # Sensors only the 11-16 kW outdoor units have.
+    _temperature("exch_inlet_temp", _s16(0x20, 2, Feature.OUTDOOR_PIPES)),
+    _temperature("suction_temp", _s16(0x20, 6, Feature.OUTDOOR_PIPES)),
+    _temperature("outdoor_liquid_temp", _s16(0x20, 10, Feature.OUTDOOR_PIPES)),
     _temperature("heat_sink_temp", _s16(0x20, 12, Feature.HEAT_SINK)),
     _pressure("refrigerant_pressure", _s16(0x20, 14, Feature.PRESSURE_0X20)),
     _saturation(0x20, 14, Feature.PRESSURE_0X20),
@@ -640,7 +645,7 @@ _UNCONFIRMED_OUTDOOR: Final = dict.fromkeys(
 
 # Values with the same layout and meaning on every recorded outdoor unit
 # (CAV3, W1, ERGA E, RRGA D): the equipment, the state, the temperatures of
-# 0x20 bytes 0-11, the currents and the compressor. The fan speed is not: its
+# 0x20 bytes 0-1, 4-5 and 8-9, the currents and the compressor. The fan speed is not: its
 # factor depends on the unit.
 _ALL_UNITS: Final = dict.fromkeys(
     (
@@ -681,10 +686,14 @@ _CAV3_RECORDED: Final = {
 
 # Long recordings of ERLQ016CAW1 and RRLQ011CAW1: like the CAV3 units, but
 # 0x10 bytes 8-9 hold the target condensing temperature and bytes 6-7
-# always 0x8000.
+# always 0x8000. 0x20 bytes 2, 6 and 10 hold the fin heat exchanger inlet,
+# the compressor suction and the liquid line of the outdoor unit; the
+# installation manual lists these sensors for the 11-16 kW units only, the
+# other recorded units always send 0.
 _W1_RECORDED: Final = {
     **_CAV3_RECORDED,
     Feature.TARGET_CONDENSATION: Status.CONFIRMED,
+    Feature.OUTDOOR_PIPES: Status.CONFIRMED,
 }
 
 # Same registers as the CAV3 units, not seen in real frames of this unit:
