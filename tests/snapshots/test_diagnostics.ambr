@@ -263,6 +263,18 @@
             'last_answer': None,
             'lost': 0,
           }),
+          'ht_nt_contact': dict({
+            'answers': 0,
+            'interval_ms': 30000,
+            'last_answer': None,
+            'lost': 0,
+          }),
+          'ht_nt_func': dict({
+            'answers': 0,
+            'interval_ms': 30000,
+            'last_answer': None,
+            'lost': 0,
+          }),
           'indoor_unit': dict({
             'answers': 0,
             'interval_ms': 30000,

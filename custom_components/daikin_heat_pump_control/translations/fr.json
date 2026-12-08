@@ -436,10 +436,10 @@
       "ht_nt_func": {
         "name": "Fonction HT/NT",
         "state": {
-          "all_off": "Tout est désactivé (pas de protection antigel)",
-          "compressor_and_backup_heating_off": "Compresseur et chauffage d'appoint désactivés",
-          "compressor_off": "Compresseur désactivé",
-          "deactivated": "Désactivé (aucun effet)"
+          "all_off": "Tout arrêté (pas de protection antigel)",
+          "compressor_and_backup_heating_off": "Compresseur et appoint électrique arrêtés",
+          "compressor_off": "Compresseur arrêté",
+          "deactivated": "Désactivé"
         }
       },
       "indoor_unit": {
@@ -724,7 +724,7 @@
         "name": "Température de l'échangeur à ailettes"
       },
       "ext": {
-        "name": "État Smart Grid",
+        "name": "Mode fournisseur d'énergie",
         "state": {
           "none": "Non défini",
           "ht": "HT - tarif plein",

@@ -429,17 +429,17 @@
       "ht_nt_contact": {
         "name": "HT/NT Anschluss",
         "state": {
-          "normally_closed": "Öffnerkontakt (Schaltkontakt geschlossen = Niedertarif)",
-          "normally_open": "Schließerkontakt (Schaltkontakt geschlossen = Hochtarif)"
+          "normally_closed": "Öffner (geschlossen = Niedertarif)",
+          "normally_open": "Schließer (geschlossen = Hochtarif)"
         }
       },
       "ht_nt_func": {
         "name": "HT/NT Funktion",
         "state": {
-          "all_off": "Alles wird ausgeschaltet (keine Frostschutzfunktion)",
-          "compressor_and_backup_heating_off": "Kältemittelverdichter und Reserveheizung werden ausgeschaltet",
-          "compressor_off": "Kältemittelverdichter wird ausgeschaltet",
-          "deactivated": "Deaktiviert (keine Auswirkung)"
+          "all_off": "Alles aus (kein Frostschutz)",
+          "compressor_and_backup_heating_off": "Verdichter und Heizstab aus",
+          "compressor_off": "Verdichter aus",
+          "deactivated": "Deaktiviert"
         }
       },
       "indoor_unit": {
@@ -724,7 +724,7 @@
         "name": "Temperatur Lamellenwärmetauscher"
       },
       "ext": {
-        "name": "Smart-Grid-Zustand",
+        "name": "EVU-Modus",
         "state": {
           "none": "Nicht gesetzt",
           "ht": "HT - Hochtarif",

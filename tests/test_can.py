@@ -39,7 +39,7 @@ async def test_values_read(
     assert _state(hass, "sensor.daikin_can_water_pressure") == "1.8"
     assert _state(hass, "sensor.daikin_can_flow_rate") == "1200.0"
     assert _state(hass, "sensor.daikin_can_operating_state") == "heating"
-    assert _state(hass, "sensor.daikin_can_smart_grid_state") == "sgn"
+    assert _state(hass, "sensor.daikin_can_utility_mode") == "sgn"
     error = hass.states.get("sensor.daikin_can_error_code")
     assert error is not None
     assert error.state == "no_error"
