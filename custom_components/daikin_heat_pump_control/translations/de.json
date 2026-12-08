@@ -817,6 +817,9 @@
       "outdoor_temp": {
         "name": "Außenlufttemperatur"
       },
+      "pump_pwm": {
+        "name": "Wasserpumpe PWM-Signal"
+      },
       "qboh": {
         "name": "Energie EHS Warmwasser"
       },

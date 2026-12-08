@@ -817,6 +817,9 @@
       "outdoor_temp": {
         "name": "Temperatura aria esterna"
       },
+      "pump_pwm": {
+        "name": "Segnale PWM pompa acqua"
+      },
       "qboh": {
         "name": "Energia EHS ACS"
       },

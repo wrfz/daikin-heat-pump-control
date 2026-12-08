@@ -356,8 +356,12 @@ testbar.
   Abtauen) sind außerdem wie beim ERGA E Lüfter und Wasser (0x62) bestätigt, dazu die Spannung (stimmt
   auch bei stehendem Verdichter); der Kühlkörper (0x20 Byte 12–13) steigt mit dem Verdichter, zeigt
   im Stillstand aber 0 und bleibt `unconfirmed`, ebenso Byte 6–7 von 0x10 (Bedeutung unklar);
-  Druck in 0x20 (konstant) und Byte 8–9 von 0x10 (immer 0) fehlen. Andere D-Geräte bleiben wie die CA-Geräte, bis
-  ein Log es zeigt. Werte des Innengeräts (0x60, 0x61, S-Register) sind für alle Außengeräte belegt.
+  Druck in 0x20 (konstant) und Byte 8–9 von 0x10 (immer 0) fehlen; der Druck kommt wie beim ERGA E
+  aus 0x62. 0x62 Byte 12 ist bei ERGA E und RRGA D das PWM-Signal der Wasserpumpe in %
+  (Werkstatthandbuch der Ultra: unter 10 % volle Drehzahl, von 10 bis 84 % sinkende Drehzahl; in
+  den Logs 4 % beim höchsten Durchfluss, 100 % ohne Durchfluss): `pump_pwm`, Diagnose, standardmäßig
+  deaktiviert, weil der Durchfluss im Alltag mehr sagt und das Signal umgekehrt zur Drehzahl läuft.
+  Andere D-Geräte bleiben wie die CA-Geräte, bis ein Log es zeigt. Werte des Innengeräts (0x60, 0x61, S-Register) sind für alle Außengeräte belegt.
   Thermische Leistung roh/geglättet gibt es nur, wenn das Profil den Durchfluss hat (aktiv wie dieser).
   Kältemitteldruck und alles daraus nur bei Geräten, deren Druckseite belegt ist (siehe unten);
   `discharge_pressure` (0x62, Seite unbelegt) entfällt. Die Zielwerte aus 0x10 sind zwei eigene
@@ -401,10 +405,10 @@ testbar.
   Im Protokoll S hat ein Zusatzregister die in der Bestandsaufnahme gemessene Antwortlänge (der
   Parser kennt sonst nur die Längen der Tabellenregister); ohne gültige gemessene Länge wird es nicht
   abgefragt.
-- Kältemitteldruck (0x20 Byte 14–15, ERGA E 0x62 Byte 15–16) und seine Rollen:
+- Kältemitteldruck (0x20 Byte 14–15, ERGA E und RRGA D 0x62 Byte 15–16) und seine Rollen:
   - Der Sensor sitzt an einer festen Stelle des Kältekreises. Je Außengerät hält das Profil fest,
     auf welcher Seite er beim Heizen liegt (`pressure_side_heating`: `high` oder `low`); nur durch
-    Logs belegt (RRLQ006CAV3, RRLQ008CAV3, ERGA08EAV3: `high`; ERLQ016CAW1, RRLQ011CAW1: `low`).
+    Logs belegt (RRLQ006CAV3, RRLQ008CAV3, ERGA08EAV3, RRGA08DAV3: `high`; ERLQ016CAW1, RRLQ011CAW1: `low`).
     Ohne belegte Seite gibt es keine Druck-Entities und nichts daraus (auch nicht bei
     Schwestermodellen derselben Baureihe).
   - Beim Abtauen und Kühlen (4-Wege-Ventil umgeschaltet) tauscht die Stelle ihre Rolle; bei

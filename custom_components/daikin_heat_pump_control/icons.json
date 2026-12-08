@@ -372,6 +372,9 @@
       "outdoor_temp": {
         "default": "mdi:sun-thermometer-outline"
       },
+      "pump_pwm": {
+        "default": "mdi:pump"
+      },
       "refrigerant_high_pressure": {
         "default": "mdi:gauge-full"
       },

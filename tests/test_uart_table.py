@@ -260,7 +260,7 @@ def test_profiles() -> None:
     assert rrga["heat_sink_temp"].status is Status.UNCONFIRMED
     assert rrga["tgt_evap_temp"].status is Status.UNCONFIRMED
     assert "tgt_cond_temp" not in rrga
-    assert "refrigerant_pressure" not in rrga
+    assert rrga["refrigerant_pressure"].layout.register == 0x62
     # Without a log the side of the pressure sensor is unknown: no pressure.
     for model in (
         "RRLQ004CAV3",
@@ -268,7 +268,6 @@ def test_profiles() -> None:
         "ERGA06EAV3",
         "ERGA08EAV3H",
         "ERGA08DAV3",
-        "RRGA08DAV3",
         "RRLQ008BAV3",
     ):
         unit = OUTDOOR_UNIT_PROFILES[model]
@@ -424,6 +423,42 @@ def test_outdoor_pipes() -> None:
             continue
         for protocol in Protocol:
             assert "suction_temp" not in unit_values(other, protocol), model
+
+
+def test_rrga_water_and_pressure() -> None:
+    """RRGA08DAV3: pressure on the high side, pump PWM signal disabled by default."""
+    unit = OUTDOOR_UNIT_PROFILES["RRGA08DAV3"]
+    assert unit.pressure_side is PressureSide.HIGH
+    values = unit_values(unit, Protocol.I)
+    # A real 0x62 frame of an RRGA08DAV3 while heating.
+    data = bytes.fromhex("80 00 00 FA 00 78 00 00 01 82 00 00 31 00 00 B2 00")
+    decoded = {
+        key: decode(values[key].value, values[key].layout, data, unit)
+        for key in ("refrigerant_pressure", "pump_pwm", "flow_rate")
+    }
+    assert decoded == {
+        "refrigerant_pressure": 17.8,
+        "pump_pwm": 49.0,
+        "flow_rate": 780.0,
+    }
+    entities = uart_entities(unit, Protocol.I)
+    for key in (
+        "refrigerant_pressure",
+        "saturation_temp",
+        "refrigerant_high_pressure",
+        "condensing_temp",
+        "subcooling",
+        "discharge_superheat",
+    ):
+        assert entities[key] is True, key
+    assert entities["pump_pwm"] is False
+    assert (
+        uart_entities(OUTDOOR_UNIT_PROFILES["ERGA08EAV3"], Protocol.I)["pump_pwm"]
+        is False
+    )
+    assert "pump_pwm" not in uart_entities(
+        OUTDOOR_UNIT_PROFILES["RRLQ006CAV3"], Protocol.I
+    )
 
 
 def test_resolve_protocol() -> None:

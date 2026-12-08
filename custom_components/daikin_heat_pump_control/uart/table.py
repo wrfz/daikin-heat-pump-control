@@ -23,6 +23,7 @@ VOLT: Final = "V"
 RPM: Final = "rpm"
 PULSES: Final = "pls"
 LITERS_PER_HOUR: Final = "L/h"
+PERCENT: Final = "%"
 
 TEMPERATURE: Final = "temperature"
 PRESSURE: Final = "pressure"
@@ -76,7 +77,7 @@ class Feature(StrEnum):
     FOUR_WAY_VALVE = "four_way_valve"  # 0x30 byte 7
     INDOOR_STATE = "indoor_state"  # 0x60
     INDOOR_TEMPERATURES = "indoor_temperatures"  # 0x61
-    WATER = "water"  # 0x62 bytes 8-10
+    WATER = "water"  # 0x62 bytes 8-12
     PRESSURE_0X62 = "pressure_0x62"  # 0x62 bytes 15-16 as refrigerant pressure
     S_VALUES = "s_values"  # S registers 0x53-0x55
 
@@ -137,6 +138,8 @@ class UartValue:
     state_class: str | None = None
     precision: int | None = None
     category: str | None = None
+    # False: the entity is created disabled even where the unit has the value.
+    enabled_default: bool = True
 
     def layout(self, protocol: Protocol) -> Layout | None:
         """Return the layout of the value in a protocol."""
@@ -611,6 +614,18 @@ UART_VALUES: Final[tuple[UartValue, ...]] = (
         state_class=MEASUREMENT,
         precision=0,
     ),
+    # Duty cycle the indoor unit sends to the water pump: below 10 % full
+    # speed, from 10 to 84 % falling speed, 100 % with the pump stopped.
+    UartValue(
+        key="pump_pwm",
+        platform=Platform.SENSOR,
+        i=_i(0x62, 12, Feature.WATER),
+        unit=PERCENT,
+        state_class=MEASUREMENT,
+        precision=0,
+        category=DIAGNOSTIC,
+        enabled_default=False,
+    ),
     _pressure("refrigerant_pressure", _s16(0x62, 15, Feature.PRESSURE_0X62)),
     _saturation(0x62, 15, Feature.PRESSURE_0X62),
 )
@@ -717,7 +732,7 @@ _ERGA_E: Final = {
 }
 
 # Recording of RRGA08DAV3 through heating, hot water and defrost: like the
-# ERGA E units, with the voltage of 0x21 right also while the compressor
+# ERGA E units (refrigerant pressure in 0x62), with the voltage of 0x21 right also while the compressor
 # stands still, the 4-way valve in 0x30 and no pressure in 0x20; 0x10 bytes
 # 8-9 are always zero. The heat sink temperature rises with the compressor
 # but reads 0 while it stands still: not confirmed yet.
@@ -802,10 +817,13 @@ OUTDOOR_UNIT_PROFILES: Final[dict[str, OutdoorUnit]] = {
         # A user's display shows a tenth of the fan speed with factor 100.
         # The 4-way valve bit is clear while heating and set while defrosting,
         # when the outdoor heat exchanger warms up: set is the cooling position.
+        # The saturation of the pressure follows the flow temperature while
+        # heating and making hot water: high pressure side.
         _unit(
             "RRGA08DAV3",
             _RRGA_D,
             refrigerant=Refrigerant.R32,
+            pressure_side=PressureSide.HIGH,
             four_way_valve_inverted=True,
         ),
         # Older indoor units with the S protocol.

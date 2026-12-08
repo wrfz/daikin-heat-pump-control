@@ -817,6 +817,9 @@
       "outdoor_temp": {
         "name": "Outdoor air temperature"
       },
+      "pump_pwm": {
+        "name": "Water pump PWM signal"
+      },
       "qboh": {
         "name": "Backup heater energy hot water"
       },

@@ -153,7 +153,7 @@ def uart_entities(
         return {}
     values = unit_values(unit, protocol)
     entities = {
-        key: value.status is Status.CONFIRMED
+        key: value.status is Status.CONFIRMED and value.value.enabled_default
         for key, value in values.items()
         if key not in omitted
     }
