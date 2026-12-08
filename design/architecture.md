@@ -1228,6 +1228,31 @@ Filter in `debug/lines`, Kopf, Export, Als Aufzeichnung speichern); B Oberfläch
 Zeitraum, Reiter, Liste aus dem Backend, Import nur per Upload; Pause und die Liste im Browser
 entfallen).
 
+### 10.5 Reiter Register
+
+Für die Auswertung unbekannter Register und Bytes, für alle sichtbar; die Wert-Listen der Kennlinien
+bleiben unberührt. Grundlage sind nur die Frames im Datenbestand (10.4), keine zusätzlichen Abfragen;
+es geht also auch mit geladenen Aufzeichnungen anderer Nutzer.
+
+- Daten: Beim Einlesen der Zeilen merkt sich der Bestand je Register die Änderungen der Nutzdaten
+  (Zeit, Bytes), getrimmt wie die Werte. Register sind bei UART die Antworten (`rx`, I: `40 RR LL …`,
+  S: `RR …`), Nutzdaten ohne Kopf und Prüfsumme; bei CAN die Antwort- und Schreib-Frames je Absender
+  (CAN-ID) und Registeradresse, Nutzdaten die Bytes nach der Adresse (lang `FA hh ll`: 2 Bytes, kurz:
+  4 Bytes). Lese-Anfragen zählen nicht.
+- Übersicht (`debug/registers`, Zeitraum wie die Kennlinien): je Register Bus, Absender, Register,
+  Anzahl Änderungen und je Byte Anzahl verschiedener Werte, Min/Max, Änderungen und ob die Tabelle
+  der Integration das Byte für das Gerät des Bestands schon dekodiert („bekannt“; UART nach
+  Außengerät und Protokoll, CAN nach Absender und Registeradresse). Tabelle mit Filtern „nur mit
+  unbekannten Bytes“ und „nur veränderliche“, sortiert nach Bus und Register.
+- Dekodierung (Klick auf ein Register): Start-Byte, Format (8 Bit, 16 Bit BE/LE, je mit oder ohne
+  Vorzeichen), Teiler (1, 10, 100, 256), Bitmaske (hex, der Wert wird nach rechts geschoben);
+  Darstellung automatisch (bis 8 verschiedene Werte Zeitstrahl, sonst Kennlinie) oder gewählt. Die
+  Rohdaten kommen einmal je Register (`debug/register/raw`: Änderungen im Zeitraum), dekodiert wird
+  im Browser, eine Änderung des Formats wirkt sofort.
+- Vorschau: der dekodierte Wert als Kennlinie oder Zeitstrahl mit denselben Diagrammen wie die
+  Kennlinien, dazu wählbare Werte des Bestands zum Vergleich (Liste mit Filter).
+- Später: Dekodierungen merken und als Tabelleneintrag exportieren.
+
 ## 11. Tests (ohne Hardware)
 
 Grundsatz: so weit wie möglich gegen eine simulierte Wärmepumpe und simulierte ESPs; Mocks nur, wo
@@ -1372,10 +1397,5 @@ Tests und Frontend-Build.
 5. Frontend: gemeinsame Darstellung, Panel, Card, Editor, WebSocket-API.
 6. README de/en, HACS, Feinschliff, Hardware-Inbetriebnahme durch den Nutzer; dabei Schreiben von
    `heating_curve_adaptation` an der Anlage prüfen (Ziel 0x180 oder 0x300) und umsetzen.
-7. Debugger, Reiter „Register“ (für alle sichtbar, ohne Einfluss auf die Wert-Listen): Übersicht
-   aller Register und Bytes der geloggten Frames (UART auch Zusatzregister und Bytes ohne Entity,
-   CAN auch nur mitgelesene Register) mit Anzahl verschiedener Werte, Min/Max, Änderungen, Entity
-   ja/nein, Filter „ohne Entity“ / „veränderlich“; Dekodierung je Kandidat (Byte, 16 Bit LE/BE,
-   Vorzeichen, Teiler, Bitmaske, Nibble) mit Vorschau als Kennlinie oder Zeitstrahl, zusammen mit
-   bekannten Werten; danach gemerkte Dekodierungen und Export als Tabelleneintrag. Nur aus den
-   vorhandenen Logs, keine zusätzlichen Abfragen.
+7. Debugger, Reiter „Register“ (10.5): Übersicht, Dekodierung und Vorschau; danach gemerkte
+   Dekodierungen und Export als Tabelleneintrag.

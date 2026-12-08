@@ -239,7 +239,8 @@
     "store_error_no_lines": "aucune ligne trouvée ; les données sont inchangées",
     "store_error_too_large": "le fichier est trop grand (64 Mo compressés au plus)",
     "store_error_not_found": "L'enregistrement n'existe plus.",
-    "recording_load_error": "Échec du chargement"
+    "recording_load_error": "Échec du chargement",
+    "tab_registers": "Registres"
   },
   "short": {
     "hot_water": "Eau chaude"
@@ -269,5 +270,39 @@
     "group_equipment": "Équipement",
     "no_data": "pas de données",
     "entity_disabled": "entité désactivée"
+  },
+  "registers": {
+    "loading": "Chargement …",
+    "error": "Les registres n'ont pas pu être chargés.",
+    "unknown_only": "Octets inconnus seulement",
+    "changing_only": "Variables seulement",
+    "filter": "Filtrer les registres",
+    "none": "Aucun registre avec ces filtres.",
+    "register": "Registre",
+    "changes": "Changements",
+    "bytes": "Octets",
+    "choose": "Choisir un registre ou un octet pour le décoder.",
+    "byte": "Octet",
+    "distinct": "Valeurs",
+    "min": "Min",
+    "max": "Max",
+    "known": "Connu",
+    "yes": "oui",
+    "format": "Format",
+    "divisor": "Diviseur",
+    "mask": "Masque",
+    "display": "Affichage",
+    "display_auto": "Automatique",
+    "display_line": "Courbe",
+    "display_timeline": "Chronologie",
+    "compare": "Comparer avec",
+    "filter_values": "Filtrer les valeurs",
+    "unavailable": "Les graphiques de Home Assistant ne sont pas disponibles.",
+    "format_u8": "8 Bit",
+    "format_s8": "8 Bit ±",
+    "format_u16be": "16 Bit BE",
+    "format_s16be": "16 Bit BE ±",
+    "format_u16le": "16 Bit LE",
+    "format_s16le": "16 Bit LE ±"
   }
 }

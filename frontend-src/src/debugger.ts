@@ -212,7 +212,7 @@ export function formatDevice(
 export const SETTINGS_KEY = "daikin_heat_pump_control.debugger";
 
 /** The tabs of the page. */
-export type Tab = "log" | "charts";
+export type Tab = "log" | "charts" | "registers";
 
 /** The filters and the tab of the page; kept per browser. */
 export interface DebuggerSettings {
@@ -254,7 +254,10 @@ export function loadSettings(
     uart: flag("uart"),
     calc: flag("calc"),
     newestFirst: flag("newestFirst"),
-    tab: stored.tab === "log" ? "log" : "charts",
+    tab:
+      stored.tab === "log" || stored.tab === "registers"
+        ? stored.tab
+        : "charts",
   };
 }
 
@@ -1120,7 +1123,7 @@ export class DaikinDebuggerPanel extends LitElement {
           store
             ? html`<div class="card views">
                 <div class="tabs">
-                  ${(["charts", "log"] as const).map(
+                  ${(["charts", "log", "registers"] as const).map(
                     (tab) =>
                       html`<button
                         type="button"
@@ -1138,11 +1141,17 @@ export class DaikinDebuggerPanel extends LitElement {
                 ${
                   this.tab === "log"
                     ? this.renderLog()
-                    : html`<daikin-debugger-charts
-                        .hass=${this.hass}
-                        .store=${store}
-                        .range=${this.range}
-                      ></daikin-debugger-charts>`
+                    : this.tab === "registers"
+                      ? html`<daikin-debugger-registers
+                          .hass=${this.hass}
+                          .store=${store}
+                          .range=${this.range}
+                        ></daikin-debugger-registers>`
+                      : html`<daikin-debugger-charts
+                          .hass=${this.hass}
+                          .store=${store}
+                          .range=${this.range}
+                        ></daikin-debugger-charts>`
                 }
               </div>`
             : nothing

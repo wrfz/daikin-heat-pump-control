@@ -239,7 +239,8 @@
     "store_error_no_lines": "nessuna riga trovata; i dati sono invariati",
     "store_error_too_large": "il file è troppo grande (al massimo 64 MB compresso)",
     "store_error_not_found": "La registrazione non esiste più.",
-    "recording_load_error": "Caricamento non riuscito"
+    "recording_load_error": "Caricamento non riuscito",
+    "tab_registers": "Registri"
   },
   "short": {
     "hot_water": "Acqua calda"
@@ -269,5 +270,39 @@
     "group_equipment": "Dotazione",
     "no_data": "dati mancanti",
     "entity_disabled": "entità disattivata"
+  },
+  "registers": {
+    "loading": "Caricamento …",
+    "error": "Impossibile caricare i registri.",
+    "unknown_only": "Solo byte sconosciuti",
+    "changing_only": "Solo variabili",
+    "filter": "Filtra registri",
+    "none": "Nessun registro con questi filtri.",
+    "register": "Registro",
+    "changes": "Modifiche",
+    "bytes": "Byte",
+    "choose": "Scegli un registro o un byte da decodificare.",
+    "byte": "Byte",
+    "distinct": "Valori",
+    "min": "Min",
+    "max": "Max",
+    "known": "Noto",
+    "yes": "sì",
+    "format": "Formato",
+    "divisor": "Divisore",
+    "mask": "Maschera",
+    "display": "Visualizzazione",
+    "display_auto": "Automatica",
+    "display_line": "Curva",
+    "display_timeline": "Linea temporale",
+    "compare": "Confronta con",
+    "filter_values": "Filtra valori",
+    "unavailable": "I grafici di Home Assistant non sono disponibili.",
+    "format_u8": "8 Bit",
+    "format_s8": "8 Bit ±",
+    "format_u16be": "16 Bit BE",
+    "format_s16be": "16 Bit BE ±",
+    "format_u16le": "16 Bit LE",
+    "format_s16le": "16 Bit LE ±"
   }
 }

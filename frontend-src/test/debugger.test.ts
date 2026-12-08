@@ -702,11 +702,24 @@ describe("debugger panel", () => {
     const tabs = [...root(element).querySelectorAll(".tab")].map((tab) =>
       tab.textContent?.trim(),
     );
-    expect(tabs).toEqual(["Charts", "Log"]);
+    expect(tabs).toEqual(["Charts", "Log", "Registers"]);
     expect(
       root(element).querySelector("daikin-debugger-charts"),
     ).not.toBeNull();
     expect(root(element).querySelector(".tab-charts.on")).not.toBeNull();
+  });
+
+  it("switches to the registers and keeps the tab", async () => {
+    const { element } = await panel();
+    await click(element, ".tab-registers");
+    const registers = root(element).querySelector(
+      "daikin-debugger-registers",
+    ) as HTMLElement & { store?: StoreState };
+    expect(registers).not.toBeNull();
+    expect(registers.store?.lines).toBe(300);
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!).tab).toBe(
+      "registers",
+    );
   });
 
   it("switches to the charts and keeps the tab", async () => {

@@ -52,6 +52,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_store_save)
     websocket_api.async_register_command(hass, ws_lines_subscribe)
     websocket_api.async_register_command(hass, ws_series_get)
+    websocket_api.async_register_command(hass, ws_registers)
+    websocket_api.async_register_command(hass, ws_register_raw)
     websocket_api.async_register_command(hass, ws_store_lines)
     websocket_api.async_register_command(hass, ws_store_clear)
     websocket_api.async_register_command(hass, ws_store_load)
@@ -370,6 +372,51 @@ def _debug_store(
     if (store := entry.runtime_data.debug_store) is None:
         connection.send_error(msg_id, ERR_NO_STORE, "The debug panel is switched off")
     return store
+
+
+_SPAN: Final[dict[Any, Any]] = {
+    probatio.Optional("start"): int,
+    probatio.Optional("end"): int,
+    probatio.Optional("span"): probatio.All(int, probatio.Range(min=1)),
+}
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {probatio.Required("type"): f"{DOMAIN}/debug/registers", **_SPAN}
+)
+@callback
+def ws_registers(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send the registers of the logged frames in a time span and their bytes."""
+    if (store := _debug_store(hass, connection, msg["id"])) is None:
+        return
+    kwargs = {key: msg[key] for key in ("start", "end", "span") if key in msg}
+    connection.send_result(msg["id"], store.registers(**kwargs))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/debug/register/raw",
+        probatio.Required("register"): str,
+        **_SPAN,
+    }
+)
+@callback
+def ws_register_raw(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send the payload changes of a register in a time span."""
+    if (store := _debug_store(hass, connection, msg["id"])) is None:
+        return
+    kwargs = {key: msg[key] for key in ("start", "end", "span") if key in msg}
+    connection.send_result(msg["id"], store.register_raw(msg["register"], **kwargs))
 
 
 @websocket_api.require_admin

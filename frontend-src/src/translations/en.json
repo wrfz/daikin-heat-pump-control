@@ -239,7 +239,8 @@
     "store_error_no_lines": "no log lines found; the data is unchanged",
     "store_error_too_large": "the file is too large (at most 64 MB compressed)",
     "store_error_not_found": "The recording no longer exists.",
-    "recording_load_error": "Loading failed"
+    "recording_load_error": "Loading failed",
+    "tab_registers": "Registers"
   },
   "short": {
     "hot_water": "Hot water"
@@ -269,5 +270,39 @@
     "group_equipment": "Equipment",
     "no_data": "no data",
     "entity_disabled": "entity disabled"
+  },
+  "registers": {
+    "loading": "Loading …",
+    "error": "The registers could not be loaded.",
+    "unknown_only": "Only unknown bytes",
+    "changing_only": "Only changing",
+    "filter": "Filter registers",
+    "none": "No registers with these filters.",
+    "register": "Register",
+    "changes": "Changes",
+    "bytes": "Bytes",
+    "choose": "Choose a register or byte to decode it.",
+    "byte": "Byte",
+    "distinct": "Values",
+    "min": "Min",
+    "max": "Max",
+    "known": "Known",
+    "yes": "yes",
+    "format": "Format",
+    "divisor": "Divisor",
+    "mask": "Bit mask",
+    "display": "Display",
+    "display_auto": "Automatic",
+    "display_line": "Line",
+    "display_timeline": "Time line",
+    "compare": "Compare with",
+    "filter_values": "Filter values",
+    "unavailable": "The charts of Home Assistant are not available.",
+    "format_u8": "8 Bit",
+    "format_s8": "8 Bit ±",
+    "format_u16be": "16 Bit BE",
+    "format_s16be": "16 Bit BE ±",
+    "format_u16le": "16 Bit LE",
+    "format_s16le": "16 Bit LE ±"
   }
 }

@@ -42,6 +42,7 @@ from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN, Bus
 from .debug import CALC, Line, bus_log
+from .debug_registers import Registers, known_bytes
 from .debug_values import GROUP_MEASUREMENT, supported_values, value_group
 from .device import device_info
 from .entity import bus_unique_id
@@ -213,11 +214,14 @@ class Values:
     def __init__(self) -> None:
         """Initialize empty."""
         self.series: dict[str, Series] = {}
+        # raw payloads of the frames, for the register tab
+        self.registers = Registers()
 
     def add_lines(self, lines: Iterable[Line]) -> bool:
         """Add the values of lines; True when a new value appeared."""
         new = False
         for line in lines:
+            self.registers.add_line(line)
             for item in line.get("values") or ():
                 new |= self._add(line, item)
         return new
@@ -249,6 +253,7 @@ class Values:
         """Drop the changes before `before` (the value then in force stays)."""
         for series in self.series.values():
             series.trim(before)
+        self.registers.trim(before)
 
 
 @dataclass(slots=True)
@@ -869,6 +874,57 @@ class DebugStore:
                 if entity.unique_id.startswith(prefix):
                     disabled.add((bus, entity.unique_id.removeprefix(prefix)))
         return disabled
+
+    def _span(
+        self, start: int | None, end: int | None, span: int | None
+    ) -> tuple[int, int, int, int]:
+        """Return first and last line of the store and the asked time span.
+
+        Without `end` the span ends with the newest line; without `start` it
+        starts `span` ms before its end, or with the oldest line.
+        """
+        index = self._index
+        first = index.first if index.first is not None else self._now()
+        last = index.last if index.last is not None else first
+        end = end if end is not None else last
+        if start is None:
+            start = end - span if span is not None else first
+        return first, last, start, end
+
+    def registers(
+        self,
+        start: int | None = None,
+        end: int | None = None,
+        span: int | None = None,
+    ) -> dict[str, Any]:
+        """Return the registers of the frames in a time span and how they changed."""
+        first, last, start, end = self._span(start, end, span)
+        return {
+            "start": start,
+            "end": end,
+            "first": first,
+            "last": last,
+            "registers": self.values.registers.overview(
+                start, end, known_bytes(self.device)
+            ),
+        }
+
+    def register_raw(
+        self,
+        register: str,
+        start: int | None = None,
+        end: int | None = None,
+        span: int | None = None,
+    ) -> dict[str, Any]:
+        """Return the payload changes of a register in a time span."""
+        first, last, start, end = self._span(start, end, span)
+        return {
+            "start": start,
+            "end": end,
+            "first": first,
+            "last": last,
+            "points": self.values.registers.raw(register, start, end),
+        }
 
     def series(
         self,

@@ -239,7 +239,8 @@
     "store_error_no_lines": "keine Log-Zeilen gefunden; der Bestand ist unverändert",
     "store_error_too_large": "die Datei ist zu groß (höchstens 64 MB gepackt)",
     "store_error_not_found": "Die Aufzeichnung gibt es nicht mehr.",
-    "recording_load_error": "Laden fehlgeschlagen"
+    "recording_load_error": "Laden fehlgeschlagen",
+    "tab_registers": "Register"
   },
   "short": {
     "hot_water": "Warmwasser"
@@ -269,5 +270,39 @@
     "group_equipment": "Ausstattung",
     "no_data": "Daten fehlen",
     "entity_disabled": "Entity deaktiviert"
+  },
+  "registers": {
+    "loading": "Wird geladen …",
+    "error": "Die Register konnten nicht geladen werden.",
+    "unknown_only": "Nur unbekannte Bytes",
+    "changing_only": "Nur veränderliche",
+    "filter": "Register filtern",
+    "none": "Keine Register mit diesen Filtern.",
+    "register": "Register",
+    "changes": "Änderungen",
+    "bytes": "Bytes",
+    "choose": "Ein Register oder Byte wählen, um es zu dekodieren.",
+    "byte": "Byte",
+    "distinct": "Werte",
+    "min": "Min",
+    "max": "Max",
+    "known": "Bekannt",
+    "yes": "ja",
+    "format": "Format",
+    "divisor": "Teiler",
+    "mask": "Bitmaske",
+    "display": "Darstellung",
+    "display_auto": "Automatisch",
+    "display_line": "Kennlinie",
+    "display_timeline": "Zeitstrahl",
+    "compare": "Vergleichen mit",
+    "filter_values": "Werte filtern",
+    "unavailable": "Die Diagramme von Home Assistant sind nicht verfügbar.",
+    "format_u8": "8 Bit",
+    "format_s8": "8 Bit ±",
+    "format_u16be": "16 Bit BE",
+    "format_s16be": "16 Bit BE ±",
+    "format_u16le": "16 Bit LE",
+    "format_s16le": "16 Bit LE ±"
   }
 }
