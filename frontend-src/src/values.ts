@@ -32,6 +32,8 @@ export interface ValueSpec {
   climate?: "current" | "target";
   /** A binary sensor shown instead (pump running) says on/off in the texts of the dashboard. */
   onOff?: boolean;
+  /** A power: shown in kW whatever unit the entity has. */
+  kilowatts?: boolean;
 }
 
 const BOX = { framed: true } as const;
@@ -83,6 +85,7 @@ const ONE = { digits: 1 } as const;
 const WHOLE = { digits: 0 } as const;
 const STATE_DEPENDENT = { digits: 1, dashUnknown: true } as const;
 const CIRCUIT_SIDE = { digits: 1, hideUnknown: true } as const;
+const POWER = { digits: 1, kilowatts: true } as const;
 
 /** Values shown as text, by value ID. */
 export const VALUES: Readonly<Record<string, ValueSpec>> = {
@@ -115,7 +118,7 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
   compressor_speed: WHOLE,
   hot_water_temperature: ONE,
   hot_water_setpoint: ONE,
-  backup_heater_power: WHOLE,
+  backup_heater_power: POWER,
   dhw_mixer_position: WHOLE,
   bypass_valve: WHOLE,
   error_code: ONE,
@@ -123,8 +126,8 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
   room_thermostat: ONE,
   operating_mode: ONE,
   mode_of_operating: { ...ONE, short: { hot_water: "hot_water" } },
-  thermal_power: ONE,
-  electric_power: ONE,
+  thermal_power: POWER,
+  electric_power: POWER,
   cop: ONE,
   room_temperature: { ...ONE, climate: "current" },
   room_setpoint: { ...ONE, climate: "target" },

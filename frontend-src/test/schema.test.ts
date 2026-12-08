@@ -345,6 +345,26 @@ describe("schema", () => {
     expect(hidden(byId(schema, "el_power_value"))).toBe(true);
   });
 
+  it("shows powers in kW whatever unit the entity has", () => {
+    const power = [
+      ...STATES.filter((state) => state.entity_id !== "sensor.power"),
+      entity("sensor.power", "2070", { unit_of_measurement: "W" }),
+      entity("sensor.el", "556", { unit_of_measurement: "W" }),
+    ];
+    const schema = new Schema(layoutSource("light"), {}, "de");
+    const hass = mockHass(power, {}, { language: "de" });
+    schema.update(
+      hass,
+      dashboard({ ...ENTITIES, electric_power: "sensor.el" }, [
+        "thermal_power",
+        "electric_power",
+      ]),
+    );
+    expect(byId(schema, "therm_leistung_value_text").textContent).toBe(
+      "Leistung: 2,1 / 0,6 kW",
+    );
+  });
+
   it("drives animations and colours", () => {
     const schema = render();
     expect(byId(schema, "compressor-symbol").getAttribute("data-state")).toBe(

@@ -11,6 +11,15 @@ export interface FormattedValue {
 
 const NUMERIC_DOMAINS = new Set(["sensor", "number", "input_number"]);
 
+/** Factors from the power units of Home Assistant to kW. */
+const TO_KILOWATTS: Readonly<Record<string, number>> = {
+  mW: 1e-6,
+  W: 1e-3,
+  kW: 1,
+  MW: 1e3,
+  GW: 1e6,
+};
+
 const isUnavailable = (state: string): boolean =>
   state === "unknown" || state === "unavailable";
 
@@ -45,11 +54,17 @@ export function formatValue(
     return climateTemperature(hass, entity, spec, language);
   const number = numericState(entity);
   if (number !== undefined && NUMERIC_DOMAINS.has(domain)) {
+    let value = number;
+    let unit = entity.attributes.unit_of_measurement;
+    const factor = typeof unit === "string" ? TO_KILOWATTS[unit] : undefined;
+    if (spec.kilowatts && factor !== undefined) {
+      value = number * factor;
+      unit = "kW";
+    }
     const text = new Intl.NumberFormat(language, {
       minimumFractionDigits: spec.digits,
       maximumFractionDigits: spec.digits,
-    }).format(number);
-    const unit = entity.attributes.unit_of_measurement;
+    }).format(value);
     return {
       text: typeof unit === "string" && unit ? `${text} ${unit}` : text,
       state: "normal",

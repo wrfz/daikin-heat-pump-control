@@ -746,6 +746,9 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
     Dashboard zeigt dann dessen Attribut `current_temperature` bzw. `temperature` (bei `heat_cool`
     `target_temp_low`–`target_temp_high`) in der Temperatureinheit von HA, ohne Wert „---“; ein Klick
     öffnet den Thermostat-Dialog.
+  - Leistungen (thermische und elektrische Leistung, Heizstab-Leistung) zeigt das Dashboard immer in
+    kW mit einer Nachkommastelle, gleich welche Einheit die Entity hat (W, kW, MW; eine Einheit in HA
+    umgestellt oder ein Stromzähler in W). Andere oder fehlende Einheiten bleiben wie sie sind.
   - Info-Box (welche Werte, Reihenfolge): ebenfalls im Options-Flow, Schritt „Dashboard“. Paare
     teilen sich eine Zeile, wenn beide gewählt sind (Platz des zuerst gewählten): Fehlercode und
     Diagnose („Status: … / …“), thermische und elektrische Leistung („Leistung: … / … kW“, gemeinsame
