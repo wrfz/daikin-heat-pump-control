@@ -67,7 +67,9 @@ def uart_binary_sensors(
 ) -> list[BinarySensorEntityDescription]:
     """Return the binary sensors the outdoor unit offers in the protocol in use."""
     descriptions: list[BinarySensorEntityDescription] = []
-    for key, enabled in uart_entities(coordinator.unit, coordinator.protocol).items():
+    for key, enabled in uart_entities(
+        coordinator.unit, coordinator.protocol, coordinator.omitted
+    ).items():
         active = coordinator.values.get(key)
         if active is None or active.value.platform is not UartPlatform.BINARY_SENSOR:
             continue

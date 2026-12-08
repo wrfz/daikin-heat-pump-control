@@ -218,6 +218,7 @@ class CanCoordinator:
         log: BusLog | None = None,
         values: Mapping[str, CanValue] = CAN_VALUES_BY_KEY,
         defrost_default: bool = False,
+        omitted: frozenset[str] = frozenset(),
     ) -> None:
         """Initialize the coordinator for the given active keys.
 
@@ -249,6 +250,8 @@ class CanCoordinator:
             (value for value in CAN_VALUES if value.key in needed), poll_intervals
         )
         self.scheduler.on_lost = self._on_lost
+        # values the indoor unit does not report: no entity
+        self.omitted = omitted
         self._system_time = SYSTEM_TIME in active
         self._defrost = DefrostOptimizer() if OPTIMIZED_DEFROSTING in active else None
         self._states: dict[str, CanState] = {}

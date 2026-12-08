@@ -400,6 +400,7 @@ async def async_setup_entry(
                 else description,
             )
             for description in CAN_SENSORS
+            if description.key not in coordinator.omitted
         )
         entities.append(WritesTodaySensor(coordinator, WRITES_TODAY_SENSOR))
     if (uart := entry.runtime_data.uart) is not None:
@@ -421,7 +422,9 @@ def uart_sensors(
     """
     protocol = coordinator.protocol
     descriptions: list[SensorEntityDescription] = []
-    for key, default in uart_entities(coordinator.unit, protocol).items():
+    for key, default in uart_entities(
+        coordinator.unit, protocol, coordinator.omitted
+    ).items():
         enabled = default and key not in hidden
         if key in UART_COMPUTED_SENSORS:
             descriptions.append(

@@ -139,15 +139,24 @@ def resolve_protocol(
     return None, True
 
 
-def uart_entities(unit: OutdoorUnit, protocol: Protocol | None) -> dict[str, bool]:
+def uart_entities(
+    unit: OutdoorUnit,
+    protocol: Protocol | None,
+    omitted: frozenset[str] = frozenset(),
+) -> dict[str, bool]:
     """Return the key of every UART entity and whether it is enabled by default.
 
-    Without a known protocol there are no entities.
+    Without a known protocol there are no entities; `omitted` are values the
+    indoor unit does not report.
     """
     if protocol is None:
         return {}
     values = unit_values(unit, protocol)
-    entities = {key: value.status is Status.CONFIRMED for key, value in values.items()}
+    entities = {
+        key: value.status is Status.CONFIRMED
+        for key, value in values.items()
+        if key not in omitted
+    }
     for computed in COMPUTED:
         if computed.offered(unit) and all(key in values for key in computed.inputs):
             entities[computed.key] = not computed.raw and all(
@@ -222,6 +231,7 @@ class UartCoordinator:
         log: BusLog | None = None,
         survey_storage: SurveyStorage | None = None,
         tv_max_publish_ms: int | None = None,
+        omitted: frozenset[str] = frozenset(),
     ) -> None:
         """Initialize the coordinator.
 
@@ -235,6 +245,7 @@ class UartCoordinator:
         self.hass = hass
         self._log = log
         self.survey_storage = survey_storage
+        self.omitted = omitted
         self.water: WaterSide | None = None
         self.survey: RegisterSurvey | None = None
         self.survey_listener: SurveyListener | None = None

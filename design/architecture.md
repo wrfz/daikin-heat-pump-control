@@ -444,8 +444,9 @@ verwendet, wenn eingeschickte Logs sie belegen.
     belegen (heute I: `141532`, `141533`, `141574-01`, `141575-01`, `EHSX16P50BB`); es bestimmt das
     Protokoll (6.2). Je Gerät, ob es die Abtauoptimierung hat (HPSU compact V4/V5; siehe
     Abtauoptimierung). Je Gerät optional der Schritt von T-WW-Soll 1–3, sobald ein Log des Geräts
-    einen Wert außerhalb der festen Liste zeigt (heute `RHSX08P50D`: 0,5 °C, belegt durch 47,5 °C an
-    der RoCon); ohne Angabe gilt die feste Liste (siehe Plattformen). Je Gerät die Fühler der
+    einen feineren Wert zeigt (heute `RHSX08P50D`: 0,5 °C); ohne Angabe 1 °C (siehe Plattformen).
+    Je Gerät, ob es die Umwälzpumpe in % meldet; ohne belegten Wert (Logs) gibt es die Entities
+    „Umwälzpumpe“ beider Busse nicht (Geräte in `indoor.py`). Je Gerät die Fühler der
     Wasserseite (`water_sensors`): `separate` bei HPSU compact V2/V4/V5 (Tv und Tr je an RoCon und
     A1P, eigene Fühler), `shared` bei Ultra/ECH₂O (`RHSX08P50D`, `EHSX08P50DA3`: Tv, Tr an der
     Hydro-Platine, CAN bekommt sie weitergereicht; Werkstatthandbuch Ultra, Logs von zwei Anlagen);

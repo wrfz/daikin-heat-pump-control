@@ -55,7 +55,12 @@ from .entity import (
     bus_unique_id,
     can_unique_id,
 )
-from .indoor import indoor_defrost_optimization, indoor_hot_water_step, indoor_protocol
+from .indoor import (
+    indoor_defrost_optimization,
+    indoor_hot_water_step,
+    indoor_omitted,
+    indoor_protocol,
+)
 from .migration import LegacyMigration
 from .panel import async_register_panel, async_setup_frontend
 from .recording import RESTART, Recordings, RecordingView
@@ -158,6 +163,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         for node in nodes.values()
         for bus, channel in node.channels.items()
     }
+    omitted = indoor_omitted(entry.options.get(CONF_INDOOR_UNIT))
     can_channel = channels.get(Bus.CAN)
     uart_channel = channels.get(Bus.UART)
     has_can = isinstance(can_channel, CanChannel)
@@ -195,6 +201,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         if defrost is False:
             del defaults[OPTIMIZED_DEFROSTING]
             _async_remove_entity(hass, entry, Platform.SWITCH, OPTIMIZED_DEFROSTING)
+        for key in omitted:
+            defaults.pop(key, None)
+            _async_remove_entity(hass, entry, Platform.SENSOR, key)
         defaults.update(dict.fromkeys(hidden[Bus.CAN], False))
         can = CanCoordinator(
             hass,
@@ -207,6 +216,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
                 indoor_hot_water_step(entry.options.get(CONF_INDOOR_UNIT))
             ),
             defrost_default=defrost is True,
+            omitted=omitted,
         )
     uart = None
     if isinstance(channel := uart_channel, UartChannel):
@@ -378,7 +388,10 @@ def _uart_setup(entry: DaikinConfigEntry) -> _UartSetup:
         entry.data.get(CONF_UART_DETECTED_PROTOCOL),
         indoor,
     )
-    return _UartSetup(unit, indoor, protocol, may_detect, uart_entities(unit, protocol))
+    omitted = indoor_omitted(entry.options.get(CONF_INDOOR_UNIT))
+    return _UartSetup(
+        unit, indoor, protocol, may_detect, uart_entities(unit, protocol, omitted)
+    )
 
 
 @callback
@@ -475,6 +488,7 @@ def _create_uart(
         tv_max_publish_ms=round(polling_intervals(entry.options)[water.TV] * 1000)
         if water.TV_MAX in water_active
         else None,
+        omitted=indoor_omitted(entry.options.get(CONF_INDOOR_UNIT)),
     )
 
 

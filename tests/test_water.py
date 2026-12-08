@@ -328,3 +328,31 @@ async def test_source_disabled_repair(
     assert entry.options["flow_source"] == "uart"
     await hass.async_block_till_done()
     assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_no_circulation_pump(hass: HomeAssistant, both_esp: SimulatedEsp) -> None:
+    """An indoor unit without pump speed has no circulation pump on either bus."""
+    registry = er.async_get(hass)
+    entry = daikin_entry(
+        hass,
+        can=both_esp,
+        uart=both_esp,
+        options={
+            "outdoor_unit": "RRGA08DAV3",
+            "uart_protocol": "i",
+            "indoor_unit": "RHSX08P50D",
+        },
+    )
+    old = registry.async_get_or_create(
+        "sensor", DOMAIN, f"{ENTRY_ID}_can_circulation_pump", config_entry=entry
+    ).entity_id
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert registry.async_get(old) is None
+    for bus in ("can", "uart"):
+        unique_id = f"{ENTRY_ID}_{bus}_circulation_pump"
+        for domain in ("sensor", "binary_sensor"):
+            assert registry.async_get_entity_id(domain, DOMAIN, unique_id) is None
+    assert "circulation_pump" not in dashboard_entities(hass, entry)
+    # the flow rate stays
+    assert "flow_rate" in dashboard_entities(hass, entry)

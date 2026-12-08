@@ -17,6 +17,10 @@ unit show it, else None; with it the protocol need not be detected.
 `hot_water_step` is the step of the hot water setpoints 1-3 once a log of the
 unit shows a value outside the fixed list, else None (the fixed list).
 
+`circulation_pump` is False when the controller reports no pump speed: logs
+of the unit show 0 % while water flows (the hydro board runs the pump) and
+the UART bit stays off. Then there is no circulation pump entity.
+
 `water_sensors` tells whether CAN and UART read Tv and Tr with their own
 sensors (`separate`: HPSU compact V2/V4/V5, at the controller and at the
 board of the heat pump) or the same ones (`shared`: Ultra/ECH2O, both at the
@@ -48,6 +52,7 @@ class IndoorUnit:
     defrost_optimization: bool = False
     hot_water_step: float | None = None
     water_sensors: WaterSensors = WaterSensors.SEPARATE
+    circulation_pump: bool = True
 
     @property
     def label(self) -> str:
@@ -128,6 +133,7 @@ INDOOR_UNITS: Final[tuple[IndoorUnit, ...]] = (
         # The controller holds 47.5 °C as hot water setpoint 1.
         hot_water_step=0.5,
         water_sensors=WaterSensors.SHARED,
+        circulation_pump=False,
     ),
     IndoorUnit(
         model="EHSX08P50DA3",
@@ -136,6 +142,7 @@ INDOOR_UNITS: Final[tuple[IndoorUnit, ...]] = (
         generation="Altherma 3 R ECH₂O",
         tank_litres=477,
         water_sensors=WaterSensors.SHARED,
+        circulation_pump=False,
     ),
     IndoorUnit(
         model="EHSX16P50BB",
@@ -174,6 +181,14 @@ def indoor_water_sensors(model: object) -> WaterSensors:
     """Return whether CAN and UART read their own Tv and Tr; separate if unknown."""
     unit = INDOOR_UNITS_BY_MODEL.get(model) if isinstance(model, str) else None
     return unit.water_sensors if unit is not None else WaterSensors.SEPARATE
+
+
+def indoor_omitted(model: object) -> frozenset[str]:
+    """Return the keys of the values an indoor unit does not report (both buses)."""
+    unit = INDOOR_UNITS_BY_MODEL.get(model) if isinstance(model, str) else None
+    if unit is not None and not unit.circulation_pump:
+        return frozenset({"circulation_pump"})
+    return frozenset()
 
 
 def indoor_unit_choices() -> list[tuple[str, str]]:
