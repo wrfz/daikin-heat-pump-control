@@ -3986,7 +3986,8 @@ var Sn = "daikin_heat_pump_control.debugger", Cn = {
 	uart: !0,
 	calc: !0,
 	newestFirst: !0,
-	tab: "charts"
+	tab: "charts",
+	span: Qt
 };
 function wn(e = localStorage) {
 	let t = {};
@@ -4000,7 +4001,8 @@ function wn(e = localStorage) {
 		uart: n("uart"),
 		calc: n("calc"),
 		newestFirst: n("newestFirst"),
-		tab: t.tab === "log" || t.tab === "registers" ? t.tab : "charts"
+		tab: t.tab === "log" || t.tab === "registers" ? t.tab : "charts",
+		span: t.span === null ? null : typeof t.span == "number" && Zt.includes(t.span) ? t.span : Qt
 	};
 }
 function Tn(e, t = localStorage) {
@@ -4022,7 +4024,7 @@ var Y = class extends E {
 		super(...e), this.narrow = !1, this.settings = wn(), this.buses = [], this.dev = !1, this.notLoaded = !1, this.show = {
 			can: this.settings.can,
 			uart: this.settings.uart
-		}, this.newestFirst = this.settings.newestFirst, this.calc = this.settings.calc, this.tab = this.settings.tab, this.filter = "", this.span = Qt, this.heldByScroll = !1, this.heldLines = 0, this.lines = [], this.moreOlder = !1, this.loadingLines = !1, this.copied = !1, this.started = !1, this.loadRequest = 0, this.ownScroll = !1, this.loadInfo = async () => {
+		}, this.newestFirst = this.settings.newestFirst, this.calc = this.settings.calc, this.tab = this.settings.tab, this.filter = "", this.span = this.settings.span ?? void 0, this.heldByScroll = !1, this.heldLines = 0, this.lines = [], this.moreOlder = !1, this.loadingLines = !1, this.copied = !1, this.started = !1, this.loadRequest = 0, this.ownScroll = !1, this.loadInfo = async () => {
 			if (this.hass) try {
 				let e = await this.hass.callWS({ type: `${U}/debug/info` });
 				this.buses = e.buses, this.dev = e.dev === !0, this.notLoaded = !1;
@@ -4069,7 +4071,8 @@ var Y = class extends E {
 			uart: this.show.uart,
 			calc: this.calc,
 			newestFirst: this.newestFirst,
-			tab: this.tab
+			tab: this.tab,
+			span: this.span ?? null
 		}, Tn(this.settings);
 	}
 	get range() {
@@ -4079,7 +4082,7 @@ var Y = class extends E {
 		return ["can", "uart"].filter((e) => this.show[e]);
 	}
 	chooseSpan(e) {
-		this.span = e, this.follow();
+		this.span = e, this.save(), this.follow();
 	}
 	hold(e) {
 		this.range.following && (this.end = this.range.end, this.heldByScroll = e, this.heldLines = this.store?.lines ?? 0, e && (this.loadedKey = this.listKey));
@@ -5283,9 +5286,49 @@ function Gn(e) {
 		e.register
 	].filter(Boolean).join(" ");
 }
+var Kn = "daikin_heat_pump_control.registers";
+function qn(e) {
+	let t = e;
+	if (t && typeof t.offset == "number" && zn.includes(t.format) && Bn.includes(t.divisor) && typeof t.mask == "string" && [
+		"auto",
+		"line",
+		"timeline"
+	].includes(t.display)) return {
+		offset: t.offset,
+		format: t.format,
+		divisor: t.divisor,
+		mask: t.mask,
+		display: t.display
+	};
+}
+function Jn(e = localStorage) {
+	let t = {};
+	try {
+		let n = JSON.parse(e.getItem("daikin_heat_pump_control.registers") ?? "{}");
+		n && typeof n == "object" && (t = n);
+	} catch {}
+	let n = {};
+	if (t.decodings && typeof t.decodings == "object") for (let [e, r] of Object.entries(t.decodings)) {
+		let t = qn(r);
+		t && (n[e] = t);
+	}
+	return {
+		unknownOnly: typeof t.unknownOnly != "boolean" || t.unknownOnly,
+		changingOnly: typeof t.changingOnly != "boolean" || t.changingOnly,
+		filter: typeof t.filter == "string" ? t.filter : "",
+		selected: typeof t.selected == "string" ? t.selected : void 0,
+		decodings: n,
+		compare: Array.isArray(t.compare) ? t.compare.filter((e) => typeof e == "string") : []
+	};
+}
+function Yn(e) {
+	try {
+		localStorage.setItem(Kn, JSON.stringify(e));
+	} catch {}
+}
 var Z = class extends E {
 	constructor(...e) {
-		super(...e), this.unknownOnly = !0, this.changingOnly = !0, this.filter = "", this.decoding = { ...Vn }, this.compare = [], this.askedAt = 0, this.request = 0, this.stateSubscribers = /* @__PURE__ */ new Set();
+		super(...e), this.settings = Jn(), this.unknownOnly = this.settings.unknownOnly, this.changingOnly = this.settings.changingOnly, this.filter = this.settings.filter, this.selected = this.settings.selected, this.decoding = this.selected && this.settings.decodings[this.selected] || { ...Vn }, this.compare = this.settings.compare, this.askedAt = 0, this.request = 0, this.stateSubscribers = /* @__PURE__ */ new Set();
 	}
 	get language() {
 		return M(this.hass?.locale?.language ?? this.hass?.language);
@@ -5303,7 +5346,14 @@ var Z = class extends E {
 	}
 	updated(e) {
 		for (let e of this.shadowRoot?.querySelectorAll("select[data-value]") ?? []) e.value = e.dataset.value ?? "";
-		(e.has("decoding") || e.has("raw") || e.has("compareAnswer")) && this.rebuild(), this.refreshIfNeeded();
+		(e.has("decoding") || e.has("raw") || e.has("compareAnswer")) && this.rebuild(), [
+			"unknownOnly",
+			"changingOnly",
+			"filter",
+			"selected",
+			"decoding",
+			"compare"
+		].some((t) => e.has(t)) && this.save(), this.refreshIfNeeded();
 	}
 	spanRequest() {
 		let e = this.range;
@@ -5405,18 +5455,33 @@ var Z = class extends E {
 		let n = t.callback;
 		t.subscribe ? (this.stateSubscribers.add(n), n(this.chartStates, () => this.stateSubscribers.delete(n))) : n(this.chartStates);
 	}
+	save() {
+		let e = { ...this.settings.decodings };
+		this.selected && (e[this.selected] = this.decoding), this.settings.decodings = e, Yn({
+			unknownOnly: this.unknownOnly,
+			changingOnly: this.changingOnly,
+			filter: this.filter,
+			selected: this.selected,
+			decodings: e,
+			compare: this.compare
+		});
+	}
 	select(e, t) {
-		e === this.selected ? t !== void 0 && (this.decoding = {
+		if (e !== this.selected) {
+			this.selected = e, this.raw = void 0;
+			let n = this.settings.decodings[e];
+			this.decoding = n ? {
+				...n,
+				offset: t ?? n.offset
+			} : {
+				...Vn,
+				format: e.startsWith("can.") ? "u16be" : "u8",
+				offset: t ?? 0
+			};
+		} else t !== void 0 && (this.decoding = {
 			...this.decoding,
 			offset: t
-		}) : (this.selected = e, this.raw = void 0, this.decoding = {
-			...Vn,
-			offset: t ?? 0
-		}, e.startsWith("can.") && (this.decoding = {
-			...this.decoding,
-			format: "u16be",
-			offset: t ?? 0
-		}));
+		});
 	}
 	setDecoding(e) {
 		this.decoding = {
@@ -5665,7 +5730,7 @@ var Z = class extends E {
 };
 j([D({ attribute: !1 })], Z.prototype, "hass", void 0), j([D({ attribute: !1 })], Z.prototype, "store", void 0), j([D({ attribute: !1 })], Z.prototype, "range", void 0), j([O()], Z.prototype, "registers", void 0), j([O()], Z.prototype, "error", void 0), j([O()], Z.prototype, "unknownOnly", void 0), j([O()], Z.prototype, "changingOnly", void 0), j([O()], Z.prototype, "filter", void 0), j([O()], Z.prototype, "selected", void 0), j([O()], Z.prototype, "decoding", void 0), j([O()], Z.prototype, "raw", void 0), j([O()], Z.prototype, "compare", void 0), j([O()], Z.prototype, "compareAnswer", void 0), j([O()], Z.prototype, "missing", void 0), j([O()], Z.prototype, "history", void 0);
 // src/panel.ts
-var Kn = "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z", Q = class extends E {
+var Xn = "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z", Q = class extends E {
 	constructor(...e) {
 		super(...e), this.narrow = !1, this.appearance = {}, this.saveError = !1, this.loaded = !1;
 	}
@@ -5691,7 +5756,7 @@ var Kn = "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,
         ></ha-menu-button>
         <div class="title">${e("panel.title")}</div>
         ${this.hass?.user?.is_admin ? x`<ha-icon-button
-                .path=${Kn}
+                .path=${Xn}
                 .label=${e("panel.settings")}
                 @click=${this.openSettings}
               ></ha-icon-button>` : ""}
@@ -5836,10 +5901,10 @@ var $ = (e, t) => {
 	customElements.get(e) || customElements.define(e, t);
 };
 $("daikin-heat-pump-view", W), $(Ye, Ze), $(Xe, ot), $("daikin-heat-pump-panel", Q), $("daikin-debugger-panel", Y), $("daikin-debugger-recordings", X), $("daikin-debugger-can-send", G), $("daikin-debugger-charts", J), $("daikin-debugger-registers", Z);
-var qn = window;
-if (qn.customCards ??= [], !qn.customCards.some((e) => e.type === "daikin-heat-pump-card")) {
+var Zn = window;
+if (Zn.customCards ??= [], !Zn.customCards.some((e) => e.type === "daikin-heat-pump-card")) {
 	let e = M(document.documentElement.lang || navigator.language);
-	qn.customCards.push({
+	Zn.customCards.push({
 		type: Ye,
 		name: N(e, "card.name"),
 		description: N(e, "card.description"),

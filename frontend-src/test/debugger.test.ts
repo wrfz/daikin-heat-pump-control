@@ -193,6 +193,7 @@ describe("settings", () => {
       calc: true,
       newestFirst: true,
       tab: "charts",
+      span: 15 * 60 * 1000,
     });
   });
 
@@ -209,6 +210,7 @@ describe("settings", () => {
       calc: true,
       newestFirst: true,
       tab: "charts",
+      span: 15 * 60 * 1000,
     });
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ tab: "log" }));
     expect(loadSettings().tab).toBe("log");
@@ -228,7 +230,14 @@ describe("settings", () => {
     expect(loadSettings(blocked).newestFirst).toBe(true);
     expect(() =>
       saveSettings(
-        { can: true, uart: true, calc: true, newestFirst: true, tab: "log" },
+        {
+          can: true,
+          uart: true,
+          calc: true,
+          newestFirst: true,
+          tab: "log",
+          span: null,
+        },
         blocked,
       ),
     ).not.toThrow();
@@ -510,6 +519,26 @@ describe("debugger panel", () => {
     await newLines(element, hass, many);
     expect(shownLines(element)).toHaveLength(MAX_SHOWN);
     expect(root(element).querySelector(".line.more")).not.toBeNull();
+  });
+
+  it("keeps the chosen time span over a reload", async () => {
+    let { element } = await panel();
+    root(element).querySelectorAll<HTMLElement>(".span")[4]!.click();
+    await element.updateComplete;
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!).span).toBe(3600000);
+    element.remove();
+    ({ element } = await panel());
+    expect(
+      root(element)
+        .querySelectorAll<HTMLElement>(".span")[4]!
+        .classList.contains("chosen"),
+    ).toBe(true);
+    // the whole store stays as well; an unknown length falls back to 15 min
+    root(element).querySelectorAll<HTMLElement>(".span")[0]!.click();
+    await element.updateComplete;
+    expect(loadSettings().span).toBeNull();
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ span: 7 }));
+    expect(loadSettings().span).toBe(15 * 60 * 1000);
   });
 
   it("chooses and pages the time span", async () => {

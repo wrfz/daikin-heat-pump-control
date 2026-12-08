@@ -1141,13 +1141,14 @@ ausgeschaltetem Debug-Panel):
     Abschnitte) erster, kleinster, größter und letzter Wert und eine Lücke (`null`), wenn eine darin
     liegt; Ein/Aus und Text vollständig.
 
-Zeitraum (gemeinsam für Log und Kennlinien):
+Zeitraum (gemeinsam für Log, Kennlinien und Register):
 
 - Ein Filter der Ansicht auf den Bestand; der Bestand ändert sich dadurch nicht, der Export enthält
   immer den ganzen.
 - Knöpfe „Gesamt“, 5, 15, 30 min, 1, 2, 5, 12, 24 h. Eine Länge zeigt die neuesten Minuten bzw.
   Stunden und folgt dem Bestand (rechter Rand = neueste Zeile, „● live“ solange die Aufnahme
-  läuft); „Gesamt“ zeigt alles und folgt ebenfalls.
+  läuft); „Gesamt“ zeigt alles und folgt ebenfalls. Die gewählte Länge merkt sich der Browser mit den
+  übrigen Einstellungen des Debuggers (Standard 15 min); ein angehaltener Zeitraum nicht.
 - Anhalten: ◀ (schiebt um die Länge zurück) oder Wegscrollen im Log vom Rand mit den neuesten
   Zeilen. Dann steht der Zeitraum fest (nichts rückt nach, nichts fällt heraus), statt „● live“
   steht „⏸ angehalten · n neue Zeilen“ mit „Zu den neuesten“; die Aufnahme läuft weiter.
@@ -1251,7 +1252,9 @@ es geht also auch mit geladenen Aufzeichnungen anderer Nutzer.
   im Browser, eine Änderung des Formats wirkt sofort.
 - Vorschau: der dekodierte Wert als Kennlinie oder Zeitstrahl mit denselben Diagrammen wie die
   Kennlinien, dazu wählbare Werte des Bestands zum Vergleich über dieselben Klapplisten wie im Reiter
-  Kennlinien (eigene Auswahl, nicht gemerkt).
+  Kennlinien (eigene Auswahl).
+- Der Browser merkt sich je Gerät die Filter, das gewählte Register, je Register die letzte
+  Dekodierung und die Vergleichswerte (wie die Auswahl der Kennlinien).
 - Später: Dekodierungen merken und als Tabelleneintrag exportieren.
 
 ## 11. Tests (ohne Hardware)

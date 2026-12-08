@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   DEFAULT_DECODING,
+  REGISTERS_KEY,
   asTimeline,
   decode,
   decodedPoints,
+  loadRegisterSettings,
   registerText,
   type DaikinDebuggerRegisters,
   type RegisterInfo,
@@ -59,6 +61,11 @@ describe("decoding", () => {
 });
 
 describe("registers tab", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    localStorage.clear();
+  });
+
   const REGISTERS: RegisterInfo[] = [
     {
       id: "uart.20",
@@ -198,5 +205,47 @@ describe("registers tab", () => {
           (call.ids as string[]).includes("uart.tv"),
       ),
     ).toBe(true);
+  });
+
+  it("keeps filters, register, decoding and values to compare over a reload", async () => {
+    let { element } = await tab();
+    root(element)
+      .querySelector<HTMLButtonElement>("tr.register .byte")!
+      .click();
+    await settle();
+    await element.updateComplete;
+    const format =
+      root(element).querySelector<HTMLSelectElement>("select.format")!;
+    format.value = "s16le";
+    format.dispatchEvent(new Event("change"));
+    await element.updateComplete;
+    element.remove();
+    ({ element } = await tab());
+    await settle();
+    await element.updateComplete;
+    expect(root(element).querySelector(".detail h3")?.textContent).toBe(
+      "UART 20",
+    );
+    expect(
+      root(element).querySelector<HTMLSelectElement>("select.format")!.value,
+    ).toBe("s16le");
+    expect(
+      root(element).querySelector<HTMLSelectElement>("select.byte")!.value,
+    ).toBe("2");
+    // broken entries fall back to the defaults
+    localStorage.setItem(
+      REGISTERS_KEY,
+      JSON.stringify({
+        unknownOnly: "x",
+        decodings: { a: { offset: 1 } },
+        compare: [1, "can.tv"],
+      }),
+    );
+    const settings = loadRegisterSettings();
+    expect(settings.unknownOnly).toBe(true);
+    expect(settings.decodings).toEqual({});
+    expect(settings.compare).toEqual(["can.tv"]);
+    localStorage.setItem(REGISTERS_KEY, "{broken");
+    expect(loadRegisterSettings().filter).toBe("");
   });
 });

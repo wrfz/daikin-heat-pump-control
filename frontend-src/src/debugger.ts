@@ -222,6 +222,8 @@ export interface DebuggerSettings {
   calc: boolean;
   newestFirst: boolean;
   tab: Tab;
+  /** Length of the time span (ms); null: the whole store. */
+  span: number | null;
 }
 
 const DEFAULT_SETTINGS: DebuggerSettings = {
@@ -230,6 +232,7 @@ const DEFAULT_SETTINGS: DebuggerSettings = {
   calc: true,
   newestFirst: true,
   tab: "charts",
+  span: DEFAULT_SPAN,
 };
 
 type Flag = "can" | "uart" | "calc" | "newestFirst";
@@ -258,6 +261,13 @@ export function loadSettings(
       stored.tab === "log" || stored.tab === "registers"
         ? stored.tab
         : "charts",
+    // only a length the page offers; null for the whole store
+    span:
+      stored.span === null
+        ? null
+        : typeof stored.span === "number" && SPANS.includes(stored.span)
+          ? stored.span
+          : DEFAULT_SPAN,
   };
 }
 
@@ -325,7 +335,7 @@ export class DaikinDebuggerPanel extends LitElement {
   @state() private tab: Tab = this.settings.tab;
   @state() private filter = "";
   /** Length of the time span (ms); undefined: the whole store. */
-  @state() private span?: number = DEFAULT_SPAN;
+  @state() private span?: number = this.settings.span ?? undefined;
   /** End of the time span; undefined: the newest line (following). */
   @state() private end?: number;
   /** The time span was held by scrolling the list. */
@@ -453,6 +463,7 @@ export class DaikinDebuggerPanel extends LitElement {
       calc: this.calc,
       newestFirst: this.newestFirst,
       tab: this.tab,
+      span: this.span ?? null,
     };
     saveSettings(this.settings);
   }
@@ -470,6 +481,7 @@ export class DaikinDebuggerPanel extends LitElement {
 
   private chooseSpan(span: number | undefined): void {
     this.span = span;
+    this.save();
     this.follow();
   }
 

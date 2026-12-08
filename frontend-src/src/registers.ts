@@ -154,6 +154,81 @@ export function registerText(info: {
     .join(" ");
 }
 
+/** Key of the settings of the tab in the local storage of the browser. */
+export const REGISTERS_KEY = "daikin_heat_pump_control.registers";
+
+/** What the tab keeps per browser: filters, chosen register, decodings, values to compare. */
+export interface RegistersSettings {
+  unknownOnly: boolean;
+  changingOnly: boolean;
+  filter: string;
+  selected?: string;
+  /** The last decoding of each register. */
+  decodings: Record<string, Decoding>;
+  compare: string[];
+}
+
+/** Return a stored decoding, or undefined when it is not a valid one. */
+function validDecoding(value: unknown): Decoding | undefined {
+  const item = value as Partial<Decoding> | null;
+  if (
+    !item ||
+    typeof item.offset !== "number" ||
+    !FORMATS.includes(item.format as Format) ||
+    !(DIVISORS as readonly number[]).includes(item.divisor as number) ||
+    typeof item.mask !== "string" ||
+    !["auto", "line", "timeline"].includes(item.display as string)
+  )
+    return undefined;
+  return {
+    offset: item.offset,
+    format: item.format as Format,
+    divisor: item.divisor as number,
+    mask: item.mask,
+    display: item.display as Display,
+  };
+}
+
+/** Return the stored settings; missing or broken entries get the default. */
+export function loadRegisterSettings(
+  storage: Storage = localStorage,
+): RegistersSettings {
+  let stored: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(REGISTERS_KEY) ?? "{}");
+    if (parsed && typeof parsed === "object")
+      stored = parsed as Record<string, unknown>;
+  } catch {
+    // Unreadable: the defaults apply.
+  }
+  const decodings: Record<string, Decoding> = {};
+  if (stored.decodings && typeof stored.decodings === "object")
+    for (const [id, value] of Object.entries(stored.decodings)) {
+      const decoding = validDecoding(value);
+      if (decoding) decodings[id] = decoding;
+    }
+  return {
+    unknownOnly:
+      typeof stored.unknownOnly === "boolean" ? stored.unknownOnly : true,
+    changingOnly:
+      typeof stored.changingOnly === "boolean" ? stored.changingOnly : true,
+    filter: typeof stored.filter === "string" ? stored.filter : "",
+    selected: typeof stored.selected === "string" ? stored.selected : undefined,
+    decodings,
+    compare: Array.isArray(stored.compare)
+      ? stored.compare.filter((id): id is string => typeof id === "string")
+      : [],
+  };
+}
+
+function saveRegisterSettings(settings: RegistersSettings): void {
+  try {
+    localStorage.setItem(REGISTERS_KEY, JSON.stringify(settings));
+  } catch {
+    // Storage full or blocked.
+  }
+}
+
 /** A context-request event of the Lit context protocol. */
 interface ContextRequest extends Event {
   context?: unknown;
@@ -168,13 +243,17 @@ export class DaikinDebuggerRegisters extends LitElement {
 
   @state() private registers?: RegisterInfo[];
   @state() private error?: string;
-  @state() private unknownOnly = true;
-  @state() private changingOnly = true;
-  @state() private filter = "";
-  @state() private selected?: string;
-  @state() private decoding: Decoding = { ...DEFAULT_DECODING };
+  private readonly settings = loadRegisterSettings();
+  @state() private unknownOnly = this.settings.unknownOnly;
+  @state() private changingOnly = this.settings.changingOnly;
+  @state() private filter = this.settings.filter;
+  @state() private selected = this.settings.selected;
+  @state() private decoding: Decoding = (this.selected &&
+    this.settings.decodings[this.selected]) || {
+    ...DEFAULT_DECODING,
+  };
   @state() private raw?: [number, string][];
-  @state() private compare: string[] = [];
+  @state() private compare: string[] = this.settings.compare;
   @state() private compareAnswer?: SeriesAnswer;
   @state() private missing?: string[];
   @state() private history?: HistoryData;
@@ -218,6 +297,17 @@ export class DaikinDebuggerRegisters extends LitElement {
       changed.has("compareAnswer")
     )
       this.rebuild();
+    if (
+      [
+        "unknownOnly",
+        "changingOnly",
+        "filter",
+        "selected",
+        "decoding",
+        "compare",
+      ].some((key) => changed.has(key))
+    )
+      this.save();
     this.refreshIfNeeded();
   }
 
@@ -393,18 +483,34 @@ export class DaikinDebuggerRegisters extends LitElement {
     }
   }
 
+  /** Keep the settings of the tab, with the decoding of the chosen register. */
+  private save(): void {
+    const decodings = { ...this.settings.decodings };
+    if (this.selected) decodings[this.selected] = this.decoding;
+    this.settings.decodings = decodings;
+    saveRegisterSettings({
+      unknownOnly: this.unknownOnly,
+      changingOnly: this.changingOnly,
+      filter: this.filter,
+      selected: this.selected,
+      decodings,
+      compare: this.compare,
+    });
+  }
+
   private select(id: string, offset?: number): void {
     if (id !== this.selected) {
       this.selected = id;
       this.raw = undefined;
-      this.decoding = { ...DEFAULT_DECODING, offset: offset ?? 0 };
-      // CAN carries words: start with 16 bit big-endian
-      if (id.startsWith("can."))
-        this.decoding = {
-          ...this.decoding,
-          format: "u16be",
-          offset: offset ?? 0,
-        };
+      // the last decoding of the register; CAN carries words: 16 bit big-endian
+      const stored = this.settings.decodings[id];
+      this.decoding = stored
+        ? { ...stored, offset: offset ?? stored.offset }
+        : {
+            ...DEFAULT_DECODING,
+            format: id.startsWith("can.") ? "u16be" : "u8",
+            offset: offset ?? 0,
+          };
     } else if (offset !== undefined) {
       this.decoding = { ...this.decoding, offset };
     }
