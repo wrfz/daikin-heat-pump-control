@@ -239,8 +239,7 @@
     "store_error_no_lines": "no log lines found; the data is unchanged",
     "store_error_too_large": "the file is too large (at most 64 MB compressed)",
     "store_error_not_found": "The recording no longer exists.",
-    "recording_load_error": "Loading failed",
-    "tab_registers": "Registers"
+    "recording_load_error": "Loading failed"
   },
   "short": {
     "hot_water": "Hot water"
@@ -269,7 +268,8 @@
     "no_match": "No matches",
     "group_equipment": "Equipment",
     "no_data": "no data",
-    "entity_disabled": "entity disabled"
+    "entity_disabled": "entity disabled",
+    "registers": "Registers"
   },
   "registers": {
     "loading": "Loading …",
@@ -295,9 +295,6 @@
     "display_auto": "Automatic",
     "display_line": "Line",
     "display_timeline": "Time line",
-    "compare": "Compare with",
-    "filter_values": "Filter values",
-    "unavailable": "The charts of Home Assistant are not available.",
     "format_u8": "8 Bit",
     "format_s8": "8 Bit ±",
     "format_u16be": "16 Bit BE",

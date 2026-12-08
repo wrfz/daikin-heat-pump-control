@@ -1,25 +1,18 @@
-// Tab "Registers" of the debugger: the registers of the logged frames, how
-// their bytes changed, and a decoding of chosen bytes as a chart, next to known
-// values of the data store. Only the frames of the store are used.
+// Register area of the charts tab of the debugger: the registers of the logged
+// frames, how their bytes changed, and the decoding of one register, which the
+// charts draw next to the chosen values. Only the frames of the store are used.
 
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import {
-  REFRESH_MS,
-  buildHistory,
-  historyStates,
-  loadHaCharts,
-  type HistoryData,
-  type Point,
-  type SeriesAnswer,
-  type ValueTexts,
-} from "./charts";
+import type { HistoryData, Point } from "./charts";
 import { bundleLanguage, localize } from "./localize";
 import type { StoreState, StoreValue, TimeRange } from "./store";
-import type { HassEntity, HomeAssistant } from "./types";
-import { PICKER_STYLES } from "./value-picker";
+import type { HomeAssistant } from "./types";
 import { DOMAIN } from "./view";
+
+/** Time between two reloads while the time span follows the store. */
+const REFRESH_MS = 10000;
 
 /** How one byte of a register changed in the time span. */
 export interface RegisterByte {
@@ -143,6 +136,84 @@ export function asTimeline(points: Point[], display: Display): boolean {
   return values.size <= TIMELINE_VALUES;
 }
 
+/** Identifier of the line chart of the decoded register (own chart, framed). */
+export const REGISTER_CHART = "daikin-register";
+
+/**
+ * Put the decoded register where it can be framed: as a line, into a chart of
+ * its own, first of the lines; as a time line, apart from the other time lines
+ * of the values to compare (Home Assistant draws all time lines in one chart).
+ * `main` keeps the rest, `register` the time line of the register apart.
+ */
+export function arrangeRegister(
+  history: HistoryData,
+  entityId: string,
+): { main?: HistoryData; register?: HistoryData } {
+  for (const chart of history.line) {
+    const dataset = chart.data.find((item) => item.entity_id === entityId);
+    if (!dataset) continue;
+    chart.data = chart.data.filter((item) => item !== dataset);
+    const line = history.line.filter((item) => item.data.length > 0);
+    return {
+      main: {
+        ...history,
+        line: [
+          { unit: chart.unit, identifier: REGISTER_CHART, data: [dataset] },
+          ...line,
+        ],
+      },
+    };
+  }
+  const timeline = history.timeline.find((item) => item.entity_id === entityId);
+  if (!timeline || history.timeline.length === 1) return { main: history };
+  const rest = {
+    ...history,
+    timeline: history.timeline.filter((item) => item !== timeline),
+  };
+  return {
+    main: rest.line.length + rest.timeline.length > 0 ? rest : undefined,
+    register: { line: [], timeline: [timeline] },
+  };
+}
+
+/** Frame of the chart of the register, set on an element of Home Assistant. */
+const FRAME_STYLE = {
+  outlineWidth: "2px",
+  outlineStyle: "solid",
+  outlineColor: "var(--daikin-register-color, #a67c00)",
+  outlineOffset: "2px",
+  background: "rgba(166, 124, 0, 0.06)",
+};
+
+/**
+ * Frame the chart of the register inside the charts of Home Assistant. Their
+ * inner structure is no public interface: when it changes, the frame is
+ * simply missing.
+ */
+export function frameRegister(charts: Element, entityId: string): void {
+  for (const container of charts.shadowRoot?.querySelectorAll<HTMLElement>(
+    ".entry-container",
+  ) ?? []) {
+    const chart = container.firstElementChild as
+      | (Element & { identifier?: string; data?: { entity_id?: string }[] })
+      | null;
+    const data = Array.isArray(chart?.data) ? chart.data : [];
+    const register =
+      chart?.identifier === REGISTER_CHART ||
+      (data.length === 1 && data[0]?.entity_id === entityId);
+    if (register) {
+      Object.assign(container.style, FRAME_STYLE);
+      container.dataset.daikinRegister = "";
+    } else if (container.dataset.daikinRegister !== undefined) {
+      for (const key of Object.keys(FRAME_STYLE))
+        container.style.removeProperty(
+          key.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`),
+        );
+      delete container.dataset.daikinRegister;
+    }
+  }
+}
+
 /** Text of a register: `UART 20`, `CAN 180 FA 06 9C`. */
 export function registerText(info: {
   bus: string;
@@ -154,18 +225,18 @@ export function registerText(info: {
     .join(" ");
 }
 
-/** Key of the settings of the tab in the local storage of the browser. */
+/** Key of the settings of the register area in the local storage of the browser. */
 export const REGISTERS_KEY = "daikin_heat_pump_control.registers";
 
-/** What the tab keeps per browser: filters, chosen register, decodings, values to compare. */
+/** What the register area keeps per browser: open, filters, chosen register, decodings. */
 export interface RegistersSettings {
+  open: boolean;
   unknownOnly: boolean;
   changingOnly: boolean;
   filter: string;
   selected?: string;
   /** The last decoding of each register. */
   decodings: Record<string, Decoding>;
-  compare: string[];
 }
 
 /** Return a stored decoding, or undefined when it is not a valid one. */
@@ -208,6 +279,7 @@ export function loadRegisterSettings(
       if (decoding) decodings[id] = decoding;
     }
   return {
+    open: stored.open === true,
     unknownOnly:
       typeof stored.unknownOnly === "boolean" ? stored.unknownOnly : true,
     changingOnly:
@@ -215,9 +287,6 @@ export function loadRegisterSettings(
     filter: typeof stored.filter === "string" ? stored.filter : "",
     selected: typeof stored.selected === "string" ? stored.selected : undefined,
     decodings,
-    compare: Array.isArray(stored.compare)
-      ? stored.compare.filter((id): id is string => typeof id === "string")
-      : [],
   };
 }
 
@@ -229,17 +298,25 @@ function saveRegisterSettings(settings: RegistersSettings): void {
   }
 }
 
-/** A context-request event of the Lit context protocol. */
-interface ContextRequest extends Event {
-  context?: unknown;
-  subscribe?: boolean;
-  callback?: (value: unknown, unsubscribe?: () => void) => void;
+/** The decoded register for the charts (`register-changed`); none when cleared. */
+export interface DecodedRegister {
+  value: StoreValue;
+  points: Point[];
 }
 
-export class DaikinDebuggerRegisters extends LitElement {
+export const REGISTER_CHANGED = "register-changed";
+
+/**
+ * Register area: table of the registers, bytes and decoding of the chosen
+ * one. It reports the decoded register to the charts; the decoded register
+ * is loaded also while the area is closed, the table only once it is open.
+ */
+export class DaikinRegisterArea extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @property({ attribute: false }) store?: StoreState;
   @property({ attribute: false }) range?: TimeRange;
+  /** The area is shown. */
+  @property({ type: Boolean, reflect: true }) open = false;
 
   @state() private registers?: RegisterInfo[];
   @state() private error?: string;
@@ -253,15 +330,10 @@ export class DaikinDebuggerRegisters extends LitElement {
     ...DEFAULT_DECODING,
   };
   @state() private raw?: [number, string][];
-  @state() private compare: string[] = this.settings.compare;
-  @state() private compareAnswer?: SeriesAnswer;
-  @state() private missing?: string[];
-  @state() private history?: HistoryData;
 
   private asked?: string;
   private askedAt = 0;
   private request = 0;
-  private readonly stateSubscribers = new Set<(value: unknown) => void>();
 
   private get language(): string {
     return bundleLanguage(this.hass?.locale?.language ?? this.hass?.language);
@@ -271,17 +343,10 @@ export class DaikinDebuggerRegisters extends LitElement {
     return localize(this.language, `registers.${key}`);
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    if (this.missing === undefined)
-      void loadHaCharts().then((missing) => {
-        this.missing = missing;
-      });
-  }
-
-  protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("hass"))
-      this.toggleAttribute("dark", this.hass?.themes?.darkMode ?? false);
+  /** Remove the chosen register (chip of the charts). */
+  clear(): void {
+    this.selected = undefined;
+    this.raw = undefined;
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -294,17 +359,17 @@ export class DaikinDebuggerRegisters extends LitElement {
     if (
       changed.has("decoding") ||
       changed.has("raw") ||
-      changed.has("compareAnswer")
+      changed.has("selected")
     )
-      this.rebuild();
+      this.report();
     if (
       [
+        "open",
         "unknownOnly",
         "changingOnly",
         "filter",
         "selected",
         "decoding",
-        "compare",
       ].some((key) => changed.has(key))
     )
       this.save();
@@ -323,13 +388,14 @@ export class DaikinDebuggerRegisters extends LitElement {
     return whole ? {} : { span: range.end - range.start };
   }
 
-  /** Ask again when the time span or the choice changed, and every 10 s while it follows. */
+  /** Ask again when the time span, the register or the area changed, and every 10 s while it follows. */
   private refreshIfNeeded(): void {
     if (!this.hass || !this.store || !this.range) return;
+    if (!this.open && !this.selected) return;
     const asked = JSON.stringify([
       this.spanRequest(),
       this.selected,
-      this.compare,
+      this.open,
     ]);
     const due = this.range.following && Date.now() - this.askedAt >= REFRESH_MS;
     if (asked === this.asked && !due) return;
@@ -344,10 +410,12 @@ export class DaikinDebuggerRegisters extends LitElement {
     const request = ++this.request;
     const span = this.spanRequest();
     try {
-      const overview = await hass.callWS<RegistersAnswer>({
-        type: `${DOMAIN}/debug/registers`,
-        ...span,
-      });
+      const overview = this.open
+        ? await hass.callWS<RegistersAnswer>({
+            type: `${DOMAIN}/debug/registers`,
+            ...span,
+          })
+        : undefined;
       const raw = this.selected
         ? await hass.callWS<RawAnswer>({
             type: `${DOMAIN}/debug/register/raw`,
@@ -355,18 +423,9 @@ export class DaikinDebuggerRegisters extends LitElement {
             ...span,
           })
         : undefined;
-      const compare = this.compare.length
-        ? await hass.callWS<SeriesAnswer>({
-            type: `${DOMAIN}/debug/series/get`,
-            ids: this.compare,
-            ...span,
-            points: Math.max(200, Math.min(2000, Math.round(this.clientWidth))),
-          })
-        : undefined;
       if (request !== this.request) return;
-      this.registers = overview.registers;
+      if (overview) this.registers = overview.registers;
       this.raw = raw?.points;
-      this.compareAnswer = compare;
       this.error = undefined;
     } catch (err) {
       if (request === this.request)
@@ -378,123 +437,69 @@ export class DaikinDebuggerRegisters extends LitElement {
     return this.registers?.find((info) => info.id === this.selected);
   }
 
-  private get compareValues(): StoreValue[] {
-    return (this.store?.values ?? []).filter((value) =>
-      this.compare.includes(value.id),
-    );
-  }
-
-  private valueLabel(value: {
-    name: string;
-    key: string;
-    bus: string;
-  }): string {
-    const name = (value.name && this.hass?.localize?.(value.name)) || value.key;
-    return `${name} (${value.bus.toUpperCase()})`;
-  }
-
-  /** The decoded register as a value of the charts, with its points. */
-  private decodedValue(): { value: StoreValue; points: Point[] } | undefined {
+  /** Text of the chosen register: from the table, else from its id. */
+  private selectedText(): string | undefined {
     const info = this.selectedInfo;
-    if (!info || !this.raw) return undefined;
-    const points = decodedPoints(this.raw, this.decoding);
-    const timeline = asTimeline(points, this.decoding.display);
-    const { offset, format, divisor, mask } = this.decoding;
-    const key = [
-      registerText(info),
-      `${this.t("byte")} ${offset}`,
-      format,
-      divisor !== 1 ? `/${divisor}` : "",
-      mask.trim() ? `& ${mask.trim()}` : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    return {
-      value: {
-        id: `register.${info.id}`,
-        bus: "register",
-        key,
-        name: "",
-        kind: timeline ? "text" : "number",
-        unit: null,
-      },
-      points: timeline
-        ? points.map(([time, value]) => [
-            time,
-            value === null ? null : String(value),
-          ])
-        : points,
-    };
+    if (info) return registerText(info);
+    if (!this.selected) return undefined;
+    const [bus = "", ...rest] = this.selected.split(".");
+    const register = rest.at(-1) ?? "";
+    return registerText({
+      bus,
+      source: rest.length > 1 ? (rest[0] ?? null) : null,
+      register: register.replace(/(..)(?=.)/g, "$1 "),
+    });
   }
 
-  private rebuild(): void {
-    const decoded = this.decodedValue();
-    const values: StoreValue[] = [];
-    const series: Record<string, Point[]> = {
-      ...(this.compareAnswer?.series ?? {}),
-    };
-    if (decoded) {
-      values.push(decoded.value);
-      series[decoded.value.id] = decoded.points;
+  /** Report the decoded register to the charts. */
+  private report(): void {
+    const text = this.selectedText();
+    let detail: DecodedRegister | undefined;
+    if (this.selected && this.raw && text) {
+      const points = decodedPoints(this.raw, this.decoding);
+      const timeline = asTimeline(points, this.decoding.display);
+      const { offset, format, divisor, mask } = this.decoding;
+      const key = [
+        text,
+        `${this.t("byte")} ${offset}`,
+        this.t(`format_${format}`),
+        divisor !== 1 ? `/${divisor}` : "",
+        mask.trim() ? `& ${mask.trim()}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      detail = {
+        value: {
+          id: `register.${this.selected}`,
+          bus: "register",
+          key,
+          name: "",
+          kind: timeline ? "text" : "number",
+          unit: null,
+        },
+        points: timeline
+          ? points.map(([time, value]) => [
+              time,
+              value === null ? null : String(value),
+            ])
+          : points,
+      };
     }
-    values.push(...this.compareValues);
-    const texts: ValueTexts = {
-      label: (value) =>
-        value.bus === "register" ? value.key : this.valueLabel(value),
-      state: (value, state) => {
-        if (value.kind === "binary")
-          return (
-            this.hass?.localize?.(
-              `component.binary_sensor.entity_component._.state.${state}`,
-            ) || state
-          );
-        const key = value.name.endsWith(".name")
-          ? `${value.name.slice(0, -".name".length)}.state.${state}`
-          : "";
-        return (key && this.hass?.localize?.(key)) || state;
-      },
-      unknown: this.hass?.localize?.("state.default.unknown") || "?",
-    };
-    this.history = values.length
-      ? buildHistory(values, series, texts)
-      : undefined;
-    const states = this.chartStates;
-    for (const subscriber of this.stateSubscribers) subscriber(states);
+    this.dispatchEvent(new CustomEvent(REGISTER_CHANGED, { detail }));
   }
 
-  private get chartStates(): Record<string, HassEntity | undefined> {
-    return {
-      ...(this.hass?.states ?? {}),
-      ...(this.history ? historyStates(this.history) : {}),
-    };
-  }
-
-  /** Answer the charts' requests for the states with the decoded values. */
-  private onContextRequest(event: Event): void {
-    const request = event as ContextRequest;
-    if (request.context !== "states" || !request.callback) return;
-    event.stopPropagation();
-    const callback = request.callback;
-    if (request.subscribe) {
-      this.stateSubscribers.add(callback);
-      callback(this.chartStates, () => this.stateSubscribers.delete(callback));
-    } else {
-      callback(this.chartStates);
-    }
-  }
-
-  /** Keep the settings of the tab, with the decoding of the chosen register. */
+  /** Keep the settings, with the decoding of the chosen register. */
   private save(): void {
     const decodings = { ...this.settings.decodings };
     if (this.selected) decodings[this.selected] = this.decoding;
     this.settings.decodings = decodings;
     saveRegisterSettings({
+      open: this.open,
       unknownOnly: this.unknownOnly,
       changingOnly: this.changingOnly,
       filter: this.filter,
       selected: this.selected,
       decodings,
-      compare: this.compare,
     });
   }
 
@@ -521,6 +526,7 @@ export class DaikinDebuggerRegisters extends LitElement {
   }
 
   override render() {
+    if (!this.open) return nothing;
     if (this.error) return html`<p class="note">${this.t("error")}</p>`;
     if (!this.registers) return html`<p class="note">${this.t("loading")}</p>`;
     return html`${this.renderFilters()} ${this.renderTable()}
@@ -651,7 +657,7 @@ export class DaikinDebuggerRegisters extends LitElement {
           )}
         </tbody>
       </table>
-      ${this.renderDecoding(info)} ${this.renderCompare()} ${this.renderChart()}
+      ${this.renderDecoding(info)}
     </div>`;
   }
 
@@ -721,46 +727,16 @@ export class DaikinDebuggerRegisters extends LitElement {
     </div>`;
   }
 
-  private renderCompare() {
-    return html`<div class="compare">
-      <span>${this.t("compare")}</span>
-      <daikin-value-picker
-        .hass=${this.hass}
-        .store=${this.store}
-        .selected=${this.compare}
-        @selected-changed=${(event: CustomEvent<{ selected: string[] }>) => {
-          this.compare = event.detail.selected;
-        }}
-      ></daikin-value-picker>
-    </div>`;
-  }
-
-  private renderChart() {
-    if (this.missing === undefined)
-      return html`<p class="note">${this.t("loading")}</p>`;
-    if (this.missing.length > 0)
-      return html`<p class="note">${this.t("unavailable")}</p>`;
-    if (!this.history || !this.raw) return nothing;
-    return html`<div
-      class="charts"
-      @context-request=${(event: Event) => this.onContextRequest(event)}
-    >
-      <state-history-charts
-        .hass=${this.hass}
-        .historyData=${this.history}
-        .startTime=${new Date(this.raw[0]?.[0] ?? Date.now())}
-        .endTime=${new Date(this.raw.at(-1)?.[0] ?? Date.now())}
-        .clickForMoreInfo=${false}
-        sync-charts
-      ></state-history-charts>
-    </div>`;
-  }
-
   static override styles = [
-    PICKER_STYLES,
     css`
       :host {
         display: block;
+        margin-bottom: 8px;
+        padding: 4px 12px;
+        border: 1px solid var(--divider-color, #ccc);
+      }
+      :host(:not([open])) {
+        display: none;
       }
       .row {
         display: flex;
@@ -812,15 +788,9 @@ export class DaikinDebuggerRegisters extends LitElement {
       .detail h3 {
         margin: 16px 0 4px;
       }
-      .compare > span {
-        display: block;
-        margin: 12px 0 4px;
-        font-weight: 500;
-      }
-      state-history-charts {
-        display: block;
-        margin-top: 8px;
-      }
     `,
   ];
 }
+
+if (!customElements.get("daikin-register-area"))
+  customElements.define("daikin-register-area", DaikinRegisterArea);

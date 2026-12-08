@@ -1,7 +1,14 @@
-import { LitElement, css, html, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { bundleLanguage, localize } from "./localize";
+import {
+  arrangeRegister,
+  frameRegister,
+  loadRegisterSettings,
+  type DaikinRegisterArea,
+  type DecodedRegister,
+} from "./registers";
 import type { StoreState, StoreValue, TimeRange } from "./store";
 import type { HassEntity, HomeAssistant } from "./types";
 import { PICKER_STYLES } from "./value-picker";
@@ -257,6 +264,13 @@ export class DaikinDebuggerCharts extends LitElement {
   @state() private error?: string;
   @state() private history?: HistoryData;
   @state() private answer?: SeriesAnswer;
+  /** The decoded register of the register area; none without. */
+  @state() private register?: DecodedRegister;
+  /** The time line of the register apart from the other time lines. */
+  @state() private registerHistory?: HistoryData;
+  /** The register area is shown. */
+  @state() private registerOpen = loadRegisterSettings().open;
+  private readonly observed = new WeakSet<ShadowRoot>();
 
   private request = 0;
   private asked?: string;
@@ -285,8 +299,34 @@ export class DaikinDebuggerCharts extends LitElement {
       this.toggleAttribute("dark", this.hass?.themes?.darkMode ?? false);
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has("register")) this.rebuild();
     this.refreshIfNeeded();
+    this.markRegister();
+  }
+
+  /** Entity ID of the decoded register in the charts. */
+  private get registerEntity(): string | undefined {
+    return this.register ? chartEntityId(this.register.value) : undefined;
+  }
+
+  /** Frame the chart of the register now and whenever Home Assistant redraws. */
+  private markRegister(): void {
+    const entity = this.registerEntity;
+    if (!entity) return;
+    for (const charts of this.shadowRoot?.querySelectorAll(
+      ".main state-history-charts",
+    ) ?? []) {
+      frameRegister(charts, entity);
+      const root = charts.shadowRoot;
+      if (root && !this.observed.has(root)) {
+        this.observed.add(root);
+        new MutationObserver(() => {
+          const current = this.registerEntity;
+          if (current) frameRegister(charts, current);
+        }).observe(root, { childList: true, subtree: true });
+      }
+    }
   }
 
   /** Chosen values that the store has, in list order. */
@@ -334,7 +374,9 @@ export class DaikinDebuggerCharts extends LitElement {
       (key && this.hass?.localize?.(key)) || "";
     return {
       label: (value) =>
-        `${localizeKey(value.name) || value.key} (${value.bus.toUpperCase()})`,
+        value.bus === "register"
+          ? `◆ ${value.key}`
+          : `${localizeKey(value.name) || value.key} (${value.bus.toUpperCase()})`,
       state: (value, state) => {
         if (value.kind === "binary")
           return (
@@ -355,7 +397,7 @@ export class DaikinDebuggerCharts extends LitElement {
     if (!this.hass) return;
     if (ids.length === 0) {
       this.answer = undefined;
-      this.history = undefined;
+      this.rebuild();
       return;
     }
     const request = ++this.request;
@@ -376,9 +418,22 @@ export class DaikinDebuggerCharts extends LitElement {
     }
   }
 
+  /** Draw the chosen values with the decoded register first. */
   private rebuild(): void {
-    if (!this.answer) return;
-    this.history = buildHistory(this.chosen, this.answer.series, this.texts());
+    const values = [
+      ...(this.register ? [this.register.value] : []),
+      ...(this.answer ? this.chosen : []),
+    ];
+    const series = { ...(this.answer?.series ?? {}) };
+    if (this.register) series[this.register.value.id] = this.register.points;
+    const history = values.length
+      ? buildHistory(values, series, this.texts())
+      : undefined;
+    const entity = this.registerEntity;
+    const arranged =
+      history && entity ? arrangeRegister(history, entity) : { main: history };
+    this.history = arranged.main;
+    this.registerHistory = arranged.register;
     const states = this.chartStates;
     for (const subscriber of this.stateSubscribers) subscriber(states);
   }
@@ -393,6 +448,7 @@ export class DaikinDebuggerCharts extends LitElement {
     return {
       ...(this.hass?.states ?? {}),
       ...(this.history ? historyStates(this.history) : {}),
+      ...(this.registerHistory ? historyStates(this.registerHistory) : {}),
     };
   }
 
@@ -421,25 +477,34 @@ export class DaikinDebuggerCharts extends LitElement {
         ${this.t("unavailable")} (${this.missing.join(", ")})
       </p>`;
     if (this.error) return html`<p class="note">${this.t("error")}</p>`;
-    const answer = this.answer;
-    if (!this.history || !answer || this.chosen.length === 0)
+    if (!this.history && !this.registerHistory)
       return html`<p class="note">${this.t("choose")}</p>`;
-    return html`<div
-      class="charts"
-      @context-request=${(event: Event) => this.onContextRequest(event)}
-    >
-      <state-history-charts
+    const span = this.answer ?? this.range;
+    const charts = (history: HistoryData) =>
+      html`<state-history-charts
         .hass=${this.hass}
-        .historyData=${this.history}
-        .startTime=${new Date(answer.start)}
-        .endTime=${new Date(answer.end)}
+        .historyData=${history}
+        .startTime=${new Date(span?.start ?? Date.now())}
+        .endTime=${new Date(span?.end ?? Date.now())}
         .clickForMoreInfo=${false}
         sync-charts
         @hass-more-info=${(event: Event) => {
           // the values of the log are no entities: no more-info dialog
           event.stopPropagation();
         }}
-      ></state-history-charts>
+      ></state-history-charts>`;
+    return html`<div
+      class="charts"
+      @context-request=${(event: Event) => this.onContextRequest(event)}
+    >
+      ${
+        this.registerHistory
+          ? html`<div class="register-chart">
+              ${charts(this.registerHistory)}
+            </div>`
+          : nothing
+      }
+      ${this.history ? html`<div class="main">${charts(this.history)}</div>` : nothing}
     </div>`;
   }
 
@@ -451,8 +516,35 @@ export class DaikinDebuggerCharts extends LitElement {
         .hass=${this.hass}
         .store=${this.store}
         .selected=${this.selected}
+        .register=${this.register?.value.key}
+        .extra=${html`<button
+          type="button"
+          class="register-toggle"
+          aria-pressed=${this.registerOpen ? "true" : "false"}
+          @click=${() => {
+            this.registerOpen = !this.registerOpen;
+          }}
+        >
+          <span>${this.t("registers")}</span>
+          <span class="arrow">${this.registerOpen ? "▴" : "▾"}</span>
+        </button>`}
+        .below=${html`<daikin-register-area
+          .hass=${this.hass}
+          .store=${this.store}
+          .range=${this.range}
+          ?open=${this.registerOpen}
+          @register-changed=${(
+            event: CustomEvent<DecodedRegister | undefined>,
+          ) => {
+            this.register = event.detail;
+          }}
+        ></daikin-register-area>`}
         @selected-changed=${(event: CustomEvent<{ selected: string[] }>) =>
           this.choose(event.detail.selected)}
+        @register-removed=${() =>
+          this.shadowRoot
+            ?.querySelector<DaikinRegisterArea>("daikin-register-area")
+            ?.clear()}
       ></daikin-value-picker>
       ${this.renderCharts()}`;
   }
@@ -460,6 +552,19 @@ export class DaikinDebuggerCharts extends LitElement {
   static override styles = [
     PICKER_STYLES,
     css`
+      :host {
+        --daikin-register-color: #a67c00;
+      }
+      :host([dark]) {
+        --daikin-register-color: #ffd166;
+      }
+      /* the time line of the register apart: framed like its line chart */
+      .register-chart {
+        outline: 2px solid var(--daikin-register-color);
+        outline-offset: 2px;
+        background: rgba(166, 124, 0, 0.06);
+        margin-bottom: 12px;
+      }
       state-history-charts {
         display: block;
         margin-top: 8px;

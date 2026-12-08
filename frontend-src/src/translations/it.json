@@ -239,8 +239,7 @@
     "store_error_no_lines": "nessuna riga trovata; i dati sono invariati",
     "store_error_too_large": "il file è troppo grande (al massimo 64 MB compresso)",
     "store_error_not_found": "La registrazione non esiste più.",
-    "recording_load_error": "Caricamento non riuscito",
-    "tab_registers": "Registri"
+    "recording_load_error": "Caricamento non riuscito"
   },
   "short": {
     "hot_water": "Acqua calda"
@@ -269,7 +268,8 @@
     "no_match": "Nessun risultato",
     "group_equipment": "Dotazione",
     "no_data": "dati mancanti",
-    "entity_disabled": "entità disattivata"
+    "entity_disabled": "entità disattivata",
+    "registers": "Registri"
   },
   "registers": {
     "loading": "Caricamento …",
@@ -295,9 +295,6 @@
     "display_auto": "Automatica",
     "display_line": "Curva",
     "display_timeline": "Linea temporale",
-    "compare": "Confronta con",
-    "filter_values": "Filtra valori",
-    "unavailable": "I grafici di Home Assistant non sono disponibili.",
     "format_u8": "8 Bit",
     "format_s8": "8 Bit ±",
     "format_u16be": "16 Bit BE",

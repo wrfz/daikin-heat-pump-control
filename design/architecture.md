@@ -1141,7 +1141,7 @@ ausgeschaltetem Debug-Panel):
     Abschnitte) erster, kleinster, größter und letzter Wert und eine Lücke (`null`), wenn eine darin
     liegt; Ein/Aus und Text vollständig.
 
-Zeitraum (gemeinsam für Log, Kennlinien und Register):
+Zeitraum (gemeinsam für Log und Kennlinien):
 
 - Ein Filter der Ansicht auf den Bestand; der Bestand ändert sich dadurch nicht, der Export enthält
   immer den ganzen.
@@ -1229,32 +1229,43 @@ Filter in `debug/lines`, Kopf, Export, Als Aufzeichnung speichern); B Oberfläch
 Zeitraum, Reiter, Liste aus dem Backend, Import nur per Upload; Pause und die Liste im Browser
 entfallen).
 
-### 10.5 Reiter Register
+### 10.5 Register im Reiter Kennlinien
 
-Für die Auswertung unbekannter Register und Bytes, für alle sichtbar; die Wert-Listen der Kennlinien
-bleiben unberührt. Grundlage sind nur die Frames im Datenbestand (10.4), keine zusätzlichen Abfragen;
-es geht also auch mit geladenen Aufzeichnungen anderer Nutzer.
+Für die Auswertung unbekannter Register und Bytes, für alle sichtbar, im Reiter Kennlinien: ein
+dekodiertes Register ist eine weitere Kurve neben den gewählten Werten. Grundlage sind nur die Frames
+im Datenbestand (10.4), keine zusätzlichen Abfragen; es geht also auch mit geladenen Aufzeichnungen
+anderer Nutzer.
 
 - Daten: Beim Einlesen der Zeilen merkt sich der Bestand je Register die Änderungen der Nutzdaten
   (Zeit, Bytes), getrimmt wie die Werte. Register sind bei UART die Antworten (`rx`, I: `40 RR LL …`,
   S: `RR …`), Nutzdaten ohne Kopf und Prüfsumme; bei CAN die Antwort- und Schreib-Frames je Absender
   (CAN-ID) und Registeradresse, Nutzdaten die Bytes nach der Adresse (lang `FA hh ll`: 2 Bytes, kurz:
   4 Bytes). Lese-Anfragen zählen nicht.
-- Übersicht (`debug/registers`, Zeitraum wie die Kennlinien): je Register Bus, Absender, Register,
-  Anzahl Änderungen und je Byte Anzahl verschiedener Werte, Min/Max, Änderungen und ob die Tabelle
-  der Integration das Byte für das Gerät des Bestands schon dekodiert („bekannt“; UART nach
-  Außengerät und Protokoll, CAN nach Absender und Registeradresse). Tabelle mit Filtern „nur mit
-  unbekannten Bytes“ und „nur veränderliche“, sortiert nach Bus und Register.
-- Dekodierung (Klick auf ein Register): Start-Byte, Format (8 Bit, 16 Bit BE/LE, je mit oder ohne
-  Vorzeichen), Teiler (1, 10, 100, 256), Bitmaske (hex, der Wert wird nach rechts geschoben);
-  Darstellung automatisch (bis 8 verschiedene Werte Zeitstrahl, sonst Kennlinie) oder gewählt. Die
-  Rohdaten kommen einmal je Register (`debug/register/raw`: Änderungen im Zeitraum), dekodiert wird
-  im Browser, eine Änderung des Formats wirkt sofort.
-- Vorschau: der dekodierte Wert als Kennlinie oder Zeitstrahl mit denselben Diagrammen wie die
-  Kennlinien, dazu wählbare Werte des Bestands zum Vergleich über dieselben Klapplisten wie im Reiter
-  Kennlinien (eigene Auswahl).
-- Der Browser merkt sich je Gerät die Filter, das gewählte Register, je Register die letzte
-  Dekodierung und die Vergleichswerte (wie die Auswahl der Kennlinien).
+- Knopf „Register“ rechts neben den Klapplisten, ein Umschalter (gedrückt wie eine offene
+  Klappliste, `aria-pressed`): öffnet bzw. schließt den Register-Bereich direkt unter den
+  Klapplisten. Die Übersicht lädt erst beim ersten Öffnen; ein gewähltes Register wird auch bei
+  geschlossenem Bereich gezeichnet.
+- Übersicht (`debug/registers`, Zeitraum der Seite): je Register Bus, Absender, Register, Anzahl
+  Änderungen und je Byte Anzahl verschiedener Werte, Min/Max, Änderungen und ob die Tabelle der
+  Integration das Byte für das Gerät des Bestands schon dekodiert („bekannt“; UART nach Außengerät
+  und Protokoll, CAN nach Absender und Registeradresse). Tabelle mit Filtern „nur mit unbekannten
+  Bytes“ und „nur veränderliche“ und Suchfeld, sortiert nach Bus und Register.
+- Dekodierung (Klick auf ein Register oder Byte; ein Register zur Zeit, ein anderes ersetzt es):
+  Start-Byte, Format (8 Bit, 16 Bit BE/LE, je mit oder ohne Vorzeichen), Teiler (1, 10, 100, 256),
+  Bitmaske (hex, der Wert wird nach rechts geschoben); Darstellung automatisch (bis 8 verschiedene
+  Werte Zeitstrahl, sonst Kennlinie) oder gewählt. Die Rohdaten kommen je Register
+  (`debug/register/raw`: Änderungen im Zeitraum), dekodiert wird im Browser, eine Änderung wirkt
+  sofort.
+- In der Zeile der gewählten Werte steht das Register als erster Chip („◆“, Rahmen in der
+  Akzentfarbe der Bus-Titel); × entfernt es aus den Diagrammen, der Bereich bleibt, wie er ist.
+  „Auswahl leeren“ entfernt auch das Register; der Zähler zählt nur Werte.
+- Diagramme: das Register steht als erstes, mit „◆“ vor dem Namen, eckig eingerahmt (Akzentfarbe):
+  als Kennlinie in einem eigenen Diagramm, dessen Kasten im Shadow DOM der HA-Diagramme per Script
+  den Rahmen bekommt (kein öffentliches Interface; ändert HA den Aufbau, fehlt nur der Rahmen); als
+  Zeitstrahl neben anderen Zeitstrahlen in einem eigenen gerahmten Diagramm darüber, allein im
+  gemeinsamen Diagramm mit Rahmen um dessen Kasten.
+- Der Browser merkt sich je Gerät, ob der Bereich offen ist, die Filter, das gewählte Register und je
+  Register die letzte Dekodierung.
 - Später: Dekodierungen merken und als Tabelleneintrag exportieren.
 
 ## 11. Tests (ohne Hardware)
@@ -1401,5 +1412,5 @@ Tests und Frontend-Build.
 5. Frontend: gemeinsame Darstellung, Panel, Card, Editor, WebSocket-API.
 6. README de/en, HACS, Feinschliff, Hardware-Inbetriebnahme durch den Nutzer; dabei Schreiben von
    `heating_curve_adaptation` an der Anlage prüfen (Ziel 0x180 oder 0x300) und umsetzen.
-7. Debugger, Reiter „Register“ (10.5): Übersicht, Dekodierung und Vorschau; danach gemerkte
-   Dekodierungen und Export als Tabelleneintrag.
+7. Debugger, Register im Reiter Kennlinien (10.5): Übersicht, Dekodierung und Vorschau; danach
+   gemerkte Dekodierungen und Export als Tabelleneintrag.

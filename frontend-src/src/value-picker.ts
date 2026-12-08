@@ -20,12 +20,20 @@ import type { HomeAssistant } from "./types";
 
 /** Event with the new choice of values (ids). */
 export const SELECTED_CHANGED = "selected-changed";
+/** Event: the chip of the register was removed, or the whole choice. */
+export const REGISTER_REMOVED = "register-removed";
 
 export class DaikinValuePicker extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @property({ attribute: false }) store?: StoreState;
   /** Ids of the chosen values, in the order of choice. */
   @property({ attribute: false }) selected: string[] = [];
+  /** Shown right of the combos (the register button of the charts). */
+  @property({ attribute: false }) extra?: unknown;
+  /** Shown below the combos (the register area of the charts). */
+  @property({ attribute: false }) below?: unknown;
+  /** Label of the decoded register, the first chip; none without. */
+  @property({ attribute: false }) register?: string;
 
   /** The open value list. */
   @state() private openGroup?: ValueGroup;
@@ -118,8 +126,26 @@ export class DaikinValuePicker extends LitElement {
             missing.filter((item) => valueGroup(item.value) === group),
           ),
         )}
+        ${this.extra ?? nothing}
       </div>
+      ${this.below ?? nothing}
       <div class="row chosen">
+        ${
+          this.register
+            ? html`<span class="chip register-chip">
+                ◆ ${this.register}
+                <button
+                  type="button"
+                  class="remove"
+                  aria-label=${this.t("remove")}
+                  @click=${() =>
+                    this.dispatchEvent(new CustomEvent(REGISTER_REMOVED))}
+                >
+                  ×
+                </button>
+              </span>`
+            : nothing
+        }
         ${chosen.map(
           ({ value, label }) =>
             html`<span class="chip" title=${value.id}>
@@ -138,8 +164,12 @@ export class DaikinValuePicker extends LitElement {
         <button
           type="button"
           class="none"
-          ?disabled=${chosen.length === 0}
-          @click=${() => this.choose([])}
+          ?disabled=${chosen.length === 0 && !this.register}
+          @click=${() => {
+            this.choose([]);
+            if (this.register)
+              this.dispatchEvent(new CustomEvent(REGISTER_REMOVED));
+          }}
         >
           ${this.t("none")}
         </button>
@@ -308,7 +338,8 @@ export const PICKER_STYLES = css`
   .combo {
     position: relative;
   }
-  .combo-button {
+  .combo-button,
+  .register-toggle {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -381,6 +412,14 @@ export const PICKER_STYLES = css`
     border-radius: 14px;
     background: var(--secondary-background-color, #eee);
     white-space: nowrap;
+  }
+  .chip.register-chip {
+    outline: 2px solid var(--daikin-register-color, #a67c00);
+    outline-offset: -2px;
+  }
+  .register-toggle[aria-pressed="true"] {
+    border-color: var(--primary-color);
+    background: var(--secondary-background-color, #e8e8e8);
   }
   .remove {
     padding: 0 6px;

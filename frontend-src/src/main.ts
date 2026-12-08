@@ -7,7 +7,7 @@ import { DaikinDebuggerCanSend } from "./can-send";
 import { DaikinDebuggerCharts } from "./charts";
 import { DaikinDebuggerPanel } from "./debugger";
 import { DaikinDebuggerRecordings } from "./recordings";
-import { DaikinDebuggerRegisters } from "./registers";
+import { DaikinRegisterArea } from "./registers";
 import { bundleLanguage, localize } from "./localize";
 import { DaikinHeatPumpPanel } from "./panel";
 import { DaikinHeatPumpView } from "./view";
@@ -24,7 +24,7 @@ define("daikin-debugger-panel", DaikinDebuggerPanel);
 define("daikin-debugger-recordings", DaikinDebuggerRecordings);
 define("daikin-debugger-can-send", DaikinDebuggerCanSend);
 define("daikin-debugger-charts", DaikinDebuggerCharts);
-define("daikin-debugger-registers", DaikinDebuggerRegisters);
+define("daikin-register-area", DaikinRegisterArea);
 
 interface CustomCard {
   type: string;

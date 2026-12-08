@@ -239,8 +239,7 @@
     "store_error_no_lines": "aucune ligne trouvée ; les données sont inchangées",
     "store_error_too_large": "le fichier est trop grand (64 Mo compressés au plus)",
     "store_error_not_found": "L'enregistrement n'existe plus.",
-    "recording_load_error": "Échec du chargement",
-    "tab_registers": "Registres"
+    "recording_load_error": "Échec du chargement"
   },
   "short": {
     "hot_water": "Eau chaude"
@@ -269,7 +268,8 @@
     "no_match": "Aucun résultat",
     "group_equipment": "Équipement",
     "no_data": "pas de données",
-    "entity_disabled": "entité désactivée"
+    "entity_disabled": "entité désactivée",
+    "registers": "Registres"
   },
   "registers": {
     "loading": "Chargement …",
@@ -295,9 +295,6 @@
     "display_auto": "Automatique",
     "display_line": "Courbe",
     "display_timeline": "Chronologie",
-    "compare": "Comparer avec",
-    "filter_values": "Filtrer les valeurs",
-    "unavailable": "Les graphiques de Home Assistant ne sont pas disponibles.",
     "format_u8": "8 Bit",
     "format_s8": "8 Bit ±",
     "format_u16be": "16 Bit BE",

@@ -239,8 +239,7 @@
     "store_error_no_lines": "keine Log-Zeilen gefunden; der Bestand ist unverändert",
     "store_error_too_large": "die Datei ist zu groß (höchstens 64 MB gepackt)",
     "store_error_not_found": "Die Aufzeichnung gibt es nicht mehr.",
-    "recording_load_error": "Laden fehlgeschlagen",
-    "tab_registers": "Register"
+    "recording_load_error": "Laden fehlgeschlagen"
   },
   "short": {
     "hot_water": "Warmwasser"
@@ -269,7 +268,8 @@
     "no_match": "Keine Treffer",
     "group_equipment": "Ausstattung",
     "no_data": "Daten fehlen",
-    "entity_disabled": "Entity deaktiviert"
+    "entity_disabled": "Entity deaktiviert",
+    "registers": "Register"
   },
   "registers": {
     "loading": "Wird geladen …",
@@ -295,9 +295,6 @@
     "display_auto": "Automatisch",
     "display_line": "Kennlinie",
     "display_timeline": "Zeitstrahl",
-    "compare": "Vergleichen mit",
-    "filter_values": "Werte filtern",
-    "unavailable": "Die Diagramme von Home Assistant sind nicht verfügbar.",
     "format_u8": "8 Bit",
     "format_s8": "8 Bit ±",
     "format_u16be": "16 Bit BE",
