@@ -4140,8 +4140,10 @@ var Cn = o`
   .bus-title:first-child {
     margin-top: 0;
   }
+  /* the chips of the chosen values: some air to the lists above and the charts below */
   .chosen {
     min-height: 28px;
+    margin: 26px 0 16px;
   }
   .chip {
     display: inline-flex;
