@@ -64,6 +64,17 @@ export const GROUPS: readonly GroupSpec[] = [
   { id: "Info", ...BOX, fontSize: 40, alignLeft: true, info: true },
 ];
 
+/**
+ * Values of the info box shown in one row when both are chosen: first value ->
+ * second value and the key of the common label ("info.<key>"). The row takes
+ * the place of the one chosen first.
+ */
+export const INFO_PAIRS: Readonly<Record<string, readonly [string, string]>> = {
+  error_code: ["system_diagnosis", "status"],
+  thermal_power: ["electric_power", "power"],
+  room_temperature: ["room_setpoint", "room"],
+};
+
 export const DEFAULT_FONT_SIZE = 56;
 export const LABEL_FONT_SIZE = 35;
 export const DEFAULT_OFFSET = 6;

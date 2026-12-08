@@ -27,7 +27,10 @@
     "electric_power": "Electric power:",
     "cop": "COP:",
     "room_temperature": "Room:",
-    "room_setpoint": "Room setpoint:"
+    "room_setpoint": "Room setpoint:",
+    "status": "Status:",
+    "power": "Power:",
+    "room": "Room:"
   },
   "row": {
     "liquid_temperature": "Liquid",

@@ -20,14 +20,17 @@
   "info": {
     "error_code": "Codice errore:",
     "system_diagnosis": "Diagnosi:",
-    "operating_mode": "Modalità:",
-    "mode_of_operating": "Funzionamento:",
-    "room_thermostat": "Termostato ambiente:",
+    "operating_mode": "Modo:",
+    "mode_of_operating": "Fase:",
+    "room_thermostat": "Termostato:",
     "thermal_power": "Potenza termica:",
     "electric_power": "Potenza elettrica:",
     "cop": "COP:",
     "room_temperature": "Ambiente:",
-    "room_setpoint": "Ambiente impostata:"
+    "room_setpoint": "Ambiente impostata:",
+    "status": "Stato:",
+    "power": "Potenza:",
+    "room": "Ambiente:"
   },
   "row": {
     "liquid_temperature": "Condensato",

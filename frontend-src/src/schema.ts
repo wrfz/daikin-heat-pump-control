@@ -9,6 +9,7 @@ import {
   DEFAULT_FONT_SIZE,
   DEFAULT_OFFSET,
   GROUPS,
+  INFO_PAIRS,
   LABEL_FONT_SIZE,
   DIAGNOSIS_OK,
   NO_ERROR,
@@ -48,6 +49,8 @@ interface Shown {
   row: Row;
   value: string;
   entity: HassEntity;
+  /** Second value of an info pair, shown in the same row. */
+  partner?: { value: string; entity: HassEntity; label: string };
 }
 
 interface Leader {
@@ -479,9 +482,11 @@ export class Schema {
       const order = data.info;
       const rank = (value: string): number =>
         VALUES[value]?.press ? order.length : order.indexOf(value);
-      visible = visible
-        .filter((item) => rank(item.value) >= 0)
-        .sort((a, b) => rank(a.value) - rank(b.value));
+      visible = mergePairs(
+        visible
+          .filter((item) => rank(item.value) >= 0)
+          .sort((a, b) => rank(a.value) - rank(b.value)),
+      );
     }
     show(group.element, visible.length > 0);
     for (const path of group.leaders) show(path, visible.length > 0);
@@ -504,7 +509,7 @@ export class Schema {
     group.shift = tagged ? 0 : (group.tagShift ?? 0);
 
     let bottom = group.top;
-    visible.forEach(({ row, value, entity }, index) => {
+    visible.forEach(({ row, value, entity, partner }, index) => {
       const y = group.slots[index] ?? num(row.rect, "y");
       setAttr(row.rect, "y", String(y));
       if (row.divider) {
@@ -513,7 +518,7 @@ export class Schema {
         show(row.divider, index > 0 || group.hasLabel);
       }
       if (row.text)
-        this.updateText(group, row, row.text, value, y, hass, entity);
+        this.updateText(group, row, row.text, value, y, hass, entity, partner);
       if (row.tag)
         setAttr(
           row.tag,
@@ -620,7 +625,12 @@ export class Schema {
     y: number,
     hass: HomeAssistant,
     entity: HassEntity,
+    partner?: Shown["partner"],
   ): void {
+    if (group.spec.info && partner) {
+      this.updatePair(group, row, text, y, hass, { value, entity }, partner);
+      return;
+    }
     const spec = VALUES[value] ?? { digits: 1 };
     const formatted = formatValue(hass, entity, spec);
     let state: string = formatted.state;
@@ -631,13 +641,7 @@ export class Schema {
       state = "action";
     }
     // An error of the controller and a finding of the diagnosis show in red.
-    if (
-      state === "normal" &&
-      ((value === ERROR_CODE && entity.state !== NO_ERROR) ||
-        (value === SYSTEM_DIAGNOSIS && entity.state !== DIAGNOSIS_OK))
-    ) {
-      state = "error";
-    }
+    state = this.valueState(value, entity, state);
     const content =
       group.spec.info && !spec.press
         ? `${localize(this.language, `info.${value}`)} ${formatted.text}`
@@ -704,6 +708,119 @@ export class Schema {
       );
     } else {
       removeAttr(text, "fill");
+    }
+    if (group.spec.info) this.ellipsis(group, row, text);
+  }
+
+  /**
+   * Two values of the info box in one row: "Label: first / second", each value
+   * with its own more-info and colour; a unit both share is shown once.
+   */
+  private updatePair(
+    group: Group,
+    row: Row,
+    text: SVGTextElement,
+    y: number,
+    hass: HomeAssistant,
+    first: { value: string; entity: HassEntity },
+    second: { value: string; entity: HassEntity; label: string },
+  ): void {
+    const parts = [first, second].map(({ value, entity }) => {
+      const formatted = formatValue(
+        hass,
+        entity,
+        VALUES[value] ?? { digits: 1 },
+      );
+      return {
+        entity,
+        text: formatted.text,
+        state: this.valueState(value, entity, formatted.state),
+      };
+    });
+    const [a, b] = parts as [(typeof parts)[0], (typeof parts)[0]];
+    const unit = b.text.match(/ \S+$/)?.[0];
+    if (unit && a.text.endsWith(unit) && a.state === "normal")
+      a.text = a.text.slice(0, -unit.length);
+    const label = localize(this.language, `info.${second.label}`);
+    const key = JSON.stringify([label, ...parts.map((p) => [p.text, p.state])]);
+    if (written.get(text) !== key) {
+      written.set(text, key);
+      text.textContent = "";
+      text.append(`${label} `);
+      parts.forEach((part, index) => {
+        if (index > 0) text.append(" / ");
+        const span = create("tspan", {
+          "data-entity": part.entity.entity_id,
+          "data-state": part.state,
+        });
+        span.textContent = part.text;
+        if (part.state !== "normal" || !this.style.ownStates)
+          span.setAttribute("fill", this.stateFill(part.state));
+        text.appendChild(span);
+      });
+    }
+    removeAttr(text, "data-entity");
+    removeAttr(text, "data-press");
+    setAttr(text, "cursor", "pointer");
+    setAttr(text, "data-state", "normal");
+    setAttr(text, "fill", this.style.text ?? "currentColor");
+    setAttr(text, "x", String(num(row.rect, "x")));
+    setAttr(text, "text-anchor", "start");
+    setAttr(
+      text,
+      "y",
+      String(y + row.height / 2 + (group.spec.offset ?? DEFAULT_OFFSET)),
+    );
+    this.ellipsis(group, row, text);
+  }
+
+  /** State of a shown value: an error of the controller or a finding is red. */
+  private valueState(value: string, entity: HassEntity, state: string): string {
+    if (
+      state === "normal" &&
+      ((value === ERROR_CODE && entity.state !== NO_ERROR) ||
+        (value === SYSTEM_DIAGNOSIS && entity.state !== DIAGNOSIS_OK))
+    )
+      return "error";
+    return state;
+  }
+
+  private stateFill(state: string): string {
+    return state === "normal" || state === "action"
+      ? (this.style.text ?? "currentColor")
+      : state === "error"
+        ? "red"
+        : "orange";
+  }
+
+  /**
+   * A row of the info box ends at the box: a longer text (an error, a finding)
+   * is cut and ends with "…"; the full text is in the more-info. Without text
+   * measurement (tests) nothing is cut.
+   */
+  private ellipsis(group: Group, row: Row, text: SVGTextElement): void {
+    if (typeof text.getComputedTextLength !== "function") return;
+    const padding = num(row.rect, "x") - group.left;
+    const room = num(row.rect, "x") + num(row.rect, "width") - padding;
+    const start = num(row.rect, "x");
+    const width = (): number => text.getComputedTextLength();
+    if (start + width() <= room) return;
+    const nodes: (Text | Element)[] = [];
+    const collect = (node: Node): void => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === 3) nodes.push(child as Text);
+        else collect(child);
+      }
+    };
+    collect(text);
+    for (const node of nodes.reverse()) {
+      let content = (node.textContent ?? "").replace(/…$/, "");
+      while (content.length > 0 && start + width() > room) {
+        content = content.slice(0, -1).trimEnd();
+        node.textContent = `${content}…`;
+      }
+      if (start + width() <= room) return;
+      node.textContent = "";
     }
   }
 
@@ -812,3 +929,35 @@ const ERROR_CODE = "error_code";
 const SYSTEM_DIAGNOSIS = "system_diagnosis";
 
 type HassEntity = NonNullable<HomeAssistant["states"][string]>;
+
+/**
+ * Rows of the info box with both values of a pair become one row, at the
+ * place of the value chosen first.
+ */
+function mergePairs(items: Shown[]): Shown[] {
+  const byValue = new Map(items.map((item) => [item.value, item]));
+  const merged = new Set<string>();
+  const result: Shown[] = [];
+  for (const item of items) {
+    if (merged.has(item.value)) continue;
+    const pair = Object.entries(INFO_PAIRS).find(
+      ([first, [second]]) => item.value === first || item.value === second,
+    );
+    const first = pair && byValue.get(pair[0]);
+    const second = pair && byValue.get(pair[1][0]);
+    if (pair && first && second) {
+      merged.add(first.value).add(second.value);
+      result.push({
+        ...first,
+        partner: {
+          value: second.value,
+          entity: second.entity,
+          label: pair[1][1],
+        },
+      });
+    } else {
+      result.push({ ...item, partner: undefined });
+    }
+  }
+  return result;
+}

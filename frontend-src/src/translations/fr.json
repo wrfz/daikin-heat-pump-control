@@ -21,13 +21,16 @@
     "error_code": "Code d'erreur :",
     "system_diagnosis": "Diagnostic :",
     "operating_mode": "Mode :",
-    "mode_of_operating": "Fonctionnement :",
-    "room_thermostat": "Thermostat d'ambiance :",
+    "mode_of_operating": "Phase :",
+    "room_thermostat": "Thermostat :",
     "thermal_power": "Puiss. thermique :",
     "electric_power": "Puiss. électrique :",
     "cop": "COP :",
     "room_temperature": "Pièce :",
-    "room_setpoint": "Consigne pièce :"
+    "room_setpoint": "Consigne pièce :",
+    "status": "État :",
+    "power": "Puissance :",
+    "room": "Pièce :"
   },
   "row": {
     "liquid_temperature": "Liquide",

@@ -263,30 +263,86 @@ describe("schema", () => {
     ).toBe(true);
   });
 
-  it("shows the system diagnosis below the error code, a finding in red", () => {
+  it("shows error code and diagnosis in one row, a finding in red", () => {
     const info = ["error_code", "system_diagnosis", "operating_mode"];
     let schema = render(STATES, info);
     const row = (id: string) => byId(schema, `${id}_text`);
-    expect(
-      Number(row("anlagendiagnose_value").getAttribute("y")),
-    ).toBeGreaterThan(Number(row("fehlercode_value").getAttribute("y")));
-    expect(row("anlagendiagnose_value").textContent).toBe("Diagnose: «ok»");
-    expect(row("anlagendiagnose_value").getAttribute("data-state")).toBe(
-      "normal",
-    );
+    const status = row("fehlercode_value");
+    expect(status.textContent).toBe("Status: «no_error» / «ok»");
+    // the second row is not shown; each value opens its own more-info
+    expect(hidden(byId(schema, "anlagendiagnose_value"))).toBe(true);
+    const [code, diagnosis] = [...status.querySelectorAll("tspan")];
+    expect(code!.getAttribute("data-entity")).toBe("sensor.error");
+    expect(diagnosis!.getAttribute("data-entity")).toBe("sensor.diagnosis");
+    expect(status.hasAttribute("data-entity")).toBe(false);
+    expect(diagnosis!.getAttribute("data-state")).toBe("normal");
     const finding = STATES.map((s) =>
       s.entity_id === "sensor.diagnosis"
         ? entity("sensor.diagnosis", "missing_flow")
         : s,
     );
     schema = render(finding, info);
-    expect(row("anlagendiagnose_value").getAttribute("data-state")).toBe(
-      "error",
+    const spans = [...row("fehlercode_value").querySelectorAll("tspan")];
+    expect(spans[1]!.getAttribute("data-state")).toBe("error");
+    expect(spans[1]!.getAttribute("fill")).toBe("red");
+    expect(spans[0]!.getAttribute("data-state")).toBe("normal");
+    // only one of the pair chosen: its own row and label
+    schema = render(STATES, ["system_diagnosis"]);
+    expect(row("anlagendiagnose_value").textContent).toBe("Diagnose: «ok»");
+    expect(hidden(byId(schema, "fehlercode_value"))).toBe(true);
+  });
+
+  it("cuts a row of the info box that is too long with an ellipsis", () => {
+    // 20 units per character: the row has room for about 23 characters
+    // the measuring method of the test DOM, which reports no width
+    const sample = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "text",
     );
-    expect(row("fehlercode_value").getAttribute("data-state")).toBe("normal");
-    // switched off in the dashboard settings: no row
-    schema = render(STATES, ["error_code"]);
-    expect(hidden(byId(schema, "anlagendiagnose_value"))).toBe(true);
+    let proto = Object.getPrototypeOf(sample) as Record<string, unknown>;
+    while (!Object.hasOwn(proto, "getComputedTextLength"))
+      proto = Object.getPrototypeOf(proto) as Record<string, unknown>;
+    const measure = proto.getComputedTextLength;
+    proto.getComputedTextLength = function (this: Element) {
+      return (this.textContent ?? "").length * 20;
+    };
+    try {
+      const long = STATES.map((s) =>
+        s.entity_id === "sensor.error"
+          ? entity("sensor.error", "e8005_water_pressure_too_low")
+          : s,
+      );
+      const schema = render(long, ["error_code", "operating_mode"]);
+      const code = byId(schema, "fehlercode_value_text");
+      expect(code.textContent!.endsWith("…")).toBe(true);
+      expect(code.textContent!.length * 20).toBeLessThanOrEqual(486.49 - 24.79);
+      // a short value stays whole
+      expect(byId(schema, "betriebsmodus_value_text").textContent).not.toMatch(
+        /…/,
+      );
+    } finally {
+      proto.getComputedTextLength = measure;
+    }
+  });
+
+  it("shows a unit both values of a pair share once", () => {
+    const power = [
+      ...STATES,
+      entity("sensor.el", "1.4", { unit_of_measurement: "kW" }),
+    ];
+    const schema = new Schema(layoutSource("light"), {}, "de");
+    const hass = mockHass(power, {}, { language: "de" });
+    schema.update(
+      hass,
+      dashboard({ ...ENTITIES, electric_power: "sensor.el" }, [
+        "electric_power",
+        "thermal_power",
+      ]),
+    );
+    const text = byId(schema, "therm_leistung_value_text");
+    expect(text.textContent).toMatch(/^Leistung: .+ \/ 1,4 kW$/);
+    expect(text.textContent).not.toMatch(/kW \//);
+    expect(hidden(byId(schema, "el_power_value"))).toBe(true);
   });
 
   it("drives animations and colours", () => {

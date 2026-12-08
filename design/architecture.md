@@ -738,7 +738,12 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
     Dashboard zeigt dann dessen Attribut `current_temperature` bzw. `temperature` (bei `heat_cool`
     `target_temp_low`–`target_temp_high`) in der Temperatureinheit von HA, ohne Wert „---“; ein Klick
     öffnet den Thermostat-Dialog.
-  - Info-Box (welche Werte, Reihenfolge): ebenfalls im Options-Flow, Schritt „Dashboard“.
+  - Info-Box (welche Werte, Reihenfolge): ebenfalls im Options-Flow, Schritt „Dashboard“. Paare
+    teilen sich eine Zeile, wenn beide gewählt sind (Platz des zuerst gewählten): Fehlercode und
+    Diagnose („Status: … / …“), thermische und elektrische Leistung („Leistung: … / … kW“, gemeinsame
+    Einheit einmal), Raum-Ist und -Soll („Raum: … / … °C“); jeder Wert mit eigenem More-Info und
+    eigener Farbe. Normalwerte passen in allen Sprachen ungekürzt; was über den Rand ginge (lange
+    Fehler- und Befundtexte), endet mit „…“, der volle Text steht im More-Info.
 - Card-Editor nur für die Darstellung: Layout hell/dunkel/petrol oder automatisch nach Dark-Mode,
   Animationen an/aus, Hintergrund/Box/Text.
 - Inhalt wie heute: Schema mit allen Werten, Info-Box, Animationen (Lüfter, Verdichter,

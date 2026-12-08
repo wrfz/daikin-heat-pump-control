@@ -27,7 +27,10 @@
     "electric_power": "El. Leistung:",
     "cop": "COP:",
     "room_temperature": "Raum-Ist:",
-    "room_setpoint": "Raum-Soll:"
+    "room_setpoint": "Raum-Soll:",
+    "status": "Status:",
+    "power": "Leistung:",
+    "room": "Raum:"
   },
   "row": {
     "liquid_temperature": "Kondensat",
