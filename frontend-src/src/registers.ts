@@ -18,6 +18,7 @@ import {
 import { bundleLanguage, localize } from "./localize";
 import type { StoreState, StoreValue, TimeRange } from "./store";
 import type { HassEntity, HomeAssistant } from "./types";
+import { PICKER_STYLES } from "./value-picker";
 import { DOMAIN } from "./view";
 
 /** How one byte of a register changed in the time span. */
@@ -174,7 +175,6 @@ export class DaikinDebuggerRegisters extends LitElement {
   @state() private decoding: Decoding = { ...DEFAULT_DECODING };
   @state() private raw?: [number, string][];
   @state() private compare: string[] = [];
-  @state() private compareFilter = "";
   @state() private compareAnswer?: SeriesAnswer;
   @state() private missing?: string[];
   @state() private history?: HistoryData;
@@ -198,6 +198,11 @@ export class DaikinDebuggerRegisters extends LitElement {
       void loadHaCharts().then((missing) => {
         this.missing = missing;
       });
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("hass"))
+      this.toggleAttribute("dark", this.hass?.themes?.darkMode ?? false);
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -611,46 +616,16 @@ export class DaikinDebuggerRegisters extends LitElement {
   }
 
   private renderCompare() {
-    const filter = this.compareFilter.trim().toLowerCase();
-    const collator = new Intl.Collator(this.language);
-    const values = (this.store?.values ?? [])
-      .map((value) => ({ value, label: this.valueLabel(value) }))
-      .filter(
-        ({ value, label }) =>
-          !filter ||
-          label.toLowerCase().includes(filter) ||
-          value.id.includes(filter),
-      )
-      .sort((a, b) => collator.compare(a.label, b.label));
     return html`<div class="compare">
       <span>${this.t("compare")}</span>
-      <input
-        class="compare-filter"
-        type="search"
-        .value=${this.compareFilter}
-        placeholder=${this.t("filter_values")}
-        @input=${(event: Event) => {
-          this.compareFilter = (event.target as HTMLInputElement).value;
+      <daikin-value-picker
+        .hass=${this.hass}
+        .store=${this.store}
+        .selected=${this.compare}
+        @selected-changed=${(event: CustomEvent<{ selected: string[] }>) => {
+          this.compare = event.detail.selected;
         }}
-      />
-      <div class="list">
-        ${values.map(
-          ({ value, label }) =>
-            html`<label class="value">
-              <input
-                type="checkbox"
-                .checked=${this.compare.includes(value.id)}
-                @change=${(event: Event) => {
-                  const others = this.compare.filter((id) => id !== value.id);
-                  this.compare = (event.target as HTMLInputElement).checked
-                    ? [...others, value.id]
-                    : others;
-                }}
-              />
-              ${label}
-            </label>`,
-        )}
-      </div>
+      ></daikin-value-picker>
     </div>`;
   }
 
@@ -675,75 +650,71 @@ export class DaikinDebuggerRegisters extends LitElement {
     </div>`;
   }
 
-  static override styles = css`
-    :host {
-      display: block;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      margin: 8px 0;
-    }
-    .note {
-      color: var(--secondary-text-color);
-    }
-    table {
-      border-collapse: collapse;
-      font-family: var(--code-font-family, monospace);
-      font-size: 0.9em;
-    }
-    th,
-    td {
-      padding: 2px 8px;
-      text-align: left;
-    }
-    td.number {
-      text-align: right;
-    }
-    tbody tr {
-      cursor: pointer;
-    }
-    tbody tr:hover,
-    tr.on {
-      background: var(--secondary-background-color, #eee);
-    }
-    .byte {
-      font: inherit;
-      margin: 1px;
-      padding: 0 4px;
-      border: 1px solid var(--divider-color, #ccc);
-      border-radius: 4px;
-      background: none;
-      color: inherit;
-      cursor: pointer;
-    }
-    .byte.unknown {
-      font-weight: bold;
-      border-color: var(--warning-color, orange);
-    }
-    .byte.known {
-      color: var(--secondary-text-color);
-    }
-    .detail h3 {
-      margin: 16px 0 4px;
-    }
-    .compare .list {
-      max-height: 160px;
-      overflow: auto;
-      border: 1px solid var(--divider-color, #ccc);
-      padding: 4px;
-      margin-top: 4px;
-    }
-    .compare .value {
-      display: flex;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    state-history-charts {
-      display: block;
-      margin-top: 8px;
-    }
-  `;
+  static override styles = [
+    PICKER_STYLES,
+    css`
+      :host {
+        display: block;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin: 8px 0;
+      }
+      .note {
+        color: var(--secondary-text-color);
+      }
+      table {
+        border-collapse: collapse;
+        font-family: var(--code-font-family, monospace);
+        font-size: 0.9em;
+      }
+      th,
+      td {
+        padding: 2px 8px;
+        text-align: left;
+      }
+      td.number {
+        text-align: right;
+      }
+      tbody tr {
+        cursor: pointer;
+      }
+      tbody tr:hover,
+      tr.on {
+        background: var(--secondary-background-color, #eee);
+      }
+      .byte {
+        font: inherit;
+        margin: 1px;
+        padding: 0 4px;
+        border: 1px solid var(--divider-color, #ccc);
+        border-radius: 4px;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+      }
+      .byte.unknown {
+        font-weight: bold;
+        border-color: var(--warning-color, orange);
+      }
+      .byte.known {
+        color: var(--secondary-text-color);
+      }
+      .detail h3 {
+        margin: 16px 0 4px;
+      }
+      .compare > span {
+        display: block;
+        margin: 12px 0 4px;
+        font-weight: 500;
+      }
+      state-history-charts {
+        display: block;
+        margin-top: 8px;
+      }
+    `,
+  ];
 }

@@ -173,8 +173,18 @@ describe("registers tab", () => {
     expect(
       root(element).querySelector<HTMLSelectElement>("select.byte")!.value,
     ).toBe("2");
+    // the values to compare: the same lists as the charts
+    const picker = root(element).querySelector<
+      HTMLElement & { updateComplete: Promise<boolean> }
+    >(".compare daikin-value-picker")!;
+    root(element)
+      .querySelector<HTMLButtonElement>(
+        ".compare .combo.measurement .combo-button",
+      )!
+      .click();
+    await picker.updateComplete;
     const box = root(element).querySelector<HTMLInputElement>(
-      ".compare input[type=checkbox]",
+      ".compare .panel .value input",
     )!;
     box.checked = true;
     box.dispatchEvent(new Event("change"));

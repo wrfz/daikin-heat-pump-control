@@ -1250,7 +1250,8 @@ es geht also auch mit geladenen Aufzeichnungen anderer Nutzer.
   Rohdaten kommen einmal je Register (`debug/register/raw`: Änderungen im Zeitraum), dekodiert wird
   im Browser, eine Änderung des Formats wirkt sofort.
 - Vorschau: der dekodierte Wert als Kennlinie oder Zeitstrahl mit denselben Diagrammen wie die
-  Kennlinien, dazu wählbare Werte des Bestands zum Vergleich (Liste mit Filter).
+  Kennlinien, dazu wählbare Werte des Bestands zum Vergleich über dieselben Klapplisten wie im Reiter
+  Kennlinien (eigene Auswahl, nicht gemerkt).
 - Später: Dekodierungen merken und als Tabelleneintrag exportieren.
 
 ## 11. Tests (ohne Hardware)
