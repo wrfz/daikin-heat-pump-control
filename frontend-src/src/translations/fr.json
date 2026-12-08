@@ -266,6 +266,8 @@
     "group_setting": "Réglages",
     "remove": "Retirer",
     "no_match": "Aucun résultat",
-    "group_equipment": "Équipement"
+    "group_equipment": "Équipement",
+    "no_data": "pas de données",
+    "entity_disabled": "entité désactivée"
   }
 }

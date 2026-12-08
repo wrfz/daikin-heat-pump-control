@@ -24,6 +24,7 @@ from custom_components.daikin_heat_pump_control.debug_store import (
     parse_value,
     value_group,
 )
+from custom_components.daikin_heat_pump_control.debug_values import supported_values
 from homeassistant.core import HomeAssistant
 
 from helpers import daikin_entry, run_bus
@@ -215,6 +216,11 @@ async def test_store_takes_lines_and_serves_them(
 
     # the values the integration computed come as lines of their own
     ids = {value["id"]: value for value in store.keys()["values"]}
+    # values the device offers without data: a disabled entity is marked
+    supported = {value["id"]: value for value in store.keys()["supported"]}
+    assert supported["can.t_room"]["disabled"] is True
+    assert supported["can.t_room"]["name"].endswith(".sensor.t_room.name")
+    assert not set(supported) & set(ids)
     assert ids["can.system_diagnosis"]["kind"] == TEXT
     assert ids["can.system_diagnosis"]["group"] == "dashboard"
     assert ids["can.temperature_spread"]["unit"] == "K"
@@ -654,3 +660,32 @@ async def test_store_save_export_and_failed_load(
     assert exported["format"] == "daikin_heat_pump_control.debug_log"
     assert len(exported["lines"]) == store.keys()["lines"]
     assert exported["device"]["integration"]
+
+
+def test_supported_values() -> None:
+    """The values offered for the device of a head, without omitted ones."""
+    head = {
+        "bridges": [{"buses": ["can"]}, {"buses": ["uart"]}],
+        "indoor_unit": "RHSX08P50D",
+        "outdoor_unit": "RRGA08DAV3",
+        "uart_protocol": "auto",
+        "uart_detected_protocol": "i",
+    }
+    values = {value["id"]: value for value in supported_values(head)}
+    assert values["can.tv"]["group"] == "dashboard"
+    assert values["uart.outdoor_fans"]["group"] == "equipment"
+    assert values["uart.water_pump"]["name"].endswith(".binary_sensor.water_pump.name")
+    # the water side is logged with the bus of its unique ids
+    assert values["can.temperature_spread"]["disabled"] is False
+    # values the indoor unit does not report
+    for omitted in (
+        "can.circulation_pump",
+        "uart.circulation_pump",
+        "can.status_kesselpumpe",
+    ):
+        assert omitted not in values
+    # internal values have no entity
+    assert "can.software_c0b4" not in values
+    only_uart = supported_values({**head, "bridges": [{"buses": ["uart"]}]})
+    assert {value["bus"] for value in only_uart} == {"uart"}
+    assert supported_values(None) == []

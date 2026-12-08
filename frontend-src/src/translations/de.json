@@ -266,6 +266,8 @@
     "group_setting": "Einstellungen",
     "remove": "Entfernen",
     "no_match": "Keine Treffer",
-    "group_equipment": "Ausstattung"
+    "group_equipment": "Ausstattung",
+    "no_data": "Daten fehlen",
+    "entity_disabled": "Entity deaktiviert"
   }
 }

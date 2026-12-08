@@ -294,7 +294,7 @@ describe("charts tab", () => {
       (item) =>
         item.classList.contains("bus-title")
           ? `— ${item.textContent?.trim()} —`
-          : item.textContent?.trim(),
+          : item.textContent?.replace(/\s+/g, " ").trim(),
     );
   const chips = (element: DaikinDebuggerCharts) =>
     [...root(element).querySelectorAll(".chip")].map((chip) =>
@@ -368,6 +368,57 @@ describe("charts tab", () => {
     await update(element);
     expect(root(element).querySelector("state-history-charts")).toBeNull();
     expect(loadSelection()).toEqual([]);
+  });
+
+  it("lists values without data greyed, by name, with the reason", async () => {
+    const { element } = await tab({}, [], {
+      ...STORE,
+      supported: [
+        {
+          id: "can.beta",
+          bus: "can",
+          key: "beta",
+          name: "",
+          group: "measurement",
+        },
+        {
+          id: "can.zeta",
+          bus: "can",
+          key: "zeta",
+          name: "",
+          group: "measurement",
+          disabled: true,
+        },
+      ],
+    });
+    // the count of the button stays with the values with data
+    expect(
+      root(element)
+        .querySelector(".combo.measurement .combo-button")!
+        .textContent?.replace(/\s+/g, " ")
+        .trim(),
+    ).toBe("Measurements 0/1 ▾");
+    await toggle(element, "measurement");
+    expect(labels(element)).toEqual([
+      "— CAN —",
+      "beta (no data)",
+      "status_kesselpumpe",
+      "zeta (entity disabled)",
+    ]);
+    const missing = [
+      ...root(element).querySelectorAll<HTMLElement>(".panel .value.missing"),
+    ];
+    expect(missing).toHaveLength(2);
+    expect(missing.every((item) => item.querySelector("input")!.disabled)).toBe(
+      true,
+    );
+    // the filter finds them too
+    const filter =
+      root(element).querySelector<HTMLInputElement>(".panel .filter")!;
+    filter.value = "zeta";
+    filter.dispatchEvent(new Event("input"));
+    await update(element);
+    expect(labels(element)).toEqual(["— CAN —", "zeta (entity disabled)"]);
   });
 
   it("opens one value list at a time, with its own filter", async () => {

@@ -266,6 +266,8 @@
     "group_setting": "Impostazioni",
     "remove": "Rimuovi",
     "no_match": "Nessun risultato",
-    "group_equipment": "Dotazione"
+    "group_equipment": "Dotazione",
+    "no_data": "dati mancanti",
+    "entity_disabled": "entità disattivata"
   }
 }

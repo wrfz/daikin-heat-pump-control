@@ -998,7 +998,9 @@ var Qe = {
 		group_setting: "Einstellungen",
 		remove: "Entfernen",
 		no_match: "Keine Treffer",
-		group_equipment: "Ausstattung"
+		group_equipment: "Ausstattung",
+		no_data: "Daten fehlen",
+		entity_disabled: "Entity deaktiviert"
 	}
 }, $e = {
 	label: {
@@ -1266,7 +1268,9 @@ var Qe = {
 		group_setting: "Settings",
 		remove: "Remove",
 		no_match: "No matches",
-		group_equipment: "Equipment"
+		group_equipment: "Equipment",
+		no_data: "no data",
+		entity_disabled: "entity disabled"
 	}
 }, et = {
 	de: Qe,
@@ -1537,7 +1541,9 @@ var Qe = {
 			group_setting: "Réglages",
 			remove: "Retirer",
 			no_match: "Aucun résultat",
-			group_equipment: "Équipement"
+			group_equipment: "Équipement",
+			no_data: "pas de données",
+			entity_disabled: "entité désactivée"
 		}
 	},
 	it: {
@@ -1806,7 +1812,9 @@ var Qe = {
 			group_setting: "Impostazioni",
 			remove: "Rimuovi",
 			no_match: "Nessun risultato",
-			group_equipment: "Dotazione"
+			group_equipment: "Dotazione",
+			no_data: "dati mancanti",
+			entity_disabled: "entità disattivata"
 		}
 	}
 };
@@ -3477,9 +3485,12 @@ var Y = class extends D {
 				value: n,
 				label: e.label(n)
 			}] : [];
-		});
+		}), i = (this.store?.supported ?? []).map((e) => ({
+			value: e,
+			label: this.valueName(e)
+		}));
 		return S`<div class="row combos">
-        ${qt.map((e) => this.renderCombo(e, n.filter((t) => Jt(t.value) === e)))}
+        ${qt.map((e) => this.renderCombo(e, n.filter((t) => Jt(t.value) === e), i.filter((t) => Jt(t.value) === e)))}
       </div>
       <div class="row chosen">
         ${r.map(({ value: e, label: t }) => S`<span class="chip" title=${e.id}>
@@ -3506,27 +3517,33 @@ var Y = class extends D {
         </span>
       </div>`;
 	}
-	renderCombo(e, t) {
-		let n = this.openGroup === e && t.length > 0, r = t.filter((e) => this.selected.includes(e.value.id)).length, i = (this.filters[e] ?? "").trim().toLowerCase(), a = t.filter(({ value: e, label: t }) => !i || t.toLowerCase().includes(i) || e.id.toLowerCase().includes(i));
+	renderCombo(e, t, n = []) {
+		let r = this.openGroup === e && t.length + n.length > 0, i = t.filter((e) => this.selected.includes(e.value.id)).length, a = (this.filters[e] ?? "").trim().toLowerCase(), o = new Intl.Collator(this.language), s = [...t.map((e) => ({
+			...e,
+			data: !0
+		})), ...n.map((e) => ({
+			...e,
+			data: !1
+		}))].filter(({ value: e, label: t }) => !a || t.toLowerCase().includes(a) || e.id.toLowerCase().includes(a)).sort((e, t) => e.value.bus.localeCompare(t.value.bus) || o.compare(e.label, t.label));
 		return S`<div
       class="combo ${e}"
       @keydown=${(e) => {
-			e.key === "Escape" && n && (e.stopPropagation(), this.openGroup = void 0);
+			e.key === "Escape" && r && (e.stopPropagation(), this.openGroup = void 0);
 		}}
     >
       <button
         type="button"
         class="combo-button"
         aria-haspopup="listbox"
-        aria-expanded=${n ? "true" : "false"}
-        ?disabled=${t.length === 0}
+        aria-expanded=${r ? "true" : "false"}
+        ?disabled=${t.length + n.length === 0}
         @click=${() => this.toggleGroup(e)}
       >
         <span>${this.t(`group_${e}`)}</span>
-        <span class="muted">${r}/${t.length}</span>
-        <span class="arrow">${n ? "▴" : "▾"}</span>
+        <span class="muted">${i}/${t.length}</span>
+        <span class="arrow">${r ? "▴" : "▾"}</span>
       </button>
-      ${n ? S`<div class="panel">
+      ${r ? S`<div class="panel">
               <input
                 class="filter"
                 type="search"
@@ -3540,9 +3557,9 @@ var Y = class extends D {
 		}}
               />
               <div class="list" role="listbox" aria-multiselectable="true">
-                ${a.length > 0 ? a.map(({ value: e, label: t }, n) => S`${a[n - 1]?.value.bus === e.bus ? w : S`<div class="bus-title">
+                ${s.length > 0 ? s.map(({ value: e, label: t, data: n }, r) => S`${s[r - 1]?.value.bus === e.bus ? w : S`<div class="bus-title">
                                   ${e.bus.toUpperCase()}
-                                </div>`}${this.renderValue(e, t)}`) : S`<span class="muted">${this.t("no_match")}</span>`}
+                                </div>`}${n ? this.renderValue(e, t) : this.renderMissing(e, t)}`) : S`<span class="muted">${this.t("no_match")}</span>`}
               </div>
             </div>` : w}
     </div>`;
@@ -3558,6 +3575,15 @@ var Y = class extends D {
 		}}
       />
       ${t}
+    </label>`;
+	}
+	renderMissing(e, t) {
+		return S`<label class="value missing">
+      <input type="checkbox" disabled />
+      ${t}
+      <span class="reason"
+        >(${this.t(e.disabled ? "entity_disabled" : "no_data")})</span
+      >
     </label>`;
 	}
 	renderCharts() {
@@ -3711,6 +3737,14 @@ var Y = class extends D {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .value.missing {
+      cursor: default;
+      color: var(--disabled-text-color, #9e9e9e);
+    }
+    .value .reason {
+      margin-left: auto;
+      padding-left: 8px;
     }
     .note,
     .muted {

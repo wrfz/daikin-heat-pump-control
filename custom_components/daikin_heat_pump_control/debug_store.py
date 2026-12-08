@@ -35,16 +35,16 @@ from aiohttp import web
 
 from homeassistant.components.http import KEY_HASS_USER, HomeAssistantView
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.loader import async_get_integration
 
-from .can.table import CAN_VALUES_BY_KEY, Group
 from .const import DOMAIN, Bus
-from .dashboard import BUS_VALUES
 from .debug import CALC, Line, bus_log
+from .debug_values import GROUP_MEASUREMENT, supported_values, value_group
 from .device import device_info
-from .uart.table import UART_VALUES, Feature
+from .entity import bus_unique_id
 
 if TYPE_CHECKING:
     from .runtime import DaikinConfigEntry
@@ -98,49 +98,6 @@ def parse_value(text: str) -> tuple[str | None, Value, str | None]:
     if match := _NUMBER.match(text):
         return NUMBER, float(match[1]), match[2] or ""
     return TEXT, text, None
-
-
-# Groups of the value list of the charts tab.
-GROUP_DASHBOARD: Final = "dashboard"
-GROUP_MEASUREMENT: Final = "measurement"
-GROUP_SETTING: Final = "setting"
-GROUP_EQUIPMENT: Final = "equipment"
-
-# Dashboard values that are no history worth a chart: a button and a count.
-_NOT_FREQUENT: Final = frozenset({"dhw_run", "outdoor_fans"})
-_DASHBOARD_KEYS: Final = frozenset(
-    (bus, key)
-    for value in BUS_VALUES
-    if value.id not in _NOT_FREQUENT
-    for bus, key in ((Bus.CAN, value.can), (Bus.UART, value.uart))
-    if key is not None
-)
-
-
-# Equipment of the outdoor unit: counts, not the parts themselves.
-_EQUIPMENT_KEYS: Final = frozenset(
-    value.key
-    for value in UART_VALUES
-    if any(
-        layout is not None and layout.feature is Feature.EQUIPMENT
-        for layout in (value.i, value.s)
-    )
-)
-
-
-def value_group(bus: str, key: str) -> str:
-    """Return the group of a value in the list of the charts tab."""
-    if bus == Bus.UART and key in _EQUIPMENT_KEYS:
-        return GROUP_EQUIPMENT
-    if (bus, key) in _DASHBOARD_KEYS:
-        return GROUP_DASHBOARD
-    if (
-        bus == Bus.CAN
-        and (value := CAN_VALUES_BY_KEY.get(key)) is not None
-        and value.group is Group.SETTING
-    ):
-        return GROUP_SETTING
-    return GROUP_MEASUREMENT
 
 
 @dataclass(slots=True)
@@ -885,7 +842,33 @@ class DebugStore:
                 (series.info() for series in self.values.series.values()),
                 key=lambda info: (info["key"], info["bus"]),
             ),
+            "supported": self._supported(),
         }
+
+    def _supported(self) -> list[dict[str, Any]]:
+        """Return the values the device offers that have no data in the store."""
+        disabled = self._disabled() if self.source == LIVE else None
+        return [
+            value
+            for value in supported_values(
+                self.device,
+                (lambda bus, key: (bus, key) in disabled) if disabled else None,
+            )
+            if value["id"] not in self.values.series
+        ]
+
+    def _disabled(self) -> set[tuple[Bus, str]]:
+        """Return bus and key of the disabled entities of this installation."""
+        registry = er.async_get(self.hass)
+        disabled: set[tuple[Bus, str]] = set()
+        for entity in er.async_entries_for_config_entry(registry, self.entry.entry_id):
+            if not entity.disabled:
+                continue
+            for bus in Bus:
+                prefix = bus_unique_id(self.entry, bus, "")
+                if entity.unique_id.startswith(prefix):
+                    disabled.add((bus, entity.unique_id.removeprefix(prefix)))
+        return disabled
 
     def series(
         self,

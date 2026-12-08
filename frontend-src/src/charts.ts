@@ -7,6 +7,7 @@ import {
   valueGroup,
   type StoreState,
   type StoreValue,
+  type SupportedValue,
   type TimeRange,
   type ValueGroup,
 } from "./store";
@@ -446,7 +447,7 @@ export class DaikinDebuggerCharts extends LitElement {
   }
 
   /** Name of a value without its bus. */
-  private valueName(value: StoreValue): string {
+  private valueName(value: { name: string; key: string }): string {
     return (value.name && this.hass?.localize?.(value.name)) || value.key;
   }
 
@@ -465,11 +466,16 @@ export class DaikinDebuggerCharts extends LitElement {
       const value = this.shownValues.find((item) => item.id === id);
       return value ? [{ value, label: texts.label(value) }] : [];
     });
+    const missing = (this.store?.supported ?? []).map((value) => ({
+      value,
+      label: this.valueName(value),
+    }));
     return html`<div class="row combos">
         ${VALUE_GROUPS.map((group) =>
           this.renderCombo(
             group,
             items.filter((item) => valueGroup(item.value) === group),
+            missing.filter((item) => valueGroup(item.value) === group),
           ),
         )}
       </div>
@@ -509,18 +515,30 @@ export class DaikinDebuggerCharts extends LitElement {
   private renderCombo(
     group: ValueGroup,
     items: { value: StoreValue; label: string }[],
+    missing: { value: SupportedValue; label: string }[] = [],
   ) {
-    const open = this.openGroup === group && items.length > 0;
+    const open = this.openGroup === group && items.length + missing.length > 0;
     const count = items.filter((item) =>
       this.selected.includes(item.value.id),
     ).length;
     const filter = (this.filters[group] ?? "").trim().toLowerCase();
-    const shown = items.filter(
-      ({ value, label }) =>
-        !filter ||
-        label.toLowerCase().includes(filter) ||
-        value.id.toLowerCase().includes(filter),
-    );
+    // values with data and greyed ones without, by bus and name
+    const collator = new Intl.Collator(this.language);
+    const shown = [
+      ...items.map((item) => ({ ...item, data: true })),
+      ...missing.map((item) => ({ ...item, data: false })),
+    ]
+      .filter(
+        ({ value, label }) =>
+          !filter ||
+          label.toLowerCase().includes(filter) ||
+          value.id.toLowerCase().includes(filter),
+      )
+      .sort(
+        (a, b) =>
+          a.value.bus.localeCompare(b.value.bus) ||
+          collator.compare(a.label, b.label),
+      );
     return html`<div
       class="combo ${group}"
       @keydown=${(event: KeyboardEvent) => {
@@ -535,7 +553,7 @@ export class DaikinDebuggerCharts extends LitElement {
         class="combo-button"
         aria-haspopup="listbox"
         aria-expanded=${open ? "true" : "false"}
-        ?disabled=${items.length === 0}
+        ?disabled=${items.length + missing.length === 0}
         @click=${() => this.toggleGroup(group)}
       >
         <span>${this.t(`group_${group}`)}</span>
@@ -561,14 +579,21 @@ export class DaikinDebuggerCharts extends LitElement {
                 ${
                   shown.length > 0
                     ? shown.map(
-                        ({ value, label }, index) =>
+                        ({ value, label, data }, index) =>
                           html`${
                             shown[index - 1]?.value.bus !== value.bus
                               ? html`<div class="bus-title">
                                   ${value.bus.toUpperCase()}
                                 </div>`
                               : nothing
-                          }${this.renderValue(value, label)}`,
+                          }${
+                            data
+                              ? this.renderValue(value as StoreValue, label)
+                              : this.renderMissing(
+                                  value as SupportedValue,
+                                  label,
+                                )
+                          }`,
                       )
                     : html`<span class="muted">${this.t("no_match")}</span>`
                 }
@@ -591,6 +616,17 @@ export class DaikinDebuggerCharts extends LitElement {
         }}
       />
       ${label}
+    </label>`;
+  }
+
+  /** A value the device offers without data: greyed, not selectable. */
+  private renderMissing(value: SupportedValue, label: string) {
+    return html`<label class="value missing">
+      <input type="checkbox" disabled />
+      ${label}
+      <span class="reason"
+        >(${this.t(value.disabled ? "entity_disabled" : "no_data")})</span
+      >
     </label>`;
   }
 
@@ -754,6 +790,14 @@ export class DaikinDebuggerCharts extends LitElement {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .value.missing {
+      cursor: default;
+      color: var(--disabled-text-color, #9e9e9e);
+    }
+    .value .reason {
+      margin-left: auto;
+      padding-left: 8px;
     }
     .note,
     .muted {

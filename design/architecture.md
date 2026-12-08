@@ -1174,6 +1174,14 @@ Reiter Kennlinien:
   beim Öffnen, sucht im angezeigten Text und in `<bus>.<key>`), darunter Kästchen. Schließen per
   erneutem Klick, Escape oder Klick daneben; der Filtertext bleibt je Liste erhalten. Eine Liste
   ohne Werte ist gesperrt.
+  - Die Listen zeigen auch die Werte, die die Integration für das Gerät des Bestands anbietet, aber
+    ohne Daten im Bestand (`supported` aus `debug/store/subscribe`: CAN-Tabelle, Wasserseite,
+    UART-Werte für Außengerät und Protokoll, je ohne die vom Innengerät nicht gemeldeten Werte;
+    bei einer geladenen Datei aus ihrem Kopf). Sie stehen ausgegraut und nicht wählbar dazwischen,
+    rechts in Klammern „Daten fehlen“ oder, bei Live-Daten mit deaktivierter Entity, „Entity
+    deaktiviert“. Je Bus alphabetisch nach dem angezeigten Namen. „n/m“ und der Zähler darunter
+    zählen nur Werte mit Daten. Zusatzregister einer Aufzeichnung stehen nur in der Liste, wenn
+    sie im Bestand vorkommen.
   - „Dashboard“: die Werte, die das Dashboard zeigt (`BUS_VALUES`, je Bus der dort genannte
     Schlüssel), außer „Warmwasser bereiten“ und Anzahl Lüfter; dazu gehören Betriebsart und
     Betriebsmodus.
@@ -1364,3 +1372,10 @@ Tests und Frontend-Build.
 5. Frontend: gemeinsame Darstellung, Panel, Card, Editor, WebSocket-API.
 6. README de/en, HACS, Feinschliff, Hardware-Inbetriebnahme durch den Nutzer; dabei Schreiben von
    `heating_curve_adaptation` an der Anlage prüfen (Ziel 0x180 oder 0x300) und umsetzen.
+7. Debugger, Reiter „Register“ (für alle sichtbar, ohne Einfluss auf die Wert-Listen): Übersicht
+   aller Register und Bytes der geloggten Frames (UART auch Zusatzregister und Bytes ohne Entity,
+   CAN auch nur mitgelesene Register) mit Anzahl verschiedener Werte, Min/Max, Änderungen, Entity
+   ja/nein, Filter „ohne Entity“ / „veränderlich“; Dekodierung je Kandidat (Byte, 16 Bit LE/BE,
+   Vorzeichen, Teiler, Bitmaske, Nibble) mit Vorschau als Kennlinie oder Zeitstrahl, zusammen mit
+   bekannten Werten; danach gemerkte Dekodierungen und Export als Tabelleneintrag. Nur aus den
+   vorhandenen Logs, keine zusätzlichen Abfragen.

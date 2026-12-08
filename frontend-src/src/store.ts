@@ -18,6 +18,18 @@ export interface StoreValue {
   group?: ValueGroup;
 }
 
+/** A value the device offers without data in the store (greyed in the lists). */
+export interface SupportedValue {
+  id: string;
+  bus: string;
+  key: string;
+  /** Translation key of the entity name. */
+  name: string;
+  group?: ValueGroup;
+  /** Its entity is disabled (live data only). */
+  disabled?: boolean;
+}
+
 /** Groups of the value list, in their order; the first is always open. */
 export const VALUE_GROUPS = [
   "dashboard",
@@ -28,7 +40,7 @@ export const VALUE_GROUPS = [
 export type ValueGroup = (typeof VALUE_GROUPS)[number];
 
 /** Group of a value; unknown groups count as measurements. */
-export function valueGroup(value: StoreValue): ValueGroup {
+export function valueGroup(value: { group?: ValueGroup | string }): ValueGroup {
   return VALUE_GROUPS.includes(value.group as ValueGroup)
     ? (value.group as ValueGroup)
     : "measurement";
@@ -53,6 +65,8 @@ export interface StoreState {
   /** Head of the store: this device or the one of the loaded file. */
   device?: unknown;
   values: StoreValue[];
+  /** Values the device offers that have no data in the store. */
+  supported?: SupportedValue[];
 }
 
 const MINUTE = 60 * 1000;
