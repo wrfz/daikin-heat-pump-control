@@ -104,6 +104,8 @@ REGISTERS: list[tuple[int, tuple[int, ...], bytes]] = [
     (C, _long(0x0A, 0x20), b"\x0d\x00"),  # electric heater 6 kW
     (C, _long(0xC0, 0xF8), b"\x00\x03"),  # Smart Grid state normal
     (C, _long(0x06, 0x6E), b"\x02\x08"),  # max. heating 52 °C
+    (C, _long(0x06, 0x6F), b"\x00\x00"),  # HT/NT function deactivated
+    (C, _long(0x06, 0x70), b"\x00\x00"),  # HT/NT contact normally open
     (B, _long(0x06, 0xD3), b"\x00\x00"),  # bivalence function off
     (B, _long(0x06, 0xD4), b"\xff\xec"),  # bivalence -2.0 °C
     (C, _long(0x06, 0xA0), b"\x00\x00"),  # flow adjustment heating 0 K

@@ -3923,6 +3923,128 @@
     'state': 'off',
   })
 # ---
+# name: test_entities[select][select.daikin_can_ht_nt_contact_type-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'normally_open',
+        'normally_closed',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('daikin_heat_pump_control', '01JDAIKINTESTENTRY00000000_can')]>,
+    'disabled_by': None,
+    'domain': 'select',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'select.daikin_can_ht_nt_contact_type',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'HT/NT contact type',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'HT/NT contact type',
+    'platform': 'daikin_heat_pump_control',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'ht_nt_contact',
+    'unique_id': '01JDAIKINTESTENTRY00000000_can_ht_nt_contact',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[select][select.daikin_can_ht_nt_contact_type-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin CAN HT/NT contact type',
+      <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'normally_open',
+        'normally_closed',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'select.daikin_can_ht_nt_contact_type',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'normally_open',
+  })
+# ---
+# name: test_entities[select][select.daikin_can_ht_nt_function-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'deactivated',
+        'compressor_off',
+        'compressor_and_backup_heating_off',
+        'all_off',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('daikin_heat_pump_control', '01JDAIKINTESTENTRY00000000_can')]>,
+    'disabled_by': None,
+    'domain': 'select',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'select.daikin_can_ht_nt_function',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'HT/NT function',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'HT/NT function',
+    'platform': 'daikin_heat_pump_control',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'ht_nt_func',
+    'unique_id': '01JDAIKINTESTENTRY00000000_can_ht_nt_func',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[select][select.daikin_can_ht_nt_function-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin CAN HT/NT function',
+      <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'deactivated',
+        'compressor_off',
+        'compressor_and_backup_heating_off',
+        'all_off',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'select.daikin_can_ht_nt_function',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'deactivated',
+  })
+# ---
 # name: test_entities[select][select.daikin_can_indoor_unit-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([

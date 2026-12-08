@@ -426,6 +426,22 @@
           "weather_dependent": "Witterungsgeführt"
         }
       },
+      "ht_nt_contact": {
+        "name": "HT/NT Anschluss",
+        "state": {
+          "normally_closed": "Öffnerkontakt (Schaltkontakt geschlossen = Niedertarif)",
+          "normally_open": "Schließerkontakt (Schaltkontakt geschlossen = Hochtarif)"
+        }
+      },
+      "ht_nt_func": {
+        "name": "HT/NT Funktion",
+        "state": {
+          "all_off": "Alles wird ausgeschaltet (keine Frostschutzfunktion)",
+          "compressor_and_backup_heating_off": "Kältemittelverdichter und Reserveheizung werden ausgeschaltet",
+          "compressor_off": "Kältemittelverdichter wird ausgeschaltet",
+          "deactivated": "Deaktiviert (keine Auswirkung)"
+        }
+      },
       "indoor_unit": {
         "name": "Innengerät",
         "state": {
