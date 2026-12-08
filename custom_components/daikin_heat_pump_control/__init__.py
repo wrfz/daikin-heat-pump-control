@@ -203,7 +203,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
             _async_remove_entity(hass, entry, Platform.SWITCH, OPTIMIZED_DEFROSTING)
         for key in omitted:
             defaults.pop(key, None)
-            _async_remove_entity(hass, entry, Platform.SENSOR, key)
+            for platform in (Platform.SENSOR, Platform.BINARY_SENSOR):
+                _async_remove_entity(hass, entry, platform, key)
         defaults.update(dict.fromkeys(hidden[Bus.CAN], False))
         can = CanCoordinator(
             hass,

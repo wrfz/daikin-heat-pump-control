@@ -55,11 +55,14 @@ export function formatValue(
       state: "normal",
     };
   }
-  // on/off of a switch in the language of the dashboard: Home Assistant's
+  // on/off of a switch (or of a binary sensor the value allows) in the
+  // language of the dashboard: Home Assistant's
   // own text needs the translations of the switch domain, which the page may
   // not have loaded
   if (
-    (domain === "switch" || domain === "input_boolean") &&
+    (domain === "switch" ||
+      domain === "input_boolean" ||
+      (domain === "binary_sensor" && spec.onOff)) &&
     (entity.state === "on" || entity.state === "off")
   )
     return {

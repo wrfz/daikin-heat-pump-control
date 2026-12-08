@@ -24,6 +24,8 @@ class BusValue:
     # A second line of the value `second_to`: the UART reading, shown only
     # while `second_to` comes from CAN, so that a value is never shown twice.
     second_to: str | None = None
+    # Value shown instead while neither bus has this one.
+    fallback: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -56,7 +58,13 @@ BUS_VALUES: Final[tuple[BusValue, ...]] = (
     ),
     BusValue(id="thermal_power", can="thermal_power", uart="thermal_power"),
     BusValue(id="flow_rate", can="flow_rate", uart="flow_rate"),
-    BusValue(id="circulation_pump", can="circulation_pump", uart="circulation_pump"),
+    # Without the pump speed (some indoor units) the box shows whether it runs.
+    BusValue(
+        id="circulation_pump",
+        can="circulation_pump",
+        uart="circulation_pump",
+        fallback="pump_running",
+    ),
     BusValue(id="pump_running", can="status_kesselpumpe", uart="water_pump"),
     BusValue(id="compressor_running", can="status_kompressor"),
     BusValue(id="water_pressure", can="water_pressure"),
@@ -238,6 +246,13 @@ def dashboard_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str
             from_can.add(value.id)
         elif value.uart is not None and value.uart in uart:
             entities[value.id] = uart[value.uart]
+    for value in BUS_VALUES:
+        if (
+            value.fallback is not None
+            and value.id not in entities
+            and value.fallback in entities
+        ):
+            entities[value.id] = entities[value.fallback]
     display = getattr(getattr(entry, "runtime_data", None), "water_display", None)
     if display is not None and can and uart:
         _sourced_values(entities, display, {Bus.CAN: can, Bus.UART: uart})

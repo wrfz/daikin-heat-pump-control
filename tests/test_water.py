@@ -331,7 +331,11 @@ async def test_source_disabled_repair(
 
 
 async def test_no_circulation_pump(hass: HomeAssistant, both_esp: SimulatedEsp) -> None:
-    """An indoor unit without pump speed has no circulation pump on either bus."""
+    """An indoor unit that does not know its pump has no pump entities on CAN.
+
+    The water pump of UART runs the animation and shows in the box of the
+    circulation pump.
+    """
     registry = er.async_get(hass)
     entry = daikin_entry(
         hass,
@@ -346,13 +350,22 @@ async def test_no_circulation_pump(hass: HomeAssistant, both_esp: SimulatedEsp) 
     old = registry.async_get_or_create(
         "sensor", DOMAIN, f"{ENTRY_ID}_can_circulation_pump", config_entry=entry
     ).entity_id
+    old_boiler = registry.async_get_or_create(
+        "binary_sensor",
+        DOMAIN,
+        f"{ENTRY_ID}_can_status_kesselpumpe",
+        config_entry=entry,
+    ).entity_id
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert registry.async_get(old) is None
+    assert registry.async_get(old_boiler) is None
     for bus in ("can", "uart"):
         unique_id = f"{ENTRY_ID}_{bus}_circulation_pump"
         for domain in ("sensor", "binary_sensor"):
             assert registry.async_get_entity_id(domain, DOMAIN, unique_id) is None
-    assert "circulation_pump" not in dashboard_entities(hass, entry)
+    entities = dashboard_entities(hass, entry)
+    assert entities["pump_running"] == "binary_sensor.daikin_uart_water_pump"
+    assert entities["circulation_pump"] == "binary_sensor.daikin_uart_water_pump"
     # the flow rate stays
-    assert "flow_rate" in dashboard_entities(hass, entry)
+    assert "flow_rate" in entities

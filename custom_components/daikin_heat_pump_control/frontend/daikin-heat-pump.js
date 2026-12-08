@@ -2009,7 +2009,7 @@ function ct(e, t, n) {
 			state: "normal"
 		};
 	}
-	if ((i === "switch" || i === "input_boolean") && (t.state === "on" || t.state === "off")) return {
+	if ((i === "switch" || i === "input_boolean" || i === "binary_sensor" && n.onOff) && (t.state === "on" || t.state === "off")) return {
 		text: F(r, `state.${t.state}`),
 		state: "normal"
 	};
@@ -2260,7 +2260,10 @@ var R = { framed: !0 }, gt = [
 	expansion_valve: B,
 	liquid_temperature: z,
 	subcooling: _t,
-	circulation_pump: B,
+	circulation_pump: {
+		digits: 0,
+		onOff: !0
+	},
 	flow_rate: B,
 	tr: z,
 	evaporator_temperature: z,

@@ -17,9 +17,10 @@ unit show it, else None; with it the protocol need not be detected.
 `hot_water_step` is the step of the hot water setpoints 1-3 once a log of the
 unit shows a value outside the fixed list, else None (the fixed list).
 
-`circulation_pump` is False when the controller reports no pump speed: logs
-of the unit show 0 % while water flows (the hydro board runs the pump) and
-the UART bit stays off. Then there is no circulation pump entity.
+`circulation_pump` is False when the controller does not know the pump:
+logs of the unit show 0 % and the boiler pump off on CAN while water flows
+(the hydro board runs the pump), and the pump bit of UART 0x62 stays off.
+Then these entities do not exist; the water pump of UART 0x60 is right.
 
 `water_sensors` tells whether CAN and UART read Tv and Tr with their own
 sensors (`separate`: HPSU compact V2/V4/V5, at the controller and at the
@@ -187,7 +188,7 @@ def indoor_omitted(model: object) -> frozenset[str]:
     """Return the keys of the values an indoor unit does not report (both buses)."""
     unit = INDOOR_UNITS_BY_MODEL.get(model) if isinstance(model, str) else None
     if unit is not None and not unit.circulation_pump:
-        return frozenset({"circulation_pump"})
+        return frozenset({"circulation_pump", "status_kesselpumpe"})
     return frozenset()
 
 

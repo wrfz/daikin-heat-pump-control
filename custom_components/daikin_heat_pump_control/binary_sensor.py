@@ -53,6 +53,7 @@ async def async_setup_entry(
         entities.extend(
             CanBinarySensor(coordinator, description)
             for description in CAN_BINARY_SENSORS
+            if description.key not in coordinator.omitted
         )
     if (uart := entry.runtime_data.uart) is not None:
         entities.extend(

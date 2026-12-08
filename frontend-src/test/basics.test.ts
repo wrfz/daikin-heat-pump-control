@@ -126,6 +126,15 @@ describe("format", () => {
     ).toBe("7");
   });
 
+  it("shows a running pump as on/off where the value allows it", () => {
+    const pump = entity("binary_sensor.water_pump", "on", {});
+    expect(formatValue(hass, pump, { digits: 0, onOff: true }).text).toBe("An");
+    const off = entity("binary_sensor.water_pump", "off", {});
+    expect(formatValue(hass, off, { digits: 0, onOff: true }).text).toBe("Aus");
+    // other binary sensors keep the text of Home Assistant
+    expect(formatValue(hass, pump, { digits: 0 }).text).toBe("«on»");
+  });
+
   it("shows the temperatures of a thermostat", () => {
     const current = { digits: 1, climate: "current" } as const;
     const target = { digits: 1, climate: "target" } as const;

@@ -445,8 +445,10 @@ verwendet, wenn eingeschickte Logs sie belegen.
     Protokoll (6.2). Je Gerät, ob es die Abtauoptimierung hat (HPSU compact V4/V5; siehe
     Abtauoptimierung). Je Gerät optional der Schritt von T-WW-Soll 1–3, sobald ein Log des Geräts
     einen feineren Wert zeigt (heute `RHSX08P50D`: 0,5 °C); ohne Angabe 1 °C (siehe Plattformen).
-    Je Gerät, ob es die Umwälzpumpe in % meldet; ohne belegten Wert (Logs) gibt es die Entities
-    „Umwälzpumpe“ beider Busse nicht (Geräte in `indoor.py`). Je Gerät die Fühler der
+    Je Gerät, ob die RoCon die Umwälzpumpe kennt; sonst (Logs: 0 % und Kesselpumpe aus bei
+    Durchfluss) gibt es Umwälzpumpe (CAN %, UART 0x62) und Kesselpumpe (CAN) nicht, und das
+    Dashboard nimmt die UART-Wasserpumpe für die Animation und zeigt sie als An/Aus im Kasten
+    „Umwälzpumpe“ (Geräte in `indoor.py`). Je Gerät die Fühler der
     Wasserseite (`water_sensors`): `separate` bei HPSU compact V2/V4/V5 (Tv und Tr je an RoCon und
     A1P, eigene Fühler), `shared` bei Ultra/ECH₂O (`RHSX08P50D`, `EHSX08P50DA3`: Tv, Tr an der
     Hydro-Platine, CAN bekommt sie weitergereicht; Werkstatthandbuch Ultra, Logs von zwei Anlagen);

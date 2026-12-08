@@ -30,6 +30,8 @@ export interface ValueSpec {
   press?: boolean;
   /** Temperature a thermostat (climate entity) gives for the value. */
   climate?: "current" | "target";
+  /** A binary sensor shown instead (pump running) says on/off in the texts of the dashboard. */
+  onOff?: boolean;
 }
 
 const BOX = { framed: true } as const;
@@ -78,7 +80,8 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
   expansion_valve: WHOLE,
   liquid_temperature: ONE,
   subcooling: STATE_DEPENDENT,
-  circulation_pump: WHOLE,
+  // the pump speed, or whether the pump runs on units without the speed
+  circulation_pump: { digits: 0, onOff: true },
   flow_rate: WHOLE,
   tr: ONE,
   evaporator_temperature: ONE,
