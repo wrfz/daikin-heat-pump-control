@@ -43,7 +43,40 @@ async function view(
   return element;
 }
 
+function setVisibility(state: "visible" | "hidden"): void {
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    get: () => state,
+  });
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 describe("view", () => {
+  it("tells that a dashboard is shown while the tab is visible", async () => {
+    const unsubscribed: string[] = [];
+    const hass = mockHass(STATES, {
+      "daikin_heat_pump_control/entities": ENTITIES,
+    });
+    const subscribe = hass.connection.subscribeMessage;
+    hass.connection.subscribeMessage = (callback, message) =>
+      subscribe(callback, message).then(() => () => {
+        unsubscribed.push(message.type as string);
+      });
+    const element = await view(hass);
+    const type = "daikin_heat_pump_control/dashboard/subscribe";
+    const count = () => hass.subscribed.filter((m) => m.type === type).length;
+    expect(count()).toBe(1);
+    setVisibility("hidden");
+    await settle();
+    expect(unsubscribed).toContain(type);
+    setVisibility("visible");
+    await settle();
+    expect(count()).toBe(2);
+    element.remove();
+    await settle();
+    expect(unsubscribed.filter((t) => t === type)).toHaveLength(2);
+  });
+
   it("loads the layout next to the module with its version", () => {
     expect(
       assetUrl(

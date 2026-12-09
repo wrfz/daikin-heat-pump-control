@@ -150,3 +150,85 @@ def test_catching_up() -> None:
     assert not scheduler.catching_up
     scheduler.request_raw(bytes.fromhex("3100FA17100000"), lambda _outcome: None)
     assert scheduler.catching_up
+
+
+class _Extra:
+    """Registers of time programs: shown ones and others."""
+
+    def __init__(self, shown: list[bytes], hidden: list[bytes]) -> None:
+        self.lists = {True: shown, False: hidden}
+        self.asking: bytes | None = None
+        self.outcomes: list[tuple[bytes, bool]] = []
+
+    def pending(self, visible: bool) -> bool:
+        return bool(self.lists[visible])
+
+    def take(self, visible: bool) -> bytes | None:
+        if not self.lists[visible]:
+            return None
+        self.asking = self.lists[visible].pop(0)
+        return self.asking
+
+    def done(self, answered: bool) -> None:
+        assert self.asking is not None
+        self.outcomes.append((self.asking, answered))
+        self.asking = None
+
+    def cancel(self) -> None:
+        self.asking = None
+
+
+SHOWN = bytes.fromhex("3100FA18100000")
+HIDDEN = bytes.fromhex("6100FA14100000")
+
+
+def _answer_to(data: bytes) -> CanFrame:
+    return CanFrame(can_id=0x180, data=bytes((0xD2, 0x00)) + data[2:5] + b"\x00\x60")
+
+
+def _next(scheduler: CanScheduler, now: int) -> bytes:
+    [frame] = scheduler.next_request(now)
+    if frame.data in (SHOWN, HIDDEN):
+        scheduler.handle_frame(now + 30, _answer_to(frame.data))
+    else:
+        scheduler.handle_frame(now + 30, _answer(_key_of([frame])))
+    return frame.data
+
+
+def test_order_shown_missing_hidden_due() -> None:
+    """Shown programs, then values never asked, then the other programs."""
+    scheduler = _scheduler()
+    extra = _Extra([SHOWN, SHOWN], [HIDDEN])
+    scheduler.extra = extra
+    sent = [_next(scheduler, time) for time in range(0, 600, 100)]
+    tv, tr, mode = (CAN_VALUES_BY_KEY[key].command for key in KEYS)
+    assert sent == [SHOWN, SHOWN, tv, tr, mode, HIDDEN]
+    assert extra.outcomes == [(SHOWN, True), (SHOWN, True), (HIDDEN, True)]
+
+
+def test_shown_dashboard_and_program_in_turn() -> None:
+    """A shown dashboard and a shown program take turns."""
+    scheduler = _scheduler()
+    scheduler.dashboard_visible = True
+    scheduler.extra = _Extra([SHOWN, SHOWN, SHOWN], [])
+    sent = [_next(scheduler, time) for time in range(0, 600, 100)]
+    tv, tr, mode = (CAN_VALUES_BY_KEY[key].command for key in KEYS)
+    assert sent == [tv, SHOWN, tr, SHOWN, mode, SHOWN]
+
+
+def test_unanswered_extra_and_release() -> None:
+    """A register without answer is reported; a release keeps it missing."""
+    scheduler = _scheduler()
+    for time, key in ((0, "tv"), (100, "tr"), (200, "operating_mode")):
+        scheduler.next_request(time)
+        scheduler.handle_frame(time + 30, _answer(key))
+    extra = _Extra([], [HIDDEN, HIDDEN])
+    scheduler.extra = extra
+    assert [f.data for f in scheduler.next_request(1000)] == [HIDDEN]
+    # lost after 3 s; the next one goes out
+    assert [f.data for f in scheduler.next_request(5000)] == [HIDDEN]
+    assert extra.outcomes == [(HIDDEN, False)]
+    assert extra.asking == HIDDEN
+    scheduler.release("test")
+    assert extra.asking is None
+    assert extra.outcomes == [(HIDDEN, False)]

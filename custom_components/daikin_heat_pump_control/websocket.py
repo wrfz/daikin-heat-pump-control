@@ -43,6 +43,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe_master)
     websocket_api.async_register_command(hass, ws_claim_master)
     websocket_api.async_register_command(hass, ws_time_programs_subscribe)
+    websocket_api.async_register_command(hass, ws_dashboard_subscribe)
     websocket_api.async_register_command(hass, ws_time_programs_set)
     websocket_api.async_register_command(hass, ws_debug_info)
     websocket_api.async_register_command(hass, ws_recordings_subscribe)
@@ -96,7 +97,10 @@ def ws_entities(
 
 
 @websocket_api.websocket_command(
-    {probatio.Required("type"): f"{DOMAIN}/time_programs/subscribe"}
+    {
+        probatio.Required("type"): f"{DOMAIN}/time_programs/subscribe",
+        probatio.Optional("program"): probatio.Any(str, None),
+    }
 )
 @callback
 def ws_time_programs_subscribe(
@@ -116,12 +120,36 @@ def ws_time_programs_subscribe(
     def _state() -> None:
         connection.send_event(msg["id"], programs.state())
 
-    connection.subscriptions[msg["id"]] = coordinator.async_add_listener(
-        TIME_PROGRAMS, _state
-    )
+    remove_listener = coordinator.async_add_listener(TIME_PROGRAMS, _state)
+    remove_view = programs.async_add_view(msg.get("program"))
+
+    @callback
+    def _unsubscribe() -> None:
+        remove_listener()
+        remove_view()
+
+    connection.subscriptions[msg["id"]] = _unsubscribe
     connection.send_result(msg["id"])
     _state()
-    programs.async_view()
+
+
+@websocket_api.websocket_command(
+    {probatio.Required("type"): f"{DOMAIN}/dashboard/subscribe"}
+)
+@callback
+def ws_dashboard_subscribe(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Note a shown dashboard while the subscription lasts: its values go first."""
+    if (entry := _loaded_entry(hass, connection, msg["id"])) is None:
+        return
+    if (coordinator := entry.runtime_data.can) is None:
+        connection.send_result(msg["id"])
+        return
+    connection.subscriptions[msg["id"]] = coordinator.async_add_dashboard_view()
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(

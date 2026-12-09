@@ -1,12 +1,13 @@
 // The time programs of the RoCon controller in the panel: a week per program
 // and a dialog that writes the three cycles of a day or of several days.
 
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { property, query, state } from "lit/decorators.js";
 
 import { bundleLanguage, localize } from "./localize";
-import type { HomeAssistant, UnsubscribeFunc } from "./types";
+import type { HomeAssistant } from "./types";
 import { DOMAIN } from "./view";
+import { VisibleSubscription } from "./visible";
 
 /** A cycle: start and end in quarter hours (96 is 24:00), null when empty. */
 export type Cycle = [number, number] | null;
@@ -100,7 +101,21 @@ export class DaikinTimePrograms extends LitElement {
 
   @query("dialog") private dialog?: HTMLDialogElement;
 
-  private unsubscribe?: Promise<UnsubscribeFunc | undefined>;
+  // The data, and which program is shown: it is read first.
+  private readonly subscription = new VisibleSubscription(
+    () =>
+      this.hass?.connection.subscribeMessage<TimeProgramsState>(
+        (message) => {
+          this.programs = message;
+          this.receivedAt = Date.now();
+        },
+        {
+          type: `${DOMAIN}/time_programs/subscribe`,
+          program: this.program ?? null,
+        },
+      ),
+    () => (this.hass && this.isConnected ? (this.program ?? "") : undefined),
+  );
   private timer?: ReturnType<typeof setInterval>;
 
   private get language(): string {
@@ -113,32 +128,19 @@ export class DaikinTimePrograms extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.subscribe();
+    this.subscription.update();
     this.timer = setInterval(() => (this.tick += 1), 30_000);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearInterval(this.timer);
-    void this.unsubscribe?.then((unsubscribe) => unsubscribe?.());
-    this.unsubscribe = undefined;
+    this.subscription.stop();
   }
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has("hass")) this.subscribe();
-  }
-
-  private subscribe(): void {
-    if (this.unsubscribe || !this.hass || !this.isConnected) return;
-    this.unsubscribe = this.hass.connection
-      .subscribeMessage<TimeProgramsState>(
-        (message) => {
-          this.programs = message;
-          this.receivedAt = Date.now();
-        },
-        { type: `${DOMAIN}/time_programs/subscribe` },
-      )
-      .catch(() => undefined);
+  protected override willUpdate(): void {
+    // opens it again only when the shown program changed
+    this.subscription.update();
   }
 
   /** The programs the controller has (or may have: not read yet). */

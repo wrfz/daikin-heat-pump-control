@@ -114,10 +114,19 @@ describe("time programs", () => {
     expect(days[2]?.querySelector(".now")?.getAttribute("style")).toContain(
       "left:52.08",
     );
+    // the shown program is told to the integration: it is read first
+    expect(hass.subscribed.at(-1)).toEqual({
+      type: SUBSCRIBE,
+      program: "heating_1",
+    });
     // a program not read yet
     (root(view).querySelectorAll(".chip")[1] as HTMLElement).click();
     await view.updateComplete;
     expect(localStorage.getItem(PROGRAM_KEY)).toBe("heating_2");
+    expect(hass.subscribed.at(-1)).toEqual({
+      type: SUBSCRIBE,
+      program: "heating_2",
+    });
     expect(root(view).querySelector(".day .reading")).not.toBeNull();
     expect(
       (root(view).querySelector(".day") as HTMLButtonElement).disabled,

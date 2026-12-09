@@ -8,13 +8,18 @@ bus to be quiet before it sends a frame.
 Writes and raw frames wait in a queue and go before the polling. A write is
 handed to the bridge together with a read of the same register; the answer
 to that read, received after the write was sent, confirms the write.
+
+After the queue: what is missing and visible (values while a dashboard is
+shown, registers of the shown time programs, in turn), then the values never
+asked, then the missing registers of the other time programs, then the
+values that are due.
 """
 
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 import logging
-from typing import Any, Final
+from typing import Any, Final, Protocol
 
 from ..bridge.protocol import CanFrame
 from .protocol import (
@@ -32,6 +37,8 @@ _LOGGER = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT_MS: Final = 3000
 RAW: Final = "raw"
+# Key of the requests of further registers (ExtraReads).
+EXTRA: Final = "extra"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -49,6 +56,22 @@ class Outcome:
 type Done = Callable[[Outcome], None]
 # Called with the key of a request without answer and whether it was a write.
 type LostListener = Callable[[str, bool], None]
+
+
+class ExtraReads(Protocol):
+    """Further registers read one at a time (the time programs)."""
+
+    def pending(self, visible: bool) -> bool:
+        """Return True if a register of a (not) visible source is missing."""
+
+    def take(self, visible: bool) -> bytes | None:
+        """Return the read request of the next missing register and note it."""
+
+    def done(self, answered: bool) -> None:
+        """Take the outcome of the noted register (its answer came as frame)."""
+
+    def cancel(self) -> None:
+        """Forget the noted register; it stays missing."""
 
 
 @dataclass(slots=True)
@@ -136,6 +159,10 @@ class CanScheduler:
         self._jobs: deque[Job] = deque()
         self._counters = _Counters()
         self.on_lost: LostListener | None = None
+        self.extra: ExtraReads | None = None
+        # True while a dashboard is shown somewhere.
+        self.dashboard_visible = False
+        self._turn = False
 
     @property
     def keys(self) -> list[str]:
@@ -160,18 +187,15 @@ class CanScheduler:
         """
         if self._open is None:
             return False
+        extra = self.extra
         return (
             self._open.job is not None
             or any(not job.cancelled for job in self._jobs)
             or any(
                 slot.answers == 0 and slot.lost == 0 for slot in self._slots.values()
             )
+            or (extra is not None and (extra.pending(True) or extra.pending(False)))
         )
-
-    @property
-    def all_asked(self) -> bool:
-        """Return True once every polled value was asked at least once."""
-        return all(slot.last_activity is not None for slot in self._slots.values())
 
     def interval_ms(self, key: str) -> int:
         """Return the polling interval of a value."""
@@ -192,7 +216,14 @@ class CanScheduler:
         """
         outcomes = [(job, Outcome(sent=False)) for job in self._jobs]
         self._jobs.clear()
-        if (request := self._open) is not None and request.job is not None:
+        if (
+            (request := self._open) is not None
+            and request.job is not None
+            and request.job.key == EXTRA
+        ):
+            if self.extra is not None:
+                self.extra.cancel()
+        elif request is not None and request.job is not None:
             sent = request.written_at is not None or (
                 request.job.write is None and request.sent_at is not None
             )
@@ -347,14 +378,46 @@ class CanScheduler:
             if job.cancelled:
                 continue
             return self._start_job(job, now)
+        extra = self.extra
+        missing = self._never_asked()
+        dashboard = self.dashboard_visible and missing is not None
+        programs = extra is not None and extra.pending(True)
+        if dashboard and programs:
+            # both shown: in turn
+            self._turn = not self._turn
+            dashboard = self._turn
+        if dashboard or (not programs and missing is not None):
+            assert missing is not None
+            return self._start_slot(missing, now)
+        if extra is not None and (data := extra.take(programs)) is not None:
+            return self._start_extra(extra, data, now)
         slot = self._most_overdue(now)
         if slot is None:
             return []
+        return self._start_slot(slot, now)
+
+    def _start_slot(self, slot: _Slot, now: int) -> list[CanFrame]:
         frame = read_frame(slot.value.command)
         slot.last_request = now
         self._open = _OpenRequest(frame, now, slot=slot)
         self._counters.requests += 1
         return [frame]
+
+    def _start_extra(self, extra: ExtraReads, data: bytes, now: int) -> list[CanFrame]:
+        frame = CanFrame(can_id=OWN_ID, data=data)
+        job = Job(
+            key=EXTRA,
+            frames=(frame,),
+            done=lambda outcome: extra.done(outcome.answer is not None),
+            answer_register=_raw_register(data),
+        )
+        return self._start_job(job, now)
+
+    def _never_asked(self) -> _Slot | None:
+        for slot in self._slots.values():
+            if slot.last_activity is None:
+                return slot
+        return None
 
     def _start_job(self, job: Job, now: int) -> list[CanFrame]:
         if job.slot is not None:

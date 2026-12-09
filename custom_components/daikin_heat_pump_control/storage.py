@@ -18,17 +18,22 @@ class _StoredData(TypedDict):
     # The defrost switch as the user set it, None while never set.
     defrost_switch: bool | None
     writes: list[list[str]]
-    # The weeks of the time programs as last read (time_programs.py).
-    time_programs: dict[str, Any]
 
 
 class CanStorage:
-    """Times of the writes of the current day and the defrost switch."""
+    """Times of the writes of the current day, the defrost switch, time programs.
+
+    The weeks of the time programs (as last read) have their own file: they
+    change often while they are read and would delay the other saves.
+    """
 
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         """Initialize the storage of a config entry."""
         self._store: Store[_StoredData] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}"
+        )
+        self._programs_store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.time_programs"
         )
         self.defrost_switch: bool | None = None
         self._writes: list[tuple[datetime, str]] = []
@@ -36,6 +41,8 @@ class CanStorage:
 
     async def async_load(self) -> None:
         """Load the stored state."""
+        programs = await self._programs_store.async_load()
+        self.time_programs = programs if isinstance(programs, dict) else {}
         data = await self._store.async_load()
         if data is None:
             return
@@ -53,15 +60,12 @@ class CanStorage:
             and len(item) == 2
             and (time := dt_util.parse_datetime(item[0])) is not None
         ]
-        programs = stored.get("time_programs")
-        self.time_programs = programs if isinstance(programs, dict) else {}
         self._prune()
 
     def _data(self) -> _StoredData:
         return {
             "defrost_switch": self.defrost_switch,
             "writes": [[time.isoformat(), key] for time, key in self._writes],
-            "time_programs": self.time_programs,
         }
 
     def _save(self) -> None:
@@ -70,6 +74,7 @@ class CanStorage:
     async def async_remove(self) -> None:
         """Remove the stored state."""
         await self._store.async_remove()
+        await self._programs_store.async_remove()
 
     def _today(self) -> date:
         return dt_util.now().date()
@@ -92,7 +97,9 @@ class CanStorage:
         """Store the weeks of the time programs as last read."""
         if programs != self.time_programs:
             self.time_programs = programs
-            self._save()
+            self._programs_store.async_delay_save(
+                lambda: self.time_programs, SAVE_DELAY
+            )
 
     def record_write(self, key: str) -> None:
         """Record a write sent to the heat pump."""

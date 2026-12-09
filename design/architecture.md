@@ -280,6 +280,16 @@ testbar.
   verlorene Anfrage zählt als Versuch, das Register wird erst nach seinem Intervall erneut angefragt
   (ein Register, das die Anlage nicht kennt, blockiert die anderen nicht). Warnung beim ersten
   Verlust, danach Debug, bis wieder eine Antwort kommt.
+- Reihenfolge der nächsten Anfrage:
+  1. Aufträge (Schreiben, Einzelabfragen wie die Uhr der RoCon)
+  2. sichtbar und fehlend, reihum je Quelle: noch nie angefragte Werte, solange ein Dashboard
+     sichtbar ist, und die fehlenden Register jedes sichtbaren Zeitprogramms (10.6)
+  3. noch nie angefragte Werte
+  4. fehlende Register nicht sichtbarer Zeitprogramme
+  5. fällige Werte (das am längsten überfällige zuerst)
+- Sichtbar: Das Dashboard (Schaubild im Panel, Card) meldet sich per `dashboard/subscribe` an,
+  solange es angezeigt wird und der Browser-Tab sichtbar ist; der Reiter Zeitprogramme meldet das
+  gewählte Programm (10.6). Mehrere Browser zählen zusammen.
 - Systemzeit: ein Zeitstempel-Sensor aus den sechs Registern Tag/Monat/Jahr/Stunde/Minute/Sekunde
   (RoCon-Uhr als Ortszeit der HA-Zeitzone), standardmäßig deaktiviert; die Teile sind intern.
 - Mithören: Antworten an andere Teilnehmer und Schreib-/Antwort-Frames des RoCon werden dekodiert
@@ -1348,14 +1358,16 @@ compact V4 durch Mitschneiden des Bedienteils belegt (Menüs öffnen, je ein Pro
   ersten Tags. Eine Woche gilt als gelesen, wenn alle 21 geantwortet haben. Antwortet ein Programm
   mit `80 00` oder gar nicht, gibt es es auf dieser Anlage nicht (im Panel nicht angeboten, Entity
   nicht verfügbar).
-- Abfrage: über den normalen Planer, aber nur bei Bedarf: nach dem Start, sobald jeder abgefragte
-  Wert einmal angefragt wurde, und dann stündlich, solange die Entity des Programms aktiv ist;
-  einmal, wenn das Panel die Zeitprogramme öffnet und die Woche älter als 10 min ist; nach jedem
-  eigenen Schreiben die betroffenen Tage. Eine vorgemerkte Abfrage startet, sobald der Bus
-  verfügbar und die Instanz Master ist. Ein Programm wird am Stück gelesen: erst Tag 1 Zyklus 1
-  (gibt es das Programm?), dann die übrigen 20 Register vor der normalen Abfrage. Alle fünf
-  Programme sind 105 Register, mit Bridge ab 2.2.0 wenige Sekunden: das Panel zeigt jedes
-  Programm, sobald seine 21 Register da sind.
+- Abfrage: je Register über den Planer (Reihenfolge 6.1). Fehlend ist ein Register, das seit dem
+  Start weder gelesen noch mitgehört wurde; nach dem Start fehlen alle. Wieder fehlend: stündlich
+  alle Register der Programme mit aktiver Entity; das gewählte Programm, wenn es sichtbar wird und
+  seine Woche älter als 10 min ist; nach eigenem Schreiben die betroffenen Tage. Je Programm
+  zuerst Tag 1 Zyklus 1: bleibt er ohne Antwort, gibt es das Programm nicht (übrige Register
+  entfallen); bleibt ein anderes ohne Antwort, wird es erst beim nächsten Mal wieder gefragt.
+- Sichtbar: der Reiter Zeitprogramme meldet das gewählte Programm über `time_programs/subscribe`
+  (`program`), solange der Browser-Tab sichtbar ist; beim Wechsel neu. Mehrere sichtbare
+  Programme (verschiedene Browser) kommen reihum dran. Die Uhr der RoCon wird beim Sichtbarwerden
+  gelesen, wenn sie älter als 1 h ist.
 - Gespeichert: die zuletzt gelesenen Wochen und „vorhanden“ je Programm im Store der CAN-Werte;
   nach einem Neustart sofort angezeigt, gelten aber als alt (werden wie oben neu gelesen). Eine
   Woche gilt erst als aktuell, wenn seit dem Start alle 21 Register gelesen oder mitgehört wurden.
@@ -1382,7 +1394,8 @@ compact V4 durch Mitschneiden des Bedienteils belegt (Menüs öffnen, je ein Pro
   `sunday`, `mon_fri`, `sat_sun`, `mon_sun`), `cycles` (genau drei Einträge, je `["HH:MM", "HH:MM"]`
   oder `null`), optional `config_entry_id`; wartet auf die Bestätigung.
 - WebSocket: `time_programs/subscribe` (alle Programme mit Woche, gelesen ja/nein, vorhanden ja/nein,
-  Abweichung der RoCon-Uhr; bei jeder Änderung; startet die Abfrage) und `time_programs/set` (wie die Aktion).
+  Abweichung der RoCon-Uhr; bei jeder Änderung; optional `program`: das sichtbare Programm) und
+  `time_programs/set` (wie die Aktion).
 - Panel: Reiter „Schaubild“ und „Zeitprogramme“ unter der Kopfleiste (gewählter Reiter im Browser
   gemerkt); die Card bekommt keinen Reiter.
   - Oben die Programme als Auswahl (nur vorhandene).

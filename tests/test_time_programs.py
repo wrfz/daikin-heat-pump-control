@@ -43,6 +43,7 @@ R = 0x300
 HOT_WATER_1 = "binary_sensor.daikin_can_time_program_hot_water_1"
 CIRCULATION = "binary_sensor.daikin_can_time_program_circulation"
 WRITES_TODAY = "sensor.daikin_can_writes_today"
+STORED = f"{DOMAIN}.{ENTRY_ID}.time_programs"
 
 
 # ------------------------------------------------------------------- logic
@@ -146,8 +147,8 @@ async def test_entities_read_hourly(
     # the circulation program is missing on this controller
     assert state_of(hass, CIRCULATION) == "unavailable"
     assert programs.present["circulation"] is False
-    # the heating programs are not read: their entities are disabled
-    assert programs.week("heating_1")[0] is None
+    # the other programs are read as well, after the values
+    assert programs.week("heating_1")[0] == ((26, 89), (90, 93), (93, 94))
 
 
 async def test_panel_reads_and_follows(
@@ -157,16 +158,26 @@ async def test_panel_reads_and_follows(
     heat_pump: HeatPump,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """The panel reads all programs and follows changes at the control panel."""
+    """The shown program goes first; changes at the control panel are followed."""
     entry = await _setup(hass, can_esp)
-    await run_bus(hass, freezer, FULL_POLL)
+    programs = _programs(entry)
     client = await hass_ws_client(hass)
-    await client.send_json_auto_id({"type": f"{DOMAIN}/time_programs/subscribe"})
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/time_programs/subscribe", "program": "hot_water_2"}
+    )
     assert (await client.receive_json())["success"]
     first = (await client.receive_json())["event"]
-    assert first["programs"]["heating_1"]["days"][0] is None
+    assert first["programs"]["hot_water_2"]["days"][0] is None
+    scheduler = entry.runtime_data.can.scheduler
+    for _ in range(100):
+        await run_bus(hass, freezer, 0.2)
+        if programs.complete("hot_water_2"):
+            break
+    assert programs.complete("hot_water_2")
+    # before the values and the other programs
+    assert not programs.complete("heating_1")
+    assert any(slot.last_activity is None for slot in scheduler._slots.values())
     await run_bus(hass, freezer, 90)
-    programs = _programs(entry)
     state = programs.state()
     assert state["programs"]["heating_1"]["days"][0] == [[26, 89], [90, 93], [93, 94]]
     assert state["programs"]["heating_2"]["days"][5] == [[28, 92], None, None]
@@ -348,16 +359,12 @@ async def test_stored_weeks_after_a_restart(
 ) -> None:
     """The weeks last read are shown at once and read again later."""
     day = [[20, 80], None, None]
-    hass_storage[f"{DOMAIN}.{ENTRY_ID}"] = {
+    hass_storage[STORED] = {
         "version": 1,
-        "key": f"{DOMAIN}.{ENTRY_ID}",
+        "key": STORED,
         "data": {
-            "defrost_switch": None,
-            "writes": [],
-            "time_programs": {
-                "hot_water_1": {"present": True, "days": [day] * 7},
-                "circulation": {"present": False, "days": [None] * 7},
-            },
+            "hot_water_1": {"present": True, "days": [day] * 7},
+            "circulation": {"present": False, "days": [None] * 7},
         },
     }
     entry = await _setup(hass, can_esp, ("hot_water_1",))
@@ -369,5 +376,36 @@ async def test_stored_weeks_after_a_restart(
     await run_bus(hass, freezer, FULL_POLL + 30)
     assert programs.week("hot_water_1")[0] == ((0, 96), None, None)
     await run_bus(hass, freezer, 15)
-    stored = hass_storage[f"{DOMAIN}.{ENTRY_ID}"]["data"]["time_programs"]
+    stored = hass_storage[STORED]["data"]
     assert stored["hot_water_1"]["days"][0] == [[0, 96], None, None]
+
+
+async def test_views_are_counted(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    can_esp: SimulatedEsp,
+    heat_pump: HeatPump,
+) -> None:
+    """Shown dashboards and programs count while their subscriptions last."""
+    entry = await _setup(hass, can_esp)
+    scheduler = entry.runtime_data.can.scheduler
+    programs = _programs(entry)
+    first = await hass_ws_client(hass)
+    second = await hass_ws_client(hass)
+    for client in (first, second):
+        await client.send_json_auto_id({"type": f"{DOMAIN}/dashboard/subscribe"})
+        assert (await client.receive_json())["success"]
+    await second.send_json_auto_id(
+        {"type": f"{DOMAIN}/time_programs/subscribe", "program": "circulation"}
+    )
+    assert (await second.receive_json())["success"]
+    await second.receive_json()
+    assert scheduler.dashboard_visible
+    assert programs.pending(True)
+    await second.close()
+    await hass.async_block_till_done()
+    assert scheduler.dashboard_visible
+    assert not programs.pending(True)
+    await first.close()
+    await hass.async_block_till_done()
+    assert not scheduler.dashboard_visible

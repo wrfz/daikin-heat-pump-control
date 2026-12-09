@@ -4,6 +4,7 @@ import { property, state } from "lit/decorators.js";
 import { layoutFile } from "./appearance";
 import { bundleLanguage, localize } from "./localize";
 import { Schema } from "./schema";
+import { VisibleSubscription } from "./visible";
 import { PinchZoom } from "./zoom";
 import type {
   Appearance,
@@ -70,6 +71,14 @@ export class DaikinHeatPumpView extends LitElement {
   private unsubscribe?: Promise<UnsubscribeFunc | undefined>;
   private unsubscribeMaster?: Promise<UnsubscribeFunc | undefined>;
   private refreshTimer?: ReturnType<typeof setTimeout>;
+  // Tells the integration that a dashboard is shown: its values go first.
+  private readonly shown = new VisibleSubscription(
+    () =>
+      this.hass?.connection.subscribeMessage<unknown>(() => undefined, {
+        type: `${DOMAIN}/dashboard/subscribe`,
+      }),
+    () => (this.hass && this.isConnected ? "dashboard" : undefined),
+  );
   private loading?: string;
   private zoom?: PinchZoom;
   private width = window.innerWidth;
@@ -84,12 +93,14 @@ export class DaikinHeatPumpView extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.hass) this.subscribe();
+    this.shown.update();
     window.addEventListener("resize", this.onResize);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener("resize", this.onResize);
+    this.shown.stop();
     clearTimeout(this.refreshTimer);
     void this.unsubscribe?.then((unsubscribe) => unsubscribe?.());
     this.unsubscribe = undefined;
@@ -166,6 +177,7 @@ export class DaikinHeatPumpView extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has("hass") && this.hass && this.isConnected) this.subscribe();
+    if (changed.has("hass")) this.shown.update();
     const file = this.file;
     if (this.source?.file !== file && this.loading !== file) {
       this.loading = file;

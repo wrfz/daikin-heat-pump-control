@@ -267,12 +267,33 @@ class CanCoordinator:
         self._listeners: dict[str, list[CALLBACK_TYPE]] = defaultdict(list)
         self._available = channel.available
         self._master = channel.node.master
-        self._first_round = False
+        self._dashboard_views = 0
         self.time_programs = TimePrograms(
             self,
             (key for key in TIME_PROGRAM_PROGRAMS if f"time_program_{key}" in active),
             self._notify,
         )
+        self.scheduler.extra = self.time_programs
+
+    @callback
+    def async_add_dashboard_view(self) -> CALLBACK_TYPE:
+        """Note a shown dashboard: its missing values go first, until removed."""
+        self._dashboard_views += 1
+        self.scheduler.dashboard_visible = True
+        self.async_poke()
+
+        @callback
+        def _remove() -> None:
+            self._dashboard_views -= 1
+            self.scheduler.dashboard_visible = self._dashboard_views > 0
+
+        return _remove
+
+    @callback
+    def async_poke(self) -> None:
+        """Exchange now, so that a new request starts at once."""
+        if self.channel.available and self.master:
+            self.channel.async_request_exchange()
 
     @property
     def available(self) -> bool:
@@ -376,7 +397,6 @@ class CanCoordinator:
 
     def _reset(self) -> None:
         self.scheduler.reset()
-        self._first_round = False
         self._states.clear()
         self._raw.clear()
         self._updated.clear()
@@ -426,10 +446,6 @@ class CanCoordinator:
             self.channel.async_send(frames)
         if self.master and self.scheduler.catching_up:
             self.channel.node.async_exchange_soon(self.channel)
-        if not self._first_round and self.master and self.scheduler.all_asked:
-            # every value was asked once: now the rest at once
-            self._first_round = True
-            self.time_programs.async_startup()
         self._lines = None
         if self._log is not None:
             self._log.async_emit(lines)
@@ -749,35 +765,6 @@ class CanCoordinator:
                 translation_domain=DOMAIN, translation_key="raw_not_sent"
             )
         return outcome.answer
-
-    async def async_read_raw(self, frames: list[bytes]) -> list[CanFrame | None]:
-        """Read several registers in a row, before the polling; return the answers."""
-        self._check_master()
-        futures: list[asyncio.Future[Outcome]] = []
-        jobs: list[Job] = []
-        for data in frames:
-            future: asyncio.Future[Outcome] = self.hass.loop.create_future()
-
-            def _done(
-                outcome: Outcome, future: asyncio.Future[Outcome] = future
-            ) -> None:
-                if not future.done():
-                    future.set_result(outcome)
-
-            futures.append(future)
-            jobs.append(self.scheduler.request_raw(data, _done))
-        self.channel.async_request_exchange()
-        try:
-            # each unanswered read waits for its own timeout
-            async with asyncio.timeout(WRITE_TIMEOUT + 4.0 * len(frames)):
-                outcomes = await asyncio.gather(*futures)
-        except TimeoutError:
-            for job in jobs:
-                job.cancel()
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="raw_not_sent"
-            ) from None
-        return [outcome.answer for outcome in outcomes]
 
     # ---------------------------------------------------------- diagnostics
 

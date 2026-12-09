@@ -57,6 +57,16 @@ def no_can_polling() -> Generator[None]:
             "custom_components.daikin_heat_pump_control.coordinator.SOFTWARE_PARTS",
             (),
         ),
+        patch(
+            "custom_components.daikin_heat_pump_control.time_programs."
+            "TimePrograms.pending",
+            return_value=False,
+        ),
+        patch(
+            "custom_components.daikin_heat_pump_control.time_programs."
+            "TimePrograms.take",
+            return_value=None,
+        ),
     ):
         yield
 

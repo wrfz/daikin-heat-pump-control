@@ -121,8 +121,7 @@ async def test_can_lines(
     can_esp.can.inject(SimCanFrame(can_id=0x10A, data=bytes.fromhex("3100FA06950000")))
     can_esp.can.dropped += 2
     await run_bus(hass, freezer, 0.4)
-    unknown = _events(lines, "unknown")
-    assert unknown[-1]["can_id"] == "10A"
+    unknown = [line for line in _events(lines, "unknown") if line["can_id"] == "10A"]
     assert unknown[-1]["data"] == "31 00 FA 06 95 00 00"
     assert [line["event"]["count"] for line in _events(lines, "overflow")] == [2]
 

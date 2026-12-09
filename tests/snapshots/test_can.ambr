@@ -392,14 +392,49 @@
 # name: test_entities[binary_sensor][binary_sensor.daikin_can_time_program_heating_1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
+      'friday': list([
+        '06:30–22:15',
+        '22:30–23:15',
+        '23:15–23:30',
+      ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin CAN Time program heating 1',
+      'monday': list([
+        '06:30–22:15',
+        '22:30–23:15',
+        '23:15–23:30',
+      ]),
+      'saturday': list([
+        '06:30–22:15',
+        '22:30–23:15',
+        '23:15–23:30',
+      ]),
+      'sunday': list([
+        '06:30–22:15',
+        '22:30–23:15',
+        '23:15–23:30',
+      ]),
+      'thursday': list([
+        '06:30–22:15',
+        '22:30–23:15',
+        '23:15–23:30',
+      ]),
+      'tuesday': list([
+        '06:30–22:15',
+        '22:30–23:15',
+        '23:15–23:30',
+      ]),
+      'wednesday': list([
+        '06:30–22:15',
+        '22:30–23:15',
+        '23:15–23:30',
+      ]),
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.daikin_can_time_program_heating_1',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unavailable',
+    'state': 'off',
   })
 # ---
 # name: test_entities[binary_sensor][binary_sensor.daikin_can_time_program_heating_2-entry]
@@ -442,14 +477,49 @@
 # name: test_entities[binary_sensor][binary_sensor.daikin_can_time_program_heating_2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
+      'friday': list([
+        '06:00–22:00',
+        None,
+        None,
+      ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin CAN Time program heating 2',
+      'monday': list([
+        '06:00–22:00',
+        None,
+        None,
+      ]),
+      'saturday': list([
+        '07:00–23:00',
+        None,
+        None,
+      ]),
+      'sunday': list([
+        '07:00–23:00',
+        None,
+        None,
+      ]),
+      'thursday': list([
+        '06:00–22:00',
+        None,
+        None,
+      ]),
+      'tuesday': list([
+        '06:00–22:00',
+        None,
+        None,
+      ]),
+      'wednesday': list([
+        '06:00–22:00',
+        None,
+        None,
+      ]),
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.daikin_can_time_program_heating_2',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unavailable',
+    'state': 'off',
   })
 # ---
 # name: test_entities[binary_sensor][binary_sensor.daikin_can_time_program_hot_water_1-entry]
@@ -492,14 +562,49 @@
 # name: test_entities[binary_sensor][binary_sensor.daikin_can_time_program_hot_water_1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
+      'friday': list([
+        '00:00–24:00',
+        None,
+        None,
+      ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin CAN Time program hot water 1',
+      'monday': list([
+        '00:00–24:00',
+        None,
+        None,
+      ]),
+      'saturday': list([
+        '00:00–24:00',
+        None,
+        None,
+      ]),
+      'sunday': list([
+        '00:00–24:00',
+        None,
+        None,
+      ]),
+      'thursday': list([
+        '00:00–24:00',
+        None,
+        None,
+      ]),
+      'tuesday': list([
+        '00:00–24:00',
+        None,
+        None,
+      ]),
+      'wednesday': list([
+        '00:00–24:00',
+        None,
+        None,
+      ]),
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.daikin_can_time_program_hot_water_1',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'unavailable',
+    'state': 'on',
   })
 # ---
 # name: test_entities[binary_sensor][binary_sensor.daikin_can_time_program_hot_water_2-entry]

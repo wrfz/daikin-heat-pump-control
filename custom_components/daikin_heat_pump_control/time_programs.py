@@ -1,14 +1,15 @@
 """Time programs of the RoCon controller: read, follow, write and the clock.
 
-The weeks are read only when needed: once all values were asked after the
-start and then every hour while an entity of a program is enabled, when the
-panel shows them and the week is older than 10 minutes, and the days a write
-changed. A program is read in one go, before the polling. Frames of other bus
-partners (the control panel reading or changing a program) keep them current
-without own requests. The weeks last read are stored and shown right after a
-restart.
+The scheduler reads the missing registers one at a time (ExtraReads): first
+those of the programs shown in a panel, the others after the values never
+asked. Missing are all registers after the start, every hour those of the
+programs whose entity is enabled, a shown program whose week is older than
+10 minutes, and the days a write changed. Frames of other bus partners (the
+control panel reading or changing a program) count as read. The weeks last
+read are stored and shown right after a restart.
 """
 
+from collections import Counter
 from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
 import logging
@@ -63,6 +64,10 @@ VIEW_MAX_AGE: Final = 600.0
 CLOCK_MAX_AGE: Final = 3600.0
 
 _UNREAD: Final = object()
+# All registers of a program, in the order they are read.
+_REGISTERS: Final = tuple(
+    (day, index) for day in range(1, DAYS + 1) for index in range(CYCLES)
+)
 
 
 def entity_key(program: str) -> str:
@@ -104,15 +109,20 @@ class TimePrograms:
             key: [[_UNREAD] * CYCLES for _ in range(DAYS)] for key in PROGRAMS
         }
         self._read_at: dict[str, float] = {}
-        # Cycles seen on the bus since the start; the stored ones count as old.
-        self._seen: dict[str, set[tuple[int, int]]] = {key: set() for key in PROGRAMS}
+        # Registers (day, cycle) to read; after the start all (stored weeks are old).
+        self._missing: dict[str, set[tuple[int, int]]] = {
+            key: set(_REGISTERS) for key in PROGRAMS
+        }
+        self._asking: tuple[str, int, int] | None = None
+        # Programs shown in a panel, with the number of panels.
+        self._views: Counter[str] = Counter()
+        self._turn = 0
         self.present: dict[str, bool | None] = dict.fromkeys(PROGRAMS)
         self.offset_minutes: int | None = None
         self._clock_at: float | None = None
         self._running: dict[str, bool | None] = {}
         self._busy = False
-        self._pending: set[str] = set()
-        self._pending_clock = False
+        self._pending_clock = bool(self.active)
         self._load(coordinator.storage.time_programs)
 
     def _load(self, stored: dict[str, Any]) -> None:
@@ -241,22 +251,31 @@ class TimePrograms:
         return set()
 
     def _set_present(self, key: str, present: bool) -> set[str]:
+        if not present:
+            # nothing more to read
+            self._missing[key].clear()
+            self._read_at[key] = time.monotonic()
         if self.present[key] == present:
             return set()
         self.present[key] = present
         self._store()
         return {entity_key(key), TIME_PROGRAMS}
 
+    def _got(self, key: str, day: int, index: int) -> None:
+        missing = self._missing[key]
+        if (day, index) in missing:
+            missing.discard((day, index))
+            if not missing:
+                self._read_at[key] = time.monotonic()
+
     def _set(self, key: str, days: Iterable[int], index: int, cycle: Cycle) -> set[str]:
         changed = False
         for day in days:
-            self._seen[key].add((day, index))
+            self._got(key, day, index)
             cycles = self._cycles[key][day - 1]
             if cycles[index] is _UNREAD or cycles[index] != cycle:
                 cycles[index] = cycle
                 changed = True
-        if len(self._seen[key]) == DAYS * CYCLES and key not in self._read_at:
-            self._read_at[key] = time.monotonic()
         if not changed:
             return set()
         self._store()
@@ -266,7 +285,7 @@ class TimePrograms:
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
-        """Read the programs of enabled entities every hour (first: async_startup)."""
+        """Read the programs of enabled entities every hour."""
         unsubs: list[CALLBACK_TYPE] = [
             async_track_time_change(self.hass, self._handle_minute, second=0)
         ]
@@ -286,15 +305,10 @@ class TimePrograms:
 
     @callback
     def _handle_refresh(self, _now: datetime) -> None:
-        self.async_request(self.active, max_age=0.0, clock=True)
-
-    @callback
-    def async_startup(self) -> None:
-        """Every value was asked once after the start: read what is enabled."""
-        if self.active:
-            self.async_request(self.active, max_age=0.0, clock=True)
-        else:
-            self.async_resume()
+        for key in self.active:
+            self._mark(key)
+        self._pending_clock = True
+        self.async_resume()
 
     @callback
     def _handle_minute(self, _now: datetime) -> None:
@@ -309,79 +323,107 @@ class TimePrograms:
 
     # ------------------------------------------------------------- reading
 
+    def _mark(self, key: str, days: Iterable[int] = range(1, DAYS + 1)) -> None:
+        """Read the cycles of these days again."""
+        self._missing[key].update(
+            (day, index) for day in days for index in range(CYCLES)
+        )
+
     @callback
-    def async_request(
-        self, keys: Iterable[str], *, max_age: float, clock: bool = False
-    ) -> None:
-        """Read the programs older than `max_age` s (and the clock) in the background."""
+    def async_add_view(self, key: str | None) -> CALLBACK_TYPE:
+        """Note a program shown in a panel (None: only the clock) until removed."""
         now = time.monotonic()
-        for key in keys:
+        if key in PROGRAMS:
+            self._views[key] += 1
             read_at = self._read_at.get(key)
-            if max_age == 0 or read_at is None or now - read_at > max_age:
-                self._pending.add(key)
-        if clock and (
-            self._clock_at is None
-            or now - self._clock_at > CLOCK_MAX_AGE
-            or max_age == 0
-        ):
+            if (
+                not self._missing[key]
+                and self.present[key] is not False
+                and (read_at is None or now - read_at > VIEW_MAX_AGE)
+            ):
+                self._mark(key)
+        if self._clock_at is None or now - self._clock_at > CLOCK_MAX_AGE:
             self._pending_clock = True
         self.async_resume()
+        self.coordinator.async_poke()
+
+        @callback
+        def _remove() -> None:
+            if key in PROGRAMS:
+                self._views[key] -= 1
+                if self._views[key] <= 0:
+                    del self._views[key]
+
+        return _remove
+
+    def _keys(self, visible: bool) -> list[str]:
+        return [
+            key
+            for key in PROGRAMS
+            if (key in self._views) == visible and self._missing[key]
+        ]
+
+    def pending(self, visible: bool) -> bool:
+        """Return True if a register of a (not) shown program is missing."""
+        return bool(self._keys(visible))
+
+    def take(self, visible: bool) -> bytes | None:
+        """Return the read request of the next missing register and note it.
+
+        Shown programs take turns; the first cycle of Monday goes first (is
+        the program there at all?).
+        """
+        keys = self._keys(visible)
+        if not keys:
+            return None
+        if visible:
+            key = keys[self._turn % len(keys)]
+            self._turn += 1
+        else:
+            key = keys[0]
+        day, index = min(self._missing[key])
+        self._asking = (key, day, index)
+        return read_frame(PROGRAMS[key], day, index)
+
+    def done(self, answered: bool) -> None:
+        """Take the outcome of the noted register; the answer came as frame."""
+        asking, self._asking = self._asking, None
+        if asking is None:
+            return
+        key, day, index = asking
+        if not answered and (day, index) == (1, 0) and self.present[key] is not True:
+            # Not answered at all: the controller does not have it.
+            self._notify(self._set_present(key, False))
+            return
+        # without answer: asked again at the next refresh
+        self._got(key, day, index)
+
+    def cancel(self) -> None:
+        """Forget the noted register; it stays missing."""
+        self._asking = None
 
     @callback
     def async_resume(self) -> None:
-        """Start the pending reads once the bus can be used by this instance."""
-        if self._busy or not (self._pending or self._pending_clock):
+        """Read the clock once the bus can be used by this instance."""
+        if self._busy or not self._pending_clock:
             return
         if not (self.coordinator.available and self.coordinator.master):
             return
         self._busy = True
         self.coordinator.channel.node.entry.async_create_background_task(
-            self.hass, self._async_read_pending(), f"{DOMAIN} time programs"
+            self.hass, self._async_read_pending(), f"{DOMAIN} time programs clock"
         )
-
-    @callback
-    def async_view(self) -> None:
-        """Read what the panel shows when it is older than 10 minutes."""
-        self.async_request(PROGRAMS, max_age=VIEW_MAX_AGE, clock=True)
 
     async def _async_read_pending(self) -> None:
         try:
-            while self._pending or self._pending_clock:
-                if self._pending_clock:
-                    self._pending_clock = False
-                    await self._async_read_clock()
-                    continue
-                key = min(self._pending, key=list(PROGRAMS).index)
-                self._pending.discard(key)
-                await self._async_read_program(key)
+            while self._pending_clock:
+                self._pending_clock = False
+                await self._async_read_clock()
         except HomeAssistantError as err:
-            _LOGGER.debug("Reading the time programs stopped: %s", err)
-            self._pending.clear()
+            _LOGGER.debug("Reading the clock of the controller stopped: %s", err)
             self._pending_clock = False
         finally:
             self._busy = False
-
-    async def _async_read_program(self, key: str) -> None:
-        """Read the first cycle (does the program exist?), then the rest in one go."""
-        program = PROGRAMS[key]
-        self._read_at.pop(key, None)
-        self._seen[key].clear()
-        first = await self.coordinator.async_send_raw(read_frame(program, 1, 0))
-        if first is None:
-            # Not answered at all: the controller does not have it.
-            self._notify(self._set_present(key, False))
-        if self.present[key] is False:
-            self._read_at[key] = time.monotonic()
-            return
-        await self.coordinator.async_read_raw(
-            [
-                read_frame(program, day, index)
-                for day in range(1, DAYS + 1)
-                for index in range(CYCLES)
-                if (day, index) != (1, 0)
-            ]
-        )
-        self._read_at[key] = time.monotonic()
 
     async def _async_read_clock(self) -> None:
         parts: dict[str, object] = {}
@@ -460,4 +502,5 @@ class TimePrograms:
             changed |= self._set(key, CODE_DAYS[code], index, cycle)
         self._notify(changed)
         # what the controller made of the block
-        self.async_request((key,), max_age=0.0)
+        self._mark(key, CODE_DAYS[code])
+        self.coordinator.async_poke()
