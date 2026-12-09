@@ -1233,22 +1233,16 @@
       },
       "water": {
         "title": "Départ et retour (CAN/UART)",
-        "description": "CAN et UART fournissent tous deux TV, TR et TVBH. La source est affichée et utilisée pour l'écart, la puissance thermique, les différences et le diagnostic de l'installation ; l'autre bus peut être affiché en plus. Concerne le tableau de bord, les entités et le diagnostic de l'installation. Sur la HPSU compact V2/V4/V5, les deux bus mesurent TV et TR avec leurs propres sondes, qui peuvent différer d'environ 1 K ; sur Ultra/ECH₂O, les deux fournissent les mêmes sondes.",
+        "description": "CAN et UART fournissent tous deux TV, TR et TVBH. La source sert à l'écart, à la puissance thermique, aux différences et au diagnostic et s'affiche dans le tableau de bord. Sur les HPSU compact V2/V4/V5, les deux bus mesurent TV et TR avec leurs propres sondes, l'écart peut atteindre environ 1 K ; sur Ultra/ECH₂O, les deux transmettent les mêmes sondes. L'affichage de l'autre bus se règle sous Tableau de bord.",
         "data": {
           "flow_source": "Départ (TV) : source",
-          "flow_show_other": "Départ : afficher aussi l'autre bus",
           "return_source": "Retour (TR) : source",
-          "return_show_other": "Retour : afficher aussi l'autre bus",
-          "tvbh_source": "Départ appoint (TVBH) : source",
-          "tvbh_show_other": "Départ appoint : afficher aussi l'autre bus"
+          "tvbh_source": "Départ appoint (TVBH) : source"
         },
         "data_description": {
           "flow_source": "Bus dont la TV est affichée et utilisée pour les valeurs calculées.",
-          "flow_show_other": "Affiche la TV de l'autre bus comme seconde valeur et active son entité ; désactivé la désactive.",
           "return_source": "Bus dont la TR est affichée et utilisée pour les valeurs calculées.",
-          "return_show_other": "Affiche la TR de l'autre bus comme seconde valeur et active son entité ; désactivé la désactive.",
-          "tvbh_source": "Bus dont la TVBH est affichée et utilisée pour les valeurs calculées. Les deux bus fournissent la même sonde.",
-          "tvbh_show_other": "Affiche la TVBH de l'autre bus comme seconde valeur et active son entité ; désactivé la désactive."
+          "tvbh_source": "Bus dont la TVBH est affichée et utilisée pour les valeurs calculées. Les deux bus fournissent la même sonde."
         }
       },
       "dashboard": {
@@ -1274,8 +1268,24 @@
           "show_debug_panel": "Affiche le Daikin Debugger avec la communication CAN et UART comme page dans la barre latérale (administrateurs uniquement).",
           "show_panel": "Affiche le tableau de bord de la pompe à chaleur comme page dans la barre latérale."
         },
-        "description": "Valeurs d'autres entités et lignes de l'encadré d'informations, pour le panneau et chaque carte. Les valeurs de départ et de retour affichées se règlent sous départ et retour.",
-        "title": "Tableau de bord"
+        "description": "Valeurs d'autres entités et lignes de l'encadré d'informations, pour le panneau et chaque carte. La source du départ et du retour se règle sous départ et retour.",
+        "title": "Tableau de bord",
+        "sections": {
+          "both_buses": {
+            "name": "Départ et retour : afficher les deux bus",
+            "description": "Affiche sous la valeur de la source celle de l'autre bus avec son repère. Affichage uniquement.",
+            "data": {
+              "flow_show_other": "Départ (TV)",
+              "return_show_other": "Retour (TR)",
+              "tvbh_show_other": "Départ appoint (TVBH)"
+            },
+            "data_description": {
+              "flow_show_other": "Affiche la TV de l'autre bus comme seconde valeur.",
+              "return_show_other": "Affiche la TR de l'autre bus comme seconde valeur.",
+              "tvbh_show_other": "Affiche la TVBH de l'autre bus comme seconde valeur."
+            }
+          }
+        }
       },
       "init": {
         "menu_options": {

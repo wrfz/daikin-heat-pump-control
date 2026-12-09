@@ -190,8 +190,8 @@ Weitere Wege und Regeln:
   `<name>.local`, sonst die gespeicherte IP.
 
 Options-Flow: Menü „Bus und Abfrage“ (Geräte, Abfrageintervalle, Anlagendiagnose, Protokoll zur
-Fehlersuche, Mehrere Instanzen), „Vor- und Rücklauf (CAN/UART)“ (nur mit beiden Bussen, 6.3) und
-„Dashboard“ (Panel, Debug-Panel, externe Werte, Info-Box); Aufbau in Abschnitt 13, Dashboard in
+Fehlersuche, Mehrere Instanzen), „Vor- und Rücklauf (CAN/UART)“ (Quellen, nur mit beiden Bussen, 6.3) und
+„Dashboard“ (Panel, Debug-Panel, externe Werte, Info-Box, beide Busse zeigen); Aufbau in Abschnitt 13, Dashboard in
 Abschnitt 10. Knoten neu zuordnen über Reconfigure.
 
 Abfrageintervalle (CAN): jede Entity der Tabelle gehört zu einer Gruppe – Messwerte (Temperaturen,
@@ -566,13 +566,15 @@ verwendet, wenn eingeschickte Logs sie belegen.
     (alle Werte ±0,1 K). Zwei Pakete abgeleiteter Werte brächten nur zwei leicht verschiedene
     Rechnungen derselben Messung.
   - Vor- und Rücklauf (Options-Flow, eigener Menüpunkt „Vor- und Rücklauf (CAN/UART)“, nur mit
-    beiden Bussen; Beschreibung: betrifft Dashboard, Entities und Anlagendiagnose): je Größe Tv
-    (`flow_source`, `flow_show_other`), Tr (`return_source`, `return_show_other`) und Tv<sub>BH</sub>
-    (`tvbh_source`, `tvbh_show_other`) die **Quelle** (`can`/`uart`) und **anderen Bus zusätzlich
-    anzeigen** (an/aus). Gerechnet und im Dashboard als Hauptwert gezeigt wird immer der Wert der
-    Quelle; ausblenden lässt sich nur der andere Bus, die Quelle nie. Bei einem Wert in der
-    Abweichung (Tv oder Tr) kann so je Größe der Fühler gewählt werden, der stimmt. Quelle und
-    Anzeige stehen zusammen, weil die Bedeutung von „anderer Bus“ von der Quelle abhängt.
+    beiden Bussen; Beschreibung: betrifft die berechneten Werte und die Anlagendiagnose): je Größe
+    Tv (`flow_source`), Tr (`return_source`) und Tv<sub>BH</sub> (`tvbh_source`) die **Quelle**
+    (`can`/`uart`). Gerechnet und im Dashboard als Hauptwert gezeigt wird immer der Wert der Quelle.
+    Bei einem Wert in der Abweichung (Tv oder Tr) kann so je Größe der Fühler gewählt werden, der
+    stimmt.
+  - Beide Busse im Dashboard (Options-Flow, Schritt „Dashboard“, Abschnitt „Vor- und Rücklauf: beide
+    Busse zeigen“, nur mit beiden Bussen): je Größe an/aus (`flow_show_other`, `return_show_other`,
+    `tvbh_show_other`); an zeigt unter dem Wert der Quelle den Wert des anderen Busses mit
+    Bus-Kennung. Die Quelle lässt sich nicht ausblenden.
   - Standards je Innengerät (`water_sensors`, gelten, solange die Option nicht gespeichert ist):
     `separate` und ohne Innengerät: Quelle CAN, anderer Bus an (Tv, Tr, Tv<sub>BH</sub>); `shared`:
     Quelle UART, anderer Bus aus (CAN aus, derselbe Fühler doppelt). Alle Felder bleiben änderbar.
@@ -1403,7 +1405,7 @@ Tests und Frontend-Build.
 | TV/TVBH/TR im Dashboard | wie bisher beide Werte: CAN oben, UART in der zweiten Zeile (nur wenn oben CAN steht) |
 | Panel | `daikin-heat-pump`, Titel in der Systemsprache, Darstellung im Store für alle Nutzer, Zahnrad nur Admins |
 | Options-Flow | Menü „Bus und Abfrage“ / „Vor- und Rücklauf (CAN/UART)“ (nur mit beiden Bussen) / „Dashboard“, jeder Punkt speichert für sich |
-| Vor- und Rücklauf | je Tv, Tr, Tv<sub>BH</sub> Quelle + anderen Bus zusätzlich anzeigen, nicht im Dashboard-Schritt (wirkt auch auf Rechnung und Entities); gerechnet wird mit dem sichtbaren Wert; Standards nach Innengerät (V2/V4/V5 beide, Ultra/ECH₂O nur UART) |
+| Vor- und Rücklauf | je Tv, Tr, Tv<sub>BH</sub> die Quelle (eigener Menüpunkt, wirkt auf Rechnung und Anlagendiagnose); „beide Busse zeigen“ im Dashboard-Schritt (nur Anzeige); gerechnet wird mit dem Wert der Quelle; Standards nach Innengerät (V2/V4/V5 beide, Ultra/ECH₂O nur UART) |
 | Reihenfolge Info-Box | Reihenfolge der Auswahl (SelectSelector `multiple`, Dropdown); `reorder`, sobald core es erlaubt (offen) |
 | Frontend-Build | Vite, ein ES-Modul ohne Hash, `?v=<Version>`, Build eingecheckt und in CI geprüft |
 | UART-Protokoll | vom Innengerät, wenn Logs es belegen; sonst automatisch erkannt (Ergebnis gespeichert, einmal neu laden, nur passende Entities; neu erkennen bei Geräte- oder Optionsänderung oder dauerhaftem Ausfall); I/S erzwingen nur zur Fehlersuche und nur ohne Innengerät mit bekanntem Protokoll; Abweichung erkannt/Innengerät → Warnung |

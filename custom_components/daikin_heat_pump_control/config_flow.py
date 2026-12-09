@@ -832,9 +832,9 @@ def _kelvin_selector(minimum: float, maximum: float) -> NumberSelector:
 
 
 def _water_schema(display: WaterDisplay) -> dict[Any, Any]:
-    """Return the source and the second bus of Tv, Tr and TvBH."""
+    """Return the sources of Tv, Tr and TvBH."""
     fields: dict[Any, Any] = {}
-    for name, (source_key, show_key, _attribute) in SOURCED.items():
+    for name, (source_key, _show_key, _attribute) in SOURCED.items():
         source = display.sources.of(name)
         assert source is not None
         fields[probatio.Required(source_key, default=source.value)] = SelectSelector(
@@ -844,10 +844,17 @@ def _water_schema(display: WaterDisplay) -> dict[Any, Any]:
                 translation_key="bus_source",
             )
         )
-        fields[
-            probatio.Required(show_key, default=display.show_other.get(name, True))
-        ] = BooleanSelector()
     return fields
+
+
+def _both_buses_schema(display: WaterDisplay) -> dict[Any, Any]:
+    """Return whether the dashboard shows the other bus of Tv, Tr and TvBH too."""
+    return {
+        probatio.Required(
+            show_key, default=display.show_other.get(name, True)
+        ): BooleanSelector()
+        for name, (_source_key, show_key, _attribute) in SOURCED.items()
+    }
 
 
 def _error_check_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
@@ -910,6 +917,7 @@ _REPLACED = ("indoor_model", "outdoor_model")
 SECTION_POLLING = "polling"
 SECTION_ERROR_CHECKS = "error_checks"
 SECTION_INSTANCES = "instances"
+SECTION_BOTH_BUSES = "both_buses"
 
 
 def _flatten(user_input: Mapping[str, Any]) -> dict[str, Any]:
@@ -936,7 +944,7 @@ class DaikinOptionsFlow(OptionsFlowWithReload):
     async def async_step_water(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the source and the second bus of Tv, Tr and TvBH."""
+        """Show the sources of Tv, Tr and TvBH."""
         options = self.config_entry.options
         if user_input is not None:
             return self.async_create_entry(data={**options, **user_input})
@@ -1021,7 +1029,10 @@ class DaikinOptionsFlow(OptionsFlowWithReload):
     async def async_step_dashboard(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the options of the panel and the card."""
+        """Show the options of the panel and the card.
+
+        With both buses also whether the other bus of flow and return is shown.
+        """
         options = self.config_entry.options
         if user_input is not None:
             kept = {
@@ -1029,7 +1040,17 @@ class DaikinOptionsFlow(OptionsFlowWithReload):
                 for k, v in options.items()
                 if not k.startswith(CONF_EXTERNAL_PREFIX)
             }
-            return self.async_create_entry(data={**kept, **user_input})
+            both = user_input.pop(SECTION_BOTH_BUSES, {})
+            return self.async_create_entry(data={**kept, **user_input, **both})
+        fields = _dashboard_schema(options)
+        data = self.config_entry.data
+        if data.get(CONF_CAN_NODE) is not None and data.get(CONF_UART_NODE) is not None:
+            display = water_display(
+                options, options.get(CONF_INDOOR_UNIT), can=True, uart=True
+            )
+            fields[probatio.Required(SECTION_BOTH_BUSES)] = section(
+                probatio.Schema(_both_buses_schema(display))
+            )
         return self.async_show_form(
-            step_id="dashboard", data_schema=probatio.Schema(_dashboard_schema(options))
+            step_id="dashboard", data_schema=probatio.Schema(fields)
         )

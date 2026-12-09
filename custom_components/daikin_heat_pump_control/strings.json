@@ -1233,22 +1233,16 @@
       },
       "water": {
         "title": "Flow and return (CAN/UART)",
-        "description": "CAN and UART each report TV, TR and TVBH. The source is shown and used for the spread, thermal power, differences and system diagnosis; the other bus can be shown in addition. Affects the dashboard, the entities and the system diagnosis. On HPSU compact V2/V4/V5 both buses measure TV and TR with their own sensors, they can differ by about 1 K; on Ultra/ECH₂O both report the same sensors.",
+        "description": "CAN and UART each report TV, TR and TVBH. The source is used for the spread, thermal power, differences and system diagnosis and is shown in the dashboard. On HPSU compact V2/V4/V5 both buses measure TV and TR with their own sensors, they can differ by about 1 K; on Ultra/ECH₂O both report the same sensors. Whether the dashboard also shows the other bus is set under Dashboard.",
         "data": {
           "flow_source": "Flow (TV): source",
-          "flow_show_other": "Flow: show the other bus too",
           "return_source": "Return (TR): source",
-          "return_show_other": "Return: show the other bus too",
-          "tvbh_source": "Backup heater flow (TVBH): source",
-          "tvbh_show_other": "Backup heater flow: show the other bus too"
+          "tvbh_source": "Backup heater flow (TVBH): source"
         },
         "data_description": {
           "flow_source": "Bus whose TV is shown and used for the computed values.",
-          "flow_show_other": "Shows the TV of the other bus as a second value and enables its entity; off disables it.",
           "return_source": "Bus whose TR is shown and used for the computed values.",
-          "return_show_other": "Shows the TR of the other bus as a second value and enables its entity; off disables it.",
-          "tvbh_source": "Bus whose TVBH is shown and used for the computed values. Both buses report the same sensor.",
-          "tvbh_show_other": "Shows the TVBH of the other bus as a second value and enables its entity; off disables it."
+          "tvbh_source": "Bus whose TVBH is shown and used for the computed values. Both buses report the same sensor."
         }
       },
       "dashboard": {
@@ -1274,8 +1268,24 @@
           "show_debug_panel": "Shows the Daikin Debugger with the CAN and UART communication as a page in the sidebar (administrators only).",
           "show_panel": "Shows the heat pump dashboard as a page in the sidebar."
         },
-        "description": "Values from other entities and the rows of the info box, used by the panel and every card. Which flow and return values appear is set under flow and return.",
-        "title": "Dashboard"
+        "description": "Values from other entities and the rows of the info box, used by the panel and every card. The source of flow and return is set under flow and return.",
+        "title": "Dashboard",
+        "sections": {
+          "both_buses": {
+            "name": "Flow and return: show both buses",
+            "description": "Shows the value of the other bus with its bus tag below the value of the source. Display only.",
+            "data": {
+              "flow_show_other": "Flow (TV)",
+              "return_show_other": "Return (TR)",
+              "tvbh_show_other": "Backup heater flow (TVBH)"
+            },
+            "data_description": {
+              "flow_show_other": "Shows the TV of the other bus as a second value.",
+              "return_show_other": "Shows the TR of the other bus as a second value.",
+              "tvbh_show_other": "Shows the TVBH of the other bus as a second value."
+            }
+          }
+        }
       },
       "init": {
         "menu_options": {

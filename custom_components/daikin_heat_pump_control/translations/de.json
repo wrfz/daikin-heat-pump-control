@@ -1233,22 +1233,16 @@
       },
       "water": {
         "title": "Vor- und Rücklauf (CAN/UART)",
-        "description": "CAN und UART liefern beide TV, TR und TVBH. Die Quelle wird angezeigt und für Spreizung, thermische Leistung, Differenzen und Anlagendiagnose verwendet; der andere Bus kann zusätzlich angezeigt werden. Betrifft Dashboard, Entities und Anlagendiagnose. Bei der HPSU compact V2/V4/V5 messen beide Busse TV und TR mit eigenen Fühlern, sie können um etwa 1 K abweichen; bei Ultra/ECH₂O melden beide dieselben Fühler.",
+        "description": "CAN und UART liefern beide TV, TR und TVBH. Die Quelle wird für Spreizung, thermische Leistung, Differenzen und Anlagendiagnose verwendet und im Dashboard angezeigt. Bei der HPSU compact V2/V4/V5 messen beide Busse TV und TR mit eigenen Fühlern, sie können um etwa 1 K abweichen; bei Ultra/ECH₂O melden beide dieselben Fühler. Ob das Dashboard zusätzlich den anderen Bus zeigt, steht unter Dashboard.",
         "data": {
           "flow_source": "Vorlauf (TV): Quelle",
-          "flow_show_other": "Vorlauf: anderen Bus zusätzlich anzeigen",
           "return_source": "Rücklauf (TR): Quelle",
-          "return_show_other": "Rücklauf: anderen Bus zusätzlich anzeigen",
-          "tvbh_source": "Vorlauf Backup-Heater (TVBH): Quelle",
-          "tvbh_show_other": "Vorlauf Backup-Heater: anderen Bus zusätzlich anzeigen"
+          "tvbh_source": "Vorlauf Backup-Heater (TVBH): Quelle"
         },
         "data_description": {
           "flow_source": "Bus, dessen TV angezeigt und für die berechneten Werte verwendet wird.",
-          "flow_show_other": "Zeigt TV des anderen Busses als zweiten Wert und aktiviert seine Entity; aus deaktiviert sie.",
           "return_source": "Bus, dessen TR angezeigt und für die berechneten Werte verwendet wird.",
-          "return_show_other": "Zeigt TR des anderen Busses als zweiten Wert und aktiviert seine Entity; aus deaktiviert sie.",
-          "tvbh_source": "Bus, dessen TVBH angezeigt und für die berechneten Werte verwendet wird. Beide Busse melden denselben Fühler.",
-          "tvbh_show_other": "Zeigt TVBH des anderen Busses als zweiten Wert und aktiviert seine Entity; aus deaktiviert sie."
+          "tvbh_source": "Bus, dessen TVBH angezeigt und für die berechneten Werte verwendet wird. Beide Busse melden denselben Fühler."
         }
       },
       "dashboard": {
@@ -1274,8 +1268,24 @@
           "show_debug_panel": "Zeigt den Daikin Debugger mit der CAN- und UART-Kommunikation als Seite in der Seitenleiste (nur für Administratoren).",
           "show_panel": "Zeigt das Dashboard der Wärmepumpe als Seite in der Seitenleiste."
         },
-        "description": "Werte aus anderen Entities und die Zeilen der Info-Box; gilt für das Panel und jede Card. Welche Vor- und Rücklaufwerte erscheinen, steht unter Vor- und Rücklauf.",
-        "title": "Dashboard"
+        "description": "Werte aus anderen Entities und die Zeilen der Info-Box; gilt für das Panel und jede Card. Die Quelle von Vor- und Rücklauf steht unter Vor- und Rücklauf.",
+        "title": "Dashboard",
+        "sections": {
+          "both_buses": {
+            "name": "Vor- und Rücklauf: beide Busse zeigen",
+            "description": "Zeigt unter dem Wert der Quelle den Wert des anderen Busses mit Bus-Kennung. Nur Anzeige.",
+            "data": {
+              "flow_show_other": "Vorlauf (TV)",
+              "return_show_other": "Rücklauf (TR)",
+              "tvbh_show_other": "Vorlauf Backup-Heater (TVBH)"
+            },
+            "data_description": {
+              "flow_show_other": "Zeigt TV des anderen Busses als zweiten Wert.",
+              "return_show_other": "Zeigt TR des anderen Busses als zweiten Wert.",
+              "tvbh_show_other": "Zeigt TVBH des anderen Busses als zweiten Wert."
+            }
+          }
+        }
       },
       "init": {
         "menu_options": {

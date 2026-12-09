@@ -151,17 +151,43 @@ async def test_water_step_only_with_both_buses(
     defaults = {str(key): key.default() for key in result["data_schema"].schema}
     assert defaults == {
         "flow_source": "can",
-        "flow_show_other": True,
         "return_source": "can",
-        "return_show_other": True,
         "tvbh_source": "can",
-        "tvbh_show_other": True,
     }
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {**defaults, "return_source": "uart"}
     )
     assert entry.options["return_source"] == "uart"
     assert entry.options["outdoor_unit"] == "RRLQ008CAV3"
+    await hass.async_block_till_done()
+
+    # showing the other bus is part of the dashboard step
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "dashboard"}
+    )
+    both = result["data_schema"].schema["both_buses"].schema
+    assert {str(key): key.default() for key in both.schema} == {
+        "flow_show_other": True,
+        "return_show_other": True,
+        "tvbh_show_other": True,
+    }
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "show_panel": True,
+            "show_debug_panel": False,
+            "info_rows": ["error_code"],
+            "both_buses": {
+                "flow_show_other": True,
+                "return_show_other": False,
+                "tvbh_show_other": True,
+            },
+        },
+    )
+    assert entry.options["return_show_other"] is False
+    assert entry.options["return_source"] == "uart"
+    assert "both_buses" not in entry.options
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.config_entries.async_remove(entry.entry_id)
