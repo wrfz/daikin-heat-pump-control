@@ -38,8 +38,9 @@ const WORD_GAP = 18; // space between the word column and the values (art px)
 const TAG_GAP = 4; // space between the tag column and the values (art px)
 const TAG_MARGIN = 10; // space between the tags and the left box edge (art px)
 const TAG_FONT = LABEL_FONT / 2; // size of a tag (group units)
-// Texts are placed by their middle (dominant-baseline: middle), half the x-height of Roboto above
-// the baseline; a smaller tag moves down by the difference to stand on the baseline of the value.
+// Texts are placed by their middle, half the x-height of Roboto above the baseline (the dashboard
+// moves them down by that much); a smaller tag moves down by the difference to stand on the
+// baseline of the value.
 const X_HEIGHT = 0.528;
 const baselineShift = (font, small) => r2(((font - small) * X_HEIGHT) / 2);
 

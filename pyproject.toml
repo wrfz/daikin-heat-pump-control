@@ -229,7 +229,7 @@ no_implicit_reexport = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
-addopts = "--import-mode=importlib -p no:respx -m 'not e2e'"
+addopts = "--import-mode=importlib -p no:respx -m 'not e2e' -n 4"
 norecursedirs = [".git", "node_modules", "frontend-src", "esphome"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

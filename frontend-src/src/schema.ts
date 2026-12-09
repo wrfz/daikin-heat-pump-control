@@ -424,8 +424,11 @@ export class Schema {
   }
 
   private createText(box: Element, fontSize: number): SVGTextElement {
+    // The middle of the text on y: moved down by half the x-height of Roboto.
+    // Not dominant-baseline: WebKit (every browser on iOS) does not pass it on
+    // to the tspans of a value aligned at its decimal point or of a pair.
     const text = create("text", {
-      "dominant-baseline": "middle",
+      dy: MIDDLE_DY,
       "stroke-width": "1",
       "font-size": String(fontSize),
     });
@@ -932,6 +935,9 @@ const ERROR_CODE = "error_code";
 const SYSTEM_DIAGNOSIS = "system_diagnosis";
 
 type HassEntity = NonNullable<HomeAssistant["states"][string]>;
+
+/** Shift of a text placed by its middle: half the x-height of Roboto. */
+const MIDDLE_DY = "0.264em";
 
 /** Value ID of the COP the dashboard computes. */
 const COP = "cop";
