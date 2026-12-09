@@ -170,6 +170,7 @@ async def test_water_step_only_with_both_buses(
     assert [str(key) for key in schema] == [
         "show_panel",
         "show_debug_panel",
+        "show_cop",
         "flow_show_other",
         "return_show_other",
         "tvbh_show_other",

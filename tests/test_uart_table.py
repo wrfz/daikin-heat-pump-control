@@ -96,6 +96,7 @@ def test_hpsu_frames() -> None:
         "saturation_temp": 32.5,
         "inv_prim_current": 5.8,
         "inv_sec_current": 5.0,
+        "inverter_power": 1.334,
         "inv_freq": 3480.0,
         "fan_speed": 800.0,
         "exv": 465.0,
@@ -423,6 +424,26 @@ def test_outdoor_pipes() -> None:
             continue
         for protocol in Protocol:
             assert "suction_temp" not in unit_values(other, protocol), model
+
+
+@pytest.mark.parametrize(
+    ("model", "power"),
+    [
+        ("RRLQ006CAV3", 1.61),  # 7.0 A * 230 V
+        ("ERGA08EAV3", 1.61),
+        ("RRLQ011CAW1", 4.85),  # 7.0 A per phase * √3 * 400 V
+        ("ERLQ016CAW1", 4.85),
+    ],
+)
+def test_inverter_power(model: str, power: float) -> None:
+    """The primary current at the supply of the outdoor unit, in kW."""
+    unit = OUTDOOR_UNIT_PROFILES[model]
+    value = unit_values(unit, Protocol.I)["inverter_power"]
+    assert value.status is Status.CONFIRMED
+    data = payload(5, {0: (70).to_bytes(2, "little")})
+    assert decode(value.value, value.layout, data, unit) == power
+    # without a known outdoor unit the supply is unknown
+    assert "inverter_power" not in unit_values(outdoor_unit(None), Protocol.I)
 
 
 def test_rrga_water_and_pressure() -> None:

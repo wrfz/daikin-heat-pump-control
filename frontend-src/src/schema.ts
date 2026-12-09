@@ -1,7 +1,7 @@
 // The schematic: an SVG layout filled with the values of Home Assistant.
 
 import { composeColor } from "./appearance";
-import { formatValue, numericState, separatorIndex } from "./format";
+import { formatValue, kilowatts, numericState, separatorIndex } from "./format";
 import { localize } from "./localize";
 import { apply, invert, multiply, toRoot, type Matrix } from "./matrix";
 import type { Appearance, DashboardData, HomeAssistant } from "./types";
@@ -437,12 +437,15 @@ export class Schema {
   /** Show the current states. */
   update(hass: HomeAssistant, data: DashboardData): void {
     const entityOf = (id: string): string | undefined => data.entities[id];
-    const stateOf = (id: string) => {
+    const entityState = (id: string) => {
       const entityId = entityOf(id);
       return entityId ? hass.states[entityId] : undefined;
     };
     const reversed =
-      this.reverse !== undefined && ruleState(this.reverse, stateOf) === "on";
+      this.reverse !== undefined &&
+      ruleState(this.reverse, entityState) === "on";
+    const cop = copEntity(entityState, reversed);
+    const stateOf = (id: string) => (id === COP ? cop : entityState(id));
     for (const group of this.groups)
       this.updateGroup(group, hass, data, stateOf, reversed);
     this.updateRunMap(stateOf);
@@ -929,6 +932,43 @@ const ERROR_CODE = "error_code";
 const SYSTEM_DIAGNOSIS = "system_diagnosis";
 
 type HassEntity = NonNullable<HomeAssistant["states"][string]>;
+
+/** Value ID of the COP the dashboard computes. */
+const COP = "cop";
+/** Operating modes without a COP: the circuit does not heat the water. */
+const NOT_HEATING = new Set(["defrosting", "cooling", "cooling_hot_water"]);
+
+/**
+ * The COP as an entity of its own: thermal ÷ electric power in kW, unknown
+ * while the compressor does not run, the circuit runs backwards or a power is
+ * not above zero; none without both powers. It opens the thermal power.
+ */
+export function copEntity(
+  stateOf: (id: string) => HassEntity | undefined,
+  reversed: boolean,
+): HassEntity | undefined {
+  const thermal = stateOf("thermal_power");
+  const electric = stateOf("electric_power");
+  if (!thermal || !electric) return undefined;
+  const flag = stateOf("compressor_running");
+  const running = flag
+    ? flag.state === "on"
+    : (numericState(stateOf("compressor_speed")) ?? 0) > 0;
+  const heat = kilowatts(thermal);
+  const power = kilowatts(electric);
+  const mode = stateOf("mode_of_operating")?.state ?? "";
+  const valid =
+    running &&
+    !reversed &&
+    !NOT_HEATING.has(mode) &&
+    heat !== undefined &&
+    power !== undefined;
+  return {
+    entity_id: thermal.entity_id,
+    state: valid && heat > 0 && power > 0 ? String(heat / power) : "unknown",
+    attributes: {},
+  };
+}
 
 /**
  * Rows of the info box with both values of a pair become one row, at the

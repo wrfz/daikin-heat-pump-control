@@ -22,12 +22,14 @@ from .bridge.node import BridgeNode, CanChannel, UartChannel
 from .can.table import can_values
 from .const import (
     BUS_CONF,
+    CONF_EXTERNAL_PREFIX,
     CONF_INDOOR_UNIT,
     CONF_INFO_ROWS,
     CONF_NODE_NAME,
     CONF_NODES,
     CONF_NOISE_PSK,
     CONF_OUTDOOR_UNIT,
+    CONF_SHOW_COP,
     CONF_SHOW_DEBUG_PANEL,
     CONF_UART_DETECTED_PROTOCOL,
     CONF_UART_PROTOCOL,
@@ -44,7 +46,7 @@ from .coordinator import (
     error_settings,
     polling_intervals,
 )
-from .dashboard import info_rows_with
+from .dashboard import COP, info_rows_with
 from .debug import bus_log
 from .debug_store import DebugExportView, DebugImportView, DebugStore
 from .entity import (
@@ -528,6 +530,15 @@ async def async_migrate_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> 
             hass.config_entries.async_update_entry(
                 entry, options=options, minor_version=minor
             )
+    if entry.minor_version < 4:
+        # the dashboard computes the COP; a switch shows it instead of a row
+        options = dict(entry.options)
+        options.pop(f"{CONF_EXTERNAL_PREFIX}cop", None)
+        if isinstance(rows := options.get(CONF_INFO_ROWS), list):
+            if COP not in rows:
+                options[CONF_SHOW_COP] = False  # shown by default
+            options[CONF_INFO_ROWS] = [row for row in rows if row != COP]
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=4)
     return True
 
 

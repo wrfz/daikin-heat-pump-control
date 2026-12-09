@@ -553,7 +553,9 @@ async def test_failed_register(
     assert _requests(heat_pump, 0x21) == 3
 
     heat_pump.uart_silent.clear()
-    await _run(hass, freezer, 600)
+    # until shortly before the retry in large steps, then in the usual ones
+    await run_bus(hass, freezer, 510, step=5)
+    await _run(hass, freezer, 40)
     assert _state(hass, current) == "5.8"
     assert "UART register 0x21 answers again" in caplog.text
 

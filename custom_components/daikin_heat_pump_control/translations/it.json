@@ -774,6 +774,9 @@
       "inv_sec_current": {
         "name": "Corrente secondaria inverter"
       },
+      "inverter_power": {
+        "name": "Potenza inverter (stimata)"
+      },
       "ip_address": {
         "name": "Indirizzo IP"
       },
@@ -1247,12 +1250,14 @@
           "show_panel": "Pannello nella barra laterale",
           "flow_show_other": "Mandata (TV): mostra entrambi i bus",
           "return_show_other": "Ritorno (TR): mostra entrambi i bus",
-          "tvbh_show_other": "Mandata riscaldatore (TVBH): mostra entrambi i bus"
+          "tvbh_show_other": "Mandata riscaldatore (TVBH): mostra entrambi i bus",
+          "show_cop": "Mostra COP"
         },
         "data_description": {
           "info_rows": "Righe del riquadro nell'ordine della selezione.",
           "show_debug_panel": "Mostra il Daikin Debugger con la comunicazione CAN e UART come pagina nella barra laterale (solo amministratori).",
-          "show_panel": "Mostra la dashboard della pompa di calore come pagina nella barra laterale."
+          "show_panel": "Mostra la dashboard della pompa di calore come pagina nella barra laterale.",
+          "show_cop": "Mostra il COP (potenza termica ÷ elettrica) nel riquadro informazioni mentre il compressore è in funzione."
         },
         "description": "Valori da altre entità e righe del riquadro informazioni, per il pannello e ogni scheda. La sorgente di mandata e ritorno si imposta in mandata e ritorno.",
         "title": "Dashboard",
@@ -1262,7 +1267,6 @@
             "description": "Entità per i valori che la pompa di calore non fornisce da sé.",
             "data": {
               "external_backup_heater_power": "Potenza della resistenza",
-              "external_cop": "COP",
               "external_electric_power": "Potenza elettrica",
               "external_hot_gas_condenser": "Gas caldo al condensatore",
               "external_room_setpoint": "Temperatura ambiente impostata",
@@ -1270,8 +1274,7 @@
             },
             "data_description": {
               "external_backup_heater_power": "Sensore di potenza della resistenza.",
-              "external_cop": "Sensore del coefficiente di prestazione.",
-              "external_electric_power": "Sensore di potenza della pompa di calore.",
+              "external_electric_power": "Sensore di potenza della pompa di calore. Senza, si usa la potenza stimata dell'inverter.",
               "external_hot_gas_condenser": "Sensore di temperatura all'ingresso del condensatore.",
               "external_room_setpoint": "Entità con la temperatura impostata dell'ambiente o un termostato (la sua temperatura impostata).",
               "external_room_temperature": "Sensore di temperatura dell'ambiente o un termostato (la sua temperatura attuale)."
@@ -1308,7 +1311,6 @@
         "room_thermostat": "Termostato ambiente",
         "thermal_power": "Potenza termica",
         "electric_power": "Potenza elettrica",
-        "cop": "COP",
         "room_temperature": "Temperatura ambiente",
         "room_setpoint": "Temperatura ambiente impostata"
       }

@@ -24,16 +24,23 @@ RPM: Final = "rpm"
 PULSES: Final = "pls"
 LITERS_PER_HOUR: Final = "L/h"
 PERCENT: Final = "%"
+KILOWATT: Final = "kW"
 
 TEMPERATURE: Final = "temperature"
 PRESSURE: Final = "pressure"
 CURRENT: Final = "current"
 VOLTAGE: Final = "voltage"
 VOLUME_FLOW_RATE: Final = "volume_flow_rate"
+POWER: Final = "power"
 RUNNING: Final = "running"
 
 MEASUREMENT: Final = "measurement"
 DIAGNOSTIC: Final = "diagnostic"
+
+# kW per ampere of the inverter primary current: 230 V on single phase
+# units; on three phase units the current is per phase (√3 * 400 V; checked
+# against the thermal power of two W1 units).
+KW_PER_AMPERE: Final = {"230 V": 0.23, "3×400 V": 3**0.5 * 0.4}
 
 # Flow rate: the indoor unit reports l/min with one decimal; shown in L/h
 # like the flow rate of the RoCon controller (raw / 10 * 60).
@@ -57,6 +64,7 @@ class Converter(StrEnum):
     TARGET_TEMPERATURE = "target_temperature"
     FAN_SPEED = "fan_speed"
     SATURATION = "saturation"
+    INVERTER_POWER = "inverter_power"
 
 
 class Feature(StrEnum):
@@ -71,6 +79,8 @@ class Feature(StrEnum):
     HEAT_SINK = "heat_sink"  # 0x20 bytes 12-13
     PRESSURE_0X20 = "pressure_0x20"  # 0x20 bytes 14-15
     CURRENTS = "currents"  # 0x21 bytes 0-3
+    # 0x21 bytes 0-1 as power: like the currents, where the supply is known
+    INVERTER_POWER = "inverter_power"
     VOLTAGE = "voltage"  # 0x21 bytes 4-5
     COMPRESSOR = "compressor"  # 0x30 bytes 0 and 3-4
     FAN = "fan"  # 0x30 byte 1, scaled by the fan factor of the unit
@@ -172,6 +182,10 @@ class OutdoorUnit:
 
     def status(self, feature: Feature) -> Status:
         """Return whether the unit has a feature."""
+        if feature is Feature.INVERTER_POWER:
+            if self.supply not in KW_PER_AMPERE:
+                return Status.ABSENT
+            feature = Feature.CURRENTS
         return self.features.get(feature, Status.ABSENT)
 
     @property
@@ -251,6 +265,9 @@ def decode(
         case Converter.SATURATION:
             signed = raw - 0x10000 if raw & 0x8000 else raw
             return saturation_temperature(unit.refrigerant, signed / 10)
+        case Converter.INVERTER_POWER:
+            factor = KW_PER_AMPERE.get(unit.supply or "")
+            return None if factor is None else round(raw / 10 * factor, 3)
         case Converter.NUMBER:
             pass
     match value.platform:
@@ -477,6 +494,23 @@ UART_VALUES: Final[tuple[UartValue, ...]] = (
         unit=AMPERE,
         state_class=MEASUREMENT,
         precision=1,
+    ),
+    # Primary current at the mains voltage; without fan, pump and controller.
+    UartValue(
+        key="inverter_power",
+        platform=Platform.SENSOR,
+        i=Layout(
+            register=0x21,
+            offset=0,
+            feature=Feature.INVERTER_POWER,
+            size=2,
+            signed=True,
+            converter=Converter.INVERTER_POWER,
+        ),
+        device_class=POWER,
+        unit=KILOWATT,
+        state_class=MEASUREMENT,
+        precision=2,
     ),
     UartValue(
         key="voltage",

@@ -774,6 +774,9 @@
       "inv_sec_current": {
         "name": "Inverter-Sekundärstrom"
       },
+      "inverter_power": {
+        "name": "Inverter-Leistung (geschätzt)"
+      },
       "ip_address": {
         "name": "IP-Adresse"
       },
@@ -1247,12 +1250,14 @@
           "show_panel": "Panel in der Seitenleiste",
           "flow_show_other": "Vorlauf (TV): beide Busse zeigen",
           "return_show_other": "Rücklauf (TR): beide Busse zeigen",
-          "tvbh_show_other": "Vorlauf Backup-Heater (TVBH): beide Busse zeigen"
+          "tvbh_show_other": "Vorlauf Backup-Heater (TVBH): beide Busse zeigen",
+          "show_cop": "COP anzeigen"
         },
         "data_description": {
           "info_rows": "Zeilen der Info-Box in der Reihenfolge der Auswahl.",
           "show_debug_panel": "Zeigt den Daikin Debugger mit der CAN- und UART-Kommunikation als Seite in der Seitenleiste (nur für Administratoren).",
-          "show_panel": "Zeigt das Dashboard der Wärmepumpe als Seite in der Seitenleiste."
+          "show_panel": "Zeigt das Dashboard der Wärmepumpe als Seite in der Seitenleiste.",
+          "show_cop": "Zeigt den COP (thermische ÷ elektrische Leistung) in der Info-Box, solange der Verdichter läuft."
         },
         "description": "Werte aus anderen Entities und die Zeilen der Info-Box; gilt für das Panel und jede Card. Die Quelle von Vor- und Rücklauf steht unter Vor- und Rücklauf.",
         "title": "Dashboard",
@@ -1262,7 +1267,6 @@
             "description": "Entities für Werte, die die Wärmepumpe nicht selbst meldet.",
             "data": {
               "external_backup_heater_power": "Heizstab-Leistung",
-              "external_cop": "COP",
               "external_electric_power": "Elektrische Leistung",
               "external_hot_gas_condenser": "Heißgas am Kondensator",
               "external_room_setpoint": "Raum-Soll",
@@ -1270,8 +1274,7 @@
             },
             "data_description": {
               "external_backup_heater_power": "Leistungssensor des Heizstabs.",
-              "external_cop": "Sensor mit der Leistungszahl.",
-              "external_electric_power": "Leistungssensor der Wärmepumpe.",
+              "external_electric_power": "Leistungssensor der Wärmepumpe. Ohne ihn gilt die geschätzte Inverter-Leistung.",
               "external_hot_gas_condenser": "Temperatursensor am Eingang des Kondensators.",
               "external_room_setpoint": "Entity mit dem Raum-Soll oder ein Thermostat (dessen Soll-Temperatur).",
               "external_room_temperature": "Temperatursensor des Raums oder ein Thermostat (dessen Ist-Temperatur)."
@@ -1308,7 +1311,6 @@
         "room_thermostat": "Raumthermostat",
         "thermal_power": "Thermische Leistung",
         "electric_power": "Elektrische Leistung",
-        "cop": "COP",
         "room_temperature": "Raum-Ist",
         "room_setpoint": "Raum-Soll"
       }

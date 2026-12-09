@@ -17,6 +17,7 @@ from custom_components.daikin_heat_pump_control.dashboard import (
     VALUE_IDS,
     info_rows,
     info_rows_with,
+    shown_info_rows,
 )
 from custom_components.daikin_heat_pump_control.panel import panel_title
 from custom_components.daikin_heat_pump_control.uart.table import UART_VALUES
@@ -71,7 +72,10 @@ def test_bus_keys_exist() -> None:
         assert value.can is None or can_defaults[value.can], value
         assert value.uart is None or value.uart in uart_keys, value
     assert set(INFO_VALUES) <= VALUE_IDS
-    assert len(VALUE_IDS) == len(BUS_VALUES) + len(EXTERNAL_VALUES)
+    # the electric power comes from the bus or an entity; the COP is computed
+    assert {value.id for value in (*BUS_VALUES, *EXTERNAL_VALUES)} | {
+        "cop"
+    } == VALUE_IDS
 
 
 @pytest.mark.parametrize("layout", LAYOUTS, ids=lambda path: path.name)
@@ -105,18 +109,32 @@ def test_info_rows_with() -> None:
 async def test_migration_of_the_info_rows(
     hass: HomeAssistant, can_esp: SimulatedEsp
 ) -> None:
-    """Version 1.1 gets the diagnosis row; newer versions are not set up."""
-    entry = daikin_entry(hass, can=can_esp, options={"info_rows": ["cop"]})
+    """Version 1.1 gets the new rows, the COP becomes a switch; newer are not set up."""
+    entry = daikin_entry(
+        hass,
+        can=can_esp,
+        options={"info_rows": ["cop", "error_code"], "external_cop": "sensor.cop"},
+    )
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.minor_version == 3
-    assert entry.options["info_rows"] == ["room_thermostat", "system_diagnosis", "cop"]
+    assert entry.minor_version == 4
+    assert entry.options == {
+        "info_rows": ["room_thermostat", "error_code", "system_diagnosis"]
+    }
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    # without the COP among the rows the switch is off
+    hass.config_entries.async_update_entry(
+        entry, options={"info_rows": ["error_code"]}, minor_version=3
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.options == {"info_rows": ["error_code"], "show_cop": False}
     assert await hass.config_entries.async_unload(entry.entry_id)
     # already migrated: kept as it is
-    hass.config_entries.async_update_entry(entry, options={"info_rows": ["cop"]})
+    hass.config_entries.async_update_entry(entry, options={"info_rows": ["x"]})
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.options["info_rows"] == ["cop"]
+    assert entry.options["info_rows"] == ["x"]
     assert await hass.config_entries.async_unload(entry.entry_id)
     hass.config_entries.async_update_entry(entry, version=2)
     assert not await hass.config_entries.async_setup(entry.entry_id)
@@ -126,10 +144,23 @@ def test_info_rows() -> None:
     """The info box keeps the given order and drops unknown or repeated rows."""
     assert info_rows({}) == list(INFO_VALUES)
     assert info_rows({"info_rows": ["cop", "error_code", "cop", "bogus"]}) == [
-        "cop",
         "error_code",
     ]
     assert info_rows({"info_rows": []}) == []
+
+
+def test_shown_info_rows() -> None:
+    """The COP follows the powers while its switch is on."""
+    rows = ["electric_power", "error_code", "thermal_power", "room_temperature"]
+    assert shown_info_rows({"info_rows": rows}) == [
+        "electric_power",
+        "error_code",
+        "thermal_power",
+        "cop",
+        "room_temperature",
+    ]
+    assert shown_info_rows({"info_rows": ["error_code"]}) == ["error_code", "cop"]
+    assert shown_info_rows({"info_rows": rows, "show_cop": False}) == rows
 
 
 @pytest.mark.parametrize(
@@ -199,7 +230,9 @@ async def test_entities_can_first(
     assert entities["thermal_power"] == _entity_id(hass, "can", "thermal_power")
     assert entities["fan_speed"] == _entity_id(hass, "uart", "fan_speed")
     assert "cop" not in entities
-    assert result["info"] == list(INFO_VALUES)
+    # the COP follows the powers
+    assert result["info"] == shown_info_rows({})
+    assert result["info"][5:8] == ["thermal_power", "electric_power", "cop"]
 
 
 async def test_entities_disabled_can_uses_uart(
@@ -279,17 +312,20 @@ async def test_entities_external_and_info(
         hass,
         can=can_esp,
         options={
-            "external_cop": "sensor.heat_pump_cop",
+            "external_electric_power": "sensor.meter",
             "external_room_setpoint": "",
-            "info_rows": ["cop", "error_code"],
+            "info_rows": ["thermal_power", "cop", "error_code"],
         },
     )
     result = await _entities(hass, hass_ws_client)
-    assert result["entities"]["cop"] == "sensor.heat_pump_cop"
+    assert result["entities"]["electric_power"] == "sensor.meter"
+    assert "cop" not in result["entities"]
     assert "room_setpoint" not in result["entities"]
-    # an entry of version 1.1 gets the new rows (diagnosis, room thermostat)
+    # an entry of version 1.1 gets the new rows (diagnosis, room thermostat);
+    # the COP follows the power
     assert result["info"] == [
         "room_thermostat",
+        "thermal_power",
         "cop",
         "error_code",
         "system_diagnosis",
@@ -474,6 +510,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
     assert [str(key) for key in schema] == [
         "show_panel",
         "show_debug_panel",
+        "show_cop",
         "external",
         "info_rows",
     ]
@@ -493,6 +530,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
         {
             "show_panel": False,
             "show_debug_panel": True,
+            "show_cop": False,
             "external": {"external_electric_power": "sensor.heat_pump_power"},
             "info_rows": ["thermal_power", "error_code"],
         },
@@ -503,6 +541,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
         "scan_interval": 60,
         "show_panel": False,
         "show_debug_panel": True,
+        "show_cop": False,
         "external_electric_power": "sensor.heat_pump_power",
         "info_rows": ["thermal_power", "error_code"],
     }
@@ -530,7 +569,9 @@ async def test_options_bus_keeps_dashboard(
 ) -> None:
     """Saving the bus part keeps the dashboard options."""
     entry = await _setup(
-        hass, can=can_esp, options={"external_cop": "sensor.cop", "show_panel": False}
+        hass,
+        can=can_esp,
+        options={"external_electric_power": "sensor.meter", "show_panel": False},
     )
     result = await options_step(hass, entry, "bus")
     result = await hass.config_entries.options.async_configure(
@@ -543,6 +584,6 @@ async def test_options_bus_keeps_dashboard(
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options["external_cop"] == "sensor.cop"
+    assert entry.options["external_electric_power"] == "sensor.meter"
     assert entry.options["show_panel"] is False
     assert entry.options["scan_interval"] == 20

@@ -365,6 +365,44 @@ describe("schema", () => {
     );
   });
 
+  it("computes the COP while the compressor heats", () => {
+    const states = (power: string, compressor = "on", valve = "heating") => [
+      ...STATES.filter(
+        (state) =>
+          !["binary_sensor.compressor", "sensor.valve"].includes(
+            state.entity_id,
+          ),
+      ),
+      entity("sensor.el", power, { unit_of_measurement: "W" }),
+      entity("binary_sensor.compressor", compressor),
+      entity("sensor.valve", valve),
+    ];
+    const text = (list: HassEntity[], entities = ENTITIES) => {
+      const schema = new Schema(layoutSource("light"), {}, "de");
+      schema.update(
+        mockHass(list, {}, { language: "de" }),
+        dashboard({ ...entities, electric_power: "sensor.el" }, [
+          "thermal_power",
+          "cop",
+        ]),
+      );
+      return byId(schema, "cop_value_text");
+    };
+    const cop = text(states("1200"));
+    expect(cop.textContent).toBe("COP: 3,5");
+    expect(cop.getAttribute("data-entity")).toBe("sensor.power");
+    expect(text(states("1200", "off")).textContent).toBe("COP: ---");
+    expect(text(states("1200", "on", "cooling")).textContent).toBe("COP: ---");
+    expect(text(states("0")).textContent).toBe("COP: ---");
+    // without an electric power there is no COP row
+    const schema = new Schema(layoutSource("light"), {}, "de");
+    schema.update(
+      mockHass(STATES, {}, { language: "de" }),
+      dashboard(ENTITIES, ["thermal_power", "cop"]),
+    );
+    expect(hidden(byId(schema, "cop_value"))).toBe(true);
+  });
+
   it("drives animations and colours", () => {
     const schema = render();
     expect(byId(schema, "compressor-symbol").getAttribute("data-state")).toBe(

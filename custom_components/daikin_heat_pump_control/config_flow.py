@@ -62,6 +62,7 @@ from .const import (
     CONF_OUTDOOR_UNIT,
     CONF_PREFERRED_MASTER,
     CONF_SCAN_INTERVAL,
+    CONF_SHOW_COP,
     CONF_SHOW_DEBUG_PANEL,
     CONF_SHOW_PANEL,
     CONF_TR_OFFSET,
@@ -280,7 +281,7 @@ class DaikinConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Daikin Heat Pump Control."""
 
     VERSION = 1
-    MINOR_VERSION = 3
+    MINOR_VERSION = 4
 
     def __init__(self) -> None:
         """Initialize the flow."""
@@ -880,6 +881,9 @@ def _panels_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
         ): BooleanSelector(),
         probatio.Required(
             CONF_SHOW_DEBUG_PANEL, default=options.get(CONF_SHOW_DEBUG_PANEL, False)
+        ): BooleanSelector(),
+        probatio.Required(
+            CONF_SHOW_COP, default=options.get(CONF_SHOW_COP, True)
         ): BooleanSelector(),
     }
 

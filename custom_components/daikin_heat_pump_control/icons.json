@@ -332,6 +332,9 @@
       "inv_freq": {
         "default": "mdi:heat-pump"
       },
+      "inverter_power": {
+        "default": "mdi:flash"
+      },
       "ip_address": {
         "default": "mdi:ip-network"
       },

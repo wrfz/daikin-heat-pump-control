@@ -128,7 +128,8 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
   mode_of_operating: { ...ONE, short: { hot_water: "hot_water" } },
   thermal_power: POWER,
   electric_power: POWER,
-  cop: ONE,
+  // computed by the dashboard: "---" while the compressor does not heat
+  cop: { digits: 1, dashUnknown: true },
   room_temperature: { ...ONE, climate: "current" },
   room_setpoint: { ...ONE, climate: "target" },
   dhw_run: { digits: 0, press: true },

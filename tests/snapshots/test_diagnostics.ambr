@@ -863,6 +863,7 @@
         'inv_freq',
         'inv_prim_current',
         'inv_sec_current',
+        'inverter_power',
         'mode_of_operating',
         'outdoor_4_way_valves',
         'outdoor_crankcase_heaters',

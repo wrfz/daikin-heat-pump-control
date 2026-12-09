@@ -20,6 +20,16 @@ const TO_KILOWATTS: Readonly<Record<string, number>> = {
   GW: 1e6,
 };
 
+/** A power entity in kW, or undefined without a number or a power unit. */
+export function kilowatts(entity: HassEntity | undefined): number | undefined {
+  const value = numericState(entity);
+  const unit = entity?.attributes.unit_of_measurement;
+  const factor = typeof unit === "string" ? TO_KILOWATTS[unit] : undefined;
+  return value !== undefined && factor !== undefined
+    ? value * factor
+    : undefined;
+}
+
 const isUnavailable = (state: string): boolean =>
   state === "unknown" || state === "unavailable";
 

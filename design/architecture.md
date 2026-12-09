@@ -378,6 +378,11 @@ testbar.
   Ansaugtemperatur Verdichter (R3T, `suction_temp`) und Flüssigkeitsleitung Außengerät (R6T,
   `outdoor_liquid_temp`). Bestätigt bei den W1-Geräten (ERLQ016CAW1, RRLQ011CAW1); bei allen anderen
   aufgezeichneten Geräten sind die Bytes immer 0, die Gruppe fehlt dort.
+- Inverter-Leistung (geschätzt, `inverter_power`, kW): Inverter-Primärstrom (0x21 Byte 0–1) × 230 V
+  bei einphasigen Außengeräten (V3), × √3 × 400 V bei dreiphasigen (W1, Strom je Phase: mit den
+  Logs zweier W1-Geräte gibt das einen COP von 3,4–4,5, mit 230 V 10–14), wo die Ströme vorhanden
+  sind; ohne bekanntes Außengerät keine. Ohne Lüfter, Pumpe und Regelung, also etwas zu niedrig;
+  der Name sagt „geschätzt“.
 - Lüfterfaktor (Drehzahl = 0x30 Byte 1 × Faktor): 100 bei den W1-Geräten und ERGA08DAV3, sonst 10;
   RRGA08DAV3 10 nach der Anzeige eines Nutzers (mit 100 zehnfach zu hoch).
 - Einheiten: Kältemitteldruck bar. Durchfluss: 0x62 Byte 9–10
@@ -743,11 +748,22 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
     mit beiden Bussen),
     damit beim Umstellen der Quelle klar bleibt, welcher Bus oben steht und gerechnet wird. Ist die Entity der Quelle deaktiviert, bleibt die erste Zeile leer (Reparatur-
     Meldung, 6.3).
-  - Externe Werte ohne Bus (COP, elektrische Leistung, Raum-Ist, Raum-Soll, Heißgas am Kondensator,
+  - Externe Werte (elektrische Leistung, Raum-Ist, Raum-Soll, Heißgas am Kondensator,
     Heizstab-Leistung): Options-Flow, Schritt „Dashboard“, Abschnitt „Werte aus anderen Entities“,
     je Wert ein Entity-Selector (Domain und Geräteklasse eingeschränkt). Reihenfolge des Schritts:
-    Panel, Debug-Panel, die drei Schalter „beide Busse zeigen“ (nur mit beiden Bussen), Abschnitt
-    „Werte aus anderen Entities“, Info-Box. Raum-Ist und Raum-Soll nehmen auch ein Thermostat (`climate`): das
+    Panel, Debug-Panel, „COP anzeigen“, die drei Schalter „beide Busse zeigen“ (nur mit beiden
+    Bussen), Abschnitt „Werte aus anderen Entities“, Info-Box.
+  - Elektrische Leistung: die gewählte externe Entity, sonst die Inverter-Leistung von UART (6.2,
+    geschätzt); ohne beide keine.
+  - COP: kein eigener Sensor, das Dashboard rechnet thermische Leistung ÷ elektrische Leistung (beide
+    in kW). Nur bei laufendem Verdichter (`compressor_running` an bzw. `compressor_speed` > 0), nicht
+    bei umgekehrtem Kältekreis (Abtauen, Kühlen) und mit beiden Werten > 0; sonst „---“. Schalter
+    „COP anzeigen“ (`show_cop`, Standard an): an steht der COP in der Info-Box fest nach der Leistung
+    (nach der letzten gewählten Zeile von thermischer und elektrischer Leistung, ohne beide am Ende);
+    in der Auswahl der Info-Box gibt es ihn nicht. Ohne elektrische Leistung keine COP-Zeile. Ein
+    Klick öffnet die thermische Leistung. Ältere Einträge (Minor-Version 4): Option `external_cop`
+    entfällt; `show_cop` an, wenn der COP unter den Zeilen der Info-Box stand (oder keine Zeilen
+    gespeichert waren), sonst aus; `cop` fällt aus den Zeilen. Raum-Ist und Raum-Soll nehmen auch ein Thermostat (`climate`): das
     Dashboard zeigt dann dessen Attribut `current_temperature` bzw. `temperature` (bei `heat_cool`
     `target_temp_low`–`target_temp_high`) in der Temperatureinheit von HA, ohne Wert „---“; ein Klick
     öffnet den Thermostat-Dialog.

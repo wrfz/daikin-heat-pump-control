@@ -9,7 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .const import CONF_EXTERNAL_PREFIX, CONF_INFO_ROWS, DOMAIN, Bus
+from .const import CONF_EXTERNAL_PREFIX, CONF_INFO_ROWS, CONF_SHOW_COP, DOMAIN, Bus
 from .entity import bus_unique_id
 from .water import TR, TV, TVBH, WaterDisplay
 
@@ -57,6 +57,8 @@ BUS_VALUES: Final[tuple[BusValue, ...]] = (
         id="temperature_spread", can="temperature_spread", uart="temperature_spread"
     ),
     BusValue(id="thermal_power", can="thermal_power", uart="thermal_power"),
+    # An electric power chosen in the options wins over the estimate.
+    BusValue(id="electric_power", uart="inverter_power"),
     BusValue(id="flow_rate", can="flow_rate", uart="flow_rate"),
     # Without the pump speed (some indoor units) the box shows whether it runs.
     BusValue(
@@ -102,7 +104,6 @@ BUS_VALUES: Final[tuple[BusValue, ...]] = (
 )
 
 EXTERNAL_VALUES: Final[tuple[ExternalValue, ...]] = (
-    ExternalValue(id="cop"),
     ExternalValue(id="electric_power", device_class="power"),
     # A thermostat gives its current or target temperature (attributes).
     ExternalValue(
@@ -127,13 +128,16 @@ INFO_VALUES: Final[tuple[str, ...]] = (
     "room_thermostat",
     "thermal_power",
     "electric_power",
-    "cop",
     "room_temperature",
     "room_setpoint",
 )
 
+# The COP the dashboard computes; a row of the info box after the powers.
+COP: Final = "cop"
+POWER_ROWS: Final = ("thermal_power", "electric_power")
+
 VALUE_IDS: Final[frozenset[str]] = frozenset(
-    [value.id for value in BUS_VALUES] + [value.id for value in EXTERNAL_VALUES]
+    [value.id for value in BUS_VALUES] + [value.id for value in EXTERNAL_VALUES] + [COP]
 )
 
 
@@ -148,6 +152,16 @@ def info_rows(options: Mapping[str, Any]) -> list[str]:
     if not isinstance(rows, list):
         return list(INFO_VALUES)
     return [row for row in dict.fromkeys(rows) if row in INFO_VALUES]
+
+
+def shown_info_rows(options: Mapping[str, Any]) -> list[str]:
+    """Return the rows of the info box with the COP after the powers, if shown."""
+    rows = info_rows(options)
+    if not options.get(CONF_SHOW_COP, True):
+        return rows
+    powers = [index for index, row in enumerate(rows) if row in POWER_ROWS]
+    at = powers[-1] + 1 if powers else len(rows)
+    return [*rows[:at], COP, *rows[at:]]
 
 
 def info_rows_with(rows: list[Any], row: str, after: str) -> list[Any]:

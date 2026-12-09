@@ -774,6 +774,9 @@
       "inv_sec_current": {
         "name": "Inverter secondary current"
       },
+      "inverter_power": {
+        "name": "Inverter power (estimated)"
+      },
       "ip_address": {
         "name": "IP address"
       },
@@ -1247,12 +1250,14 @@
           "show_panel": "Panel in the sidebar",
           "flow_show_other": "Flow (TV): show both buses",
           "return_show_other": "Return (TR): show both buses",
-          "tvbh_show_other": "Backup heater flow (TVBH): show both buses"
+          "tvbh_show_other": "Backup heater flow (TVBH): show both buses",
+          "show_cop": "Show COP"
         },
         "data_description": {
           "info_rows": "Rows of the info box in the order of the selection.",
           "show_debug_panel": "Shows the Daikin Debugger with the CAN and UART communication as a page in the sidebar (administrators only).",
-          "show_panel": "Shows the heat pump dashboard as a page in the sidebar."
+          "show_panel": "Shows the heat pump dashboard as a page in the sidebar.",
+          "show_cop": "Shows the COP (thermal ÷ electric power) in the info box while the compressor runs."
         },
         "description": "Values from other entities and the rows of the info box, used by the panel and every card. The source of flow and return is set under flow and return.",
         "title": "Dashboard",
@@ -1262,7 +1267,6 @@
             "description": "Entities for values the heat pump does not report itself.",
             "data": {
               "external_backup_heater_power": "Backup heater power",
-              "external_cop": "COP",
               "external_electric_power": "Electric power",
               "external_hot_gas_condenser": "Hot gas at the condenser",
               "external_room_setpoint": "Room setpoint",
@@ -1270,8 +1274,7 @@
             },
             "data_description": {
               "external_backup_heater_power": "Power sensor of the backup heater.",
-              "external_cop": "Sensor with the coefficient of performance.",
-              "external_electric_power": "Power sensor of the heat pump.",
+              "external_electric_power": "Power sensor of the heat pump. Without one the estimated inverter power is used.",
               "external_hot_gas_condenser": "Temperature sensor at the condenser inlet.",
               "external_room_setpoint": "Entity with the room setpoint or a thermostat (its target temperature).",
               "external_room_temperature": "Temperature sensor of the room or a thermostat (its current temperature)."
@@ -1308,7 +1311,6 @@
         "room_thermostat": "Room thermostat",
         "thermal_power": "Thermal power",
         "electric_power": "Electric power",
-        "cop": "COP",
         "room_temperature": "Room temperature",
         "room_setpoint": "Room setpoint"
       }
