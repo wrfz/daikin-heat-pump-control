@@ -28,13 +28,21 @@ PREFIX = "daikin_heat_pump_control/debug"
 STORE = f"daikin_heat_pump_control.{ENTRY_ID}.recordings"
 SURVEYED = (0x00, 0x10, 0x60, 0x61)
 OPTIONS = {"outdoor_unit": "RRLQ008CAV3", "uart_protocol": "i"}
+MB = 1024 * 1024
+TOTAL = 32 * 1024 * MB
+# Free bytes of the disk the tests report; a test may lower it.
+DISK = {"free": 10 * 1024 * MB}
 
 
 @pytest.fixture(autouse=True)
 def folder(tmp_path: Path) -> Any:
     """Keep the recordings in a temporary folder; survey a few registers."""
+    DISK["free"] = 10 * 1024 * MB
     with (
         patch.object(recording, "recordings_dir", return_value=tmp_path),
+        patch.object(
+            recording, "_disk_usage", side_effect=lambda _: (DISK["free"], TOTAL)
+        ),
         patch(
             "custom_components.daikin_heat_pump_control.uart_coordinator.RegisterSurvey",
             partial(RegisterSurvey, registers=SURVEYED),
@@ -107,7 +115,16 @@ async def test_record_and_stop(
     response = await _ws(client, {"type": f"{PREFIX}/recordings/subscribe"})
     assert response["success"]
     state = (await client.receive_json())["event"]
-    assert state == {"active": None, "recordings": [], "max": 5}
+    assert state == {
+        "active": None,
+        "recordings": [],
+        "disk": {
+            "free": 10 * 1024 * MB,
+            "total": TOTAL,
+            "recordings": 0,
+            "min_free": 100 * MB,
+        },
+    }
     events: list[Any] = []
 
     assert (await _ws(client, {"type": f"{PREFIX}/recording/start", "minutes": 120}))[
@@ -228,14 +245,47 @@ async def test_stop_during_survey(
     assert data["device"]["outdoor_unit"] == "RRLQ008CAV3"
 
 
-async def test_limits_and_delete(
+async def test_disk_space(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    can_esp: SimulatedEsp,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A recording needs 100 MB free to start and ends below that."""
+    entry = await _setup(hass, can=can_esp)
+    recordings = _recordings(entry)
+    client = await hass_ws_client(hass)
+    start = {"type": f"{PREFIX}/recording/start", "minutes": 60}
+    DISK["free"] = 99 * MB
+    assert (await _ws(client, start))["error"]["code"] == "disk_full"
+    assert recordings.active is None
+    assert recordings.state()["disk"]["free"] == 99 * MB
+
+    DISK["free"] = 100 * MB
+    assert (await _ws(client, start))["success"]
+    await run_bus(hass, freezer, 12)
+    assert recordings.active is not None
+    assert recordings.state()["disk"]["recordings"] > 0
+    DISK["free"] = 80 * MB
+    await run_bus(hass, freezer, 12)
+    await hass.async_block_till_done()
+    assert recordings.active is None
+    [item] = recordings.state()["recordings"]
+    assert item["reason"] == "disk_full"
+    assert item["lines"] > 0
+    assert recordings.state()["disk"]["recordings"] == item["size"]
+    assert "less than 100 MB free" in caplog.text
+
+
+async def test_count_and_delete(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
     hass_storage: dict[str, Any],
     can_esp: SimulatedEsp,
     folder: Path,
 ) -> None:
-    """At most 5 recordings; deleting one removes its file."""
+    """Any number of recordings; deleting one removes its file."""
     ids = [f"202611{day:02d}T100000Z" for day in range(1, 6)]
     hass_storage[STORE] = {
         "version": 1,
@@ -247,25 +297,25 @@ async def test_limits_and_delete(
     entry = await _setup(hass, can=can_esp)
     client = await hass_ws_client(hass)
     start = {"type": f"{PREFIX}/recording/start", "minutes": 60}
-    assert (await _ws(client, start))["error"]["code"] == "too_many"
     assert (await _ws(client, {**start, "minutes": 3}))["error"][
         "code"
     ] == "invalid_format"
     with pytest.raises(recording.RecordingError, match="minutes"):
         await _recordings(entry).async_start(3)
-
-    delete = {"type": f"{PREFIX}/recording/delete"}
-    response = await _ws(client, {**delete, "recording_id": "nope"})
-    assert response["error"]["code"] == "not_found"
-    assert (await _ws(client, {**delete, "recording_id": ids[0]}))["success"]
-    assert not (folder / f"{ids[0]}.json.gz").exists()
-    assert len(_recordings(entry).state()["recordings"]) == 4
-
+    # no limit on the number of recordings
     assert (await _ws(client, start))["success"]
+    delete = {"type": f"{PREFIX}/recording/delete"}
     active = _recordings(entry).state()["active"]["id"]
     response = await _ws(client, {**delete, "recording_id": active})
     assert response["error"]["code"] == "active"
     await _recordings(entry).async_stop()
+    assert len(_recordings(entry).state()["recordings"]) == 6
+
+    response = await _ws(client, {**delete, "recording_id": "nope"})
+    assert response["error"]["code"] == "not_found"
+    assert (await _ws(client, {**delete, "recording_id": ids[0]}))["success"]
+    assert not (folder / f"{ids[0]}.json.gz").exists()
+    assert len(_recordings(entry).state()["recordings"]) == 5
 
 
 async def test_restart_and_unload_end_the_recording(

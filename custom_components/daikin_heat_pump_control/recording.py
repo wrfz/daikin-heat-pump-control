@@ -11,8 +11,9 @@ registers when this instance may run one. The lines go to a part file in
 batches; when the recording ends, the part file becomes a compressed log file
 in the format of the export of the debug panel (head `device` and `lines`).
 
-A recording ends when its time is over, when it is stopped, and when the
-entry is unloaded or Home Assistant stops. A part file left behind (Home
+A recording ends when its time is over, when it is stopped, when the disk
+has less than `MIN_FREE` left, and when the entry is unloaded or Home
+Assistant stops. A recording starts only with at least `MIN_FREE` free. A part file left behind (Home
 Assistant did not stop cleanly) is finished when the entry is set up again.
 """
 
@@ -60,12 +61,13 @@ _LOGGER = logging.getLogger(__name__)
 MINUTES: Final = (1, 10, 30, 60, 120, 300, 720, 1440)
 MAX_MINUTES: Final = max(MINUTES)
 EXTRA_INTERVAL_S: Final = EXTRA_INTERVAL_MS // 1000
-MAX_RECORDINGS: Final = 5
 FLUSH_INTERVAL: Final = timedelta(seconds=10)
 NOTIFY_DELAY: Final = 1.0
 STORAGE_VERSION: Final = 1
 SAVE_DELAY: Final = 10.0
 ID_PATTERN: Final = re.compile(r"^\d{8}T\d{6}Z$")
+# Free space on the disk of the recordings a recording needs to start and run.
+MIN_FREE: Final = 100 * 1024 * 1024
 
 DONE: Final = "done"
 COMPLETE: Final = "complete"
@@ -73,6 +75,7 @@ STOPPED: Final = "stopped"
 RESTART: Final = "restart"
 INTERRUPTED: Final = "interrupted"
 SAVED: Final = "saved"
+DISK_FULL: Final = "disk_full"
 
 type Listener = Callable[[dict[str, Any]], None]
 
@@ -149,6 +152,19 @@ def _recover(part: Path, target: Path) -> tuple[int, float] | None:
     return _finish(part, target), changed
 
 
+def _disk_usage(folder: Path) -> tuple[int, int]:
+    """Return free and total bytes of the disk of a folder (or its nearest parent)."""
+    path = folder
+    while not path.exists() and path != path.parent:
+        path = path.parent
+    usage = shutil.disk_usage(path)
+    return usage.free, usage.total
+
+
+def _size(path: Path) -> int:
+    return path.stat().st_size if path.exists() else 0
+
+
 def _remove(*paths: Path) -> None:
     for path in paths:
         path.unlink(missing_ok=True)
@@ -192,6 +208,9 @@ class Recordings:
         self._listeners: list[Listener] = []
         self._unsub_notify: CALLBACK_TYPE | None = None
         self._lock = asyncio.Lock()
+        # Free and total bytes of the disk, bytes of the running part file.
+        self.disk: tuple[int, int] | None = None
+        self._part_size = 0
 
     # --------------------------------------------------------------- files
 
@@ -231,6 +250,17 @@ class Recordings:
         if changed:
             await self._store.async_save(self._data())
 
+    async def async_refresh_disk(self) -> None:
+        """Read the free space of the disk and the size of the running recording."""
+        self.disk = await self.hass.async_add_executor_job(_disk_usage, self.folder)
+        active = self.active
+        self._part_size = (
+            await self.hass.async_add_executor_job(_size, active.part) if active else 0
+        )
+
+    def _disk_full(self) -> bool:
+        return self.disk is not None and self.disk[0] < MIN_FREE
+
     def _data(self) -> dict[str, Any]:
         return {"items": self.items}
 
@@ -269,7 +299,15 @@ class Recordings:
                 "extra": active.extra,
             },
             "recordings": [item for item in reversed(self.items) if item.get("ended")],
-            "max": MAX_RECORDINGS,
+            "disk": None
+            if self.disk is None
+            else {
+                "free": self.disk[0],
+                "total": self.disk[1],
+                "recordings": self._part_size
+                + sum(item.get("size") or 0 for item in self.items),
+                "min_free": MIN_FREE,
+            },
         }
 
     @callback
@@ -322,8 +360,10 @@ class Recordings:
         if minutes not in MINUTES:
             raise RecordingError("minutes")
         goals = [goal for goal in GOALS if goal in set(goals)]
-        if len(self.items) >= MAX_RECORDINGS:
-            raise RecordingError("too_many")
+        await self.async_refresh_disk()
+        if self._disk_full():
+            self._notify()
+            raise RecordingError(DISK_FULL)
         started = dt_util.utcnow().replace(microsecond=0)
         recording_id = started.strftime("%Y%m%dT%H%M%SZ")
         if self.find(recording_id) is not None:
@@ -521,6 +561,15 @@ class Recordings:
             if final:
                 active.closed = True
             self._save_later()
+        if final or self.active is not active:
+            return
+        await self.async_refresh_disk()
+        if self._disk_full():
+            _LOGGER.warning(
+                "Recording stopped: less than %d MB free on the disk",
+                MIN_FREE // 1024 // 1024,
+            )
+            await self.async_stop(DISK_FULL)
 
     @callback
     def _on_end(self, _now: Any) -> None:
@@ -568,6 +617,7 @@ class Recordings:
         item["ended"] = dt_util.utcnow().replace(microsecond=0).isoformat()
         item["reason"] = reason
         await self._store.async_save(self._data())
+        await self.async_refresh_disk()
         self._notify()
         if (store := self.entry.runtime_data.debug_store) is not None:
             store.async_notify()
@@ -578,11 +628,13 @@ class Recordings:
             raise RecordingError("not_live")
         if self.active is not None:
             raise RecordingError("busy")
-        if len(self.items) >= MAX_RECORDINGS:
-            raise RecordingError("too_many")
         keys = store.keys()
         if not keys["lines"]:
             raise RecordingError("empty")
+        await self.async_refresh_disk()
+        if self._disk_full():
+            self._notify()
+            raise RecordingError(DISK_FULL)
         now = dt_util.utcnow().replace(microsecond=0)
         started = dt_util.utc_from_timestamp(keys["first"] / 1000).replace(
             microsecond=0
@@ -622,6 +674,7 @@ class Recordings:
         }
         self.items.append(item)
         await self._store.async_save(self._data())
+        await self.async_refresh_disk()
         self._notify()
         return item
 
@@ -637,6 +690,7 @@ class Recordings:
         )
         self.items.remove(item)
         await self._store.async_save(self._data())
+        await self.async_refresh_disk()
         self._notify()
 
 

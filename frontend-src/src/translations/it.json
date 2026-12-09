@@ -133,7 +133,7 @@
     "recording_running": "in corso fino a {end}",
     "recording_survey": "Rilevamento dei registri UART {progress}/{total}",
     "recording_not_master": "No: questa istanza non è stata master per tutto il tempo; le richieste (TX) dell'altra istanza mancano nella registrazione.",
-    "recording_list": "Registrazioni ({count}/{max})",
+    "recording_list": "Registrazioni ({count})",
     "recording_empty": "Ancora nessuna registrazione.",
     "recording_col_start": "Inizio",
     "recording_col_duration": "Durata",
@@ -148,7 +148,6 @@
     "recording_delete": "Elimina",
     "recording_delete_confirm": "Eliminare la registrazione del {start}?",
     "recording_error_active": "Una registrazione è già in corso.",
-    "recording_error_too_many": "Troppe registrazioni: eliminane prima una.",
     "recording_error_not_found": "La registrazione non esiste più.",
     "recording_error_not_loaded": "Daikin Heat Pump Control non è caricato.",
     "recording_error_failed": "Non ha funzionato.",
@@ -232,14 +231,18 @@
     "store_error_locked": "Durante una registrazione i dati vengono sempre registrati.",
     "store_error_not_live": "Solo con i dati live.",
     "store_error_busy": "Non possibile durante una registrazione.",
-    "store_error_too_many": "Troppe registrazioni: eliminarne prima una.",
     "store_error_empty": "I dati sono vuoti.",
     "store_error_not_gzip": "non è un file gzip",
     "store_error_unreadable": "il file non è leggibile",
     "store_error_no_lines": "nessuna riga trovata; i dati sono invariati",
     "store_error_too_large": "il file è troppo grande (al massimo 64 MB compresso)",
     "store_error_not_found": "La registrazione non esiste più.",
-    "recording_load_error": "Caricamento non riuscito"
+    "recording_load_error": "Caricamento non riuscito",
+    "recording_disk": "Disco: {free} liberi su {total} · registrazioni: {recordings}",
+    "recording_disk_full": "Meno di {min} liberi: la registrazione non è possibile. Eliminare vecchie registrazioni o liberare spazio.",
+    "recording_reason_disk_full": "disco pieno",
+    "recording_error_disk_full": "Spazio insufficiente sul disco: la registrazione non è possibile.",
+    "store_error_disk_full": "Spazio insufficiente sul disco: il salvataggio non è possibile."
   },
   "short": {
     "hot_water": "Acqua calda"

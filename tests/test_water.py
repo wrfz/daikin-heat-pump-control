@@ -212,7 +212,11 @@ def test_display_defaults(indoor: str | None, source: Bus, show: bool) -> None:
 
 
 def test_display_options() -> None:
-    """Stored options win; the source is always shown; one bus is the source."""
+    """Stored options win; the source is always shown; one bus is the source.
+
+    Showing the other bus is for the dashboard only; the entities are
+    disabled by default only for the CAN readings of shared sensors.
+    """
     display = water_display(
         {"flow_source": "uart", "flow_show_other": False},
         "141532",
@@ -220,9 +224,20 @@ def test_display_options() -> None:
         uart=True,
     )
     assert display.sources == Sources(Bus.UART, Bus.CAN, Bus.CAN)
-    assert display.hidden() == {Bus.CAN: {"tv"}, Bus.UART: set()}
+    assert not display.shown("tv", Bus.CAN)
+    assert display.disabled_by_default() == {Bus.CAN: set(), Bus.UART: set()}
     shared = water_display({}, "RHSX08P50D", can=True, uart=True)
-    assert shared.hidden() == {Bus.CAN: {"tv", "tr", "tvbh"}, Bus.UART: set()}
+    assert shared.disabled_by_default() == {
+        Bus.CAN: {"tv", "tr", "tvbh"},
+        Bus.UART: set(),
+    }
+    shared_can = water_display(
+        {"flow_source": "can"}, "RHSX08P50D", can=True, uart=True
+    )
+    assert shared_can.disabled_by_default() == {
+        Bus.CAN: {"tr", "tvbh"},
+        Bus.UART: set(),
+    }
     only_uart = water_display({"flow_source": "can"}, None, can=False, uart=True)
     assert only_uart.sources == Sources(Bus.UART, Bus.UART, Bus.UART)
 
@@ -230,7 +245,7 @@ def test_display_options() -> None:
 async def test_shared_sensors(
     hass: HomeAssistant, both_esp: SimulatedEsp, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Ultra/ECH2O: UART is the source, the CAN readings are disabled."""
+    """Ultra/ECH2O: UART is the source, new CAN readings are disabled."""
     registry = er.async_get(hass)
     entry = daikin_entry(
         hass,
@@ -238,14 +253,17 @@ async def test_shared_sensors(
         uart=both_esp,
         options={**OPTIONS, "indoor_unit": "RHSX08P50D"},
     )
-    # an installation from before: the CAN readings were enabled
+    # an installation from before: the CAN reading of Tv was enabled and stays
     can_tv = registry.async_get_or_create(
         "sensor", DOMAIN, f"{ENTRY_ID}_can_tv", config_entry=entry
     ).entity_id
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     await run_bus(hass, freezer, FULL_POLL)
-    for key in ("tv", "tr", "tvbh"):
+    entity = registry.async_get(can_tv)
+    assert entity is not None
+    assert entity.disabled_by is None
+    for key in ("tr", "tvbh"):
         entity_id = registry.async_get_entity_id(
             "sensor", DOMAIN, f"{ENTRY_ID}_can_{key}"
         )
@@ -259,18 +277,53 @@ async def test_shared_sensors(
     assert state.attributes["flow_source"] == "uart"
     entities = dashboard_entities(hass, entry)
     assert entities["tv"] == "sensor.daikin_uart_tv"
-    assert "tv_uart" not in entities
-    assert entry.data["water_display_applied"]["tv"] == ["uart", False]
-
-    # enabled again by the user: stays enabled while the settings stay
-    registry.async_update_entity(can_tv, disabled_by=None)
-    await hass.config_entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done()
-    entity = registry.async_get(can_tv)
-    assert entity is not None
-    assert entity.disabled_by is None
-    entities = dashboard_entities(hass, entry)
     assert "tv_uart" not in entities  # the second bus is not shown
+
+
+async def test_show_other_only_for_the_dashboard(
+    hass: HomeAssistant, both_esp: SimulatedEsp
+) -> None:
+    """Hiding the other bus leaves the entities; ones disabled for it come back."""
+    registry = er.async_get(hass)
+    entry = daikin_entry(
+        hass,
+        can=both_esp,
+        uart=both_esp,
+        options={
+            **OPTIONS,
+            "indoor_unit": "141532",
+            "return_source": "uart",
+            "flow_show_other": False,
+            "return_show_other": False,
+            "tvbh_show_other": False,
+        },
+    )
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "water_display_applied": {"tv": ["can", False]}}
+    )
+    # disabled by an earlier version because the other bus was not shown
+    for unique_id in ("uart_tv", "can_tr", "uart_tv_bh"):
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{ENTRY_ID}_{unique_id}",
+            config_entry=entry,
+            disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+        )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    for unique_id in ("uart_tv", "can_tr", "uart_tv_bh"):
+        entity_id = registry.async_get_entity_id(
+            "sensor", DOMAIN, f"{ENTRY_ID}_{unique_id}"
+        )
+        assert entity_id is not None
+        entity = registry.async_get(entity_id)
+        assert entity is not None
+        assert entity.disabled_by is None, unique_id
+    assert "water_display_applied" not in entry.data
+    entities = dashboard_entities(hass, entry)
+    assert "tv_uart" not in entities
+    assert "tr_uart" not in entities
 
 
 async def test_source_disabled_repair(

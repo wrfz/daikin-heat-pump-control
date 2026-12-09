@@ -133,7 +133,7 @@
     "recording_running": "running until {end}",
     "recording_survey": "Survey of the UART registers {progress}/{total}",
     "recording_not_master": "No: this instance was not the master all the time; the requests (TX) of the other instance are missing from the recording.",
-    "recording_list": "Recordings ({count}/{max})",
+    "recording_list": "Recordings ({count})",
     "recording_empty": "No recordings yet.",
     "recording_col_start": "Start",
     "recording_col_duration": "Duration",
@@ -148,7 +148,6 @@
     "recording_delete": "Delete",
     "recording_delete_confirm": "Delete the recording of {start}?",
     "recording_error_active": "A recording is already running.",
-    "recording_error_too_many": "Too many recordings: delete one first.",
     "recording_error_not_found": "The recording no longer exists.",
     "recording_error_not_loaded": "Daikin Heat Pump Control is not loaded.",
     "recording_error_failed": "That did not work.",
@@ -232,14 +231,18 @@
     "store_error_locked": "During a recording the data is always recorded.",
     "store_error_not_live": "Only with live data.",
     "store_error_busy": "Not possible during a recording.",
-    "store_error_too_many": "Too many recordings: please delete one first.",
     "store_error_empty": "The data store is empty.",
     "store_error_not_gzip": "not a gzip file",
     "store_error_unreadable": "the file cannot be read",
     "store_error_no_lines": "no log lines found; the data is unchanged",
     "store_error_too_large": "the file is too large (at most 64 MB compressed)",
     "store_error_not_found": "The recording no longer exists.",
-    "recording_load_error": "Loading failed"
+    "recording_load_error": "Loading failed",
+    "recording_disk": "Disk: {free} free of {total} · recordings: {recordings}",
+    "recording_disk_full": "Less than {min} free: recording is not possible. Please delete old recordings or free up space.",
+    "recording_reason_disk_full": "disk full",
+    "recording_error_disk_full": "Not enough space on the disk: recording is not possible.",
+    "store_error_disk_full": "Not enough space on the disk: saving is not possible."
   },
   "short": {
     "hot_water": "Hot water"

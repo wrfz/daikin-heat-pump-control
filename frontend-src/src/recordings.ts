@@ -64,6 +64,7 @@ export interface RecordingItem {
     | "restart"
     | "interrupted"
     | "saved"
+    | "disk_full"
     | null;
   size: number | null;
   goals_wanted?: Goal[];
@@ -96,7 +97,13 @@ export interface RecordingState {
     } | null;
   } | null;
   recordings: RecordingItem[];
-  max: number;
+  /** Space on the disk of the recordings; recording needs `min_free`. */
+  disk?: {
+    free: number;
+    total: number;
+    recordings: number;
+    min_free: number;
+  } | null;
 }
 
 /** Key of the section settings in the local storage of the browser. */
@@ -168,11 +175,13 @@ export function formatElapsed(ms: number): string {
   );
 }
 
-/** A file size in bytes as kB or MB. */
+/** A size in bytes as kB, MB or GB. */
 export function formatSize(bytes: number | null): string {
   if (bytes === null) return "–";
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} kB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024 * 1024)
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
 }
 
 /**
@@ -445,9 +454,10 @@ export class DaikinDebuggerRecordings extends LitElement {
     const items = state?.recordings ?? [];
     const active = state?.active;
     return html`<div class="list-title">
-        ${this.t("list")
-          .replace("{count}", String(items.length + (active ? 1 : 0)))
-          .replace("{max}", String(state?.max ?? 20))}
+        ${this.t("list").replace(
+          "{count}",
+          String(items.length + (active ? 1 : 0)),
+        )}
       </div>
       ${
         items.length === 0 && !active
@@ -522,6 +532,30 @@ export class DaikinDebuggerRecordings extends LitElement {
       }`;
   }
 
+  /** True while the disk has less free space than a recording needs. */
+  private get diskFull(): boolean {
+    const disk = this.recordings?.disk;
+    return !!disk && disk.free < disk.min_free;
+  }
+
+  private renderDisk() {
+    const disk = this.recordings?.disk;
+    if (!disk) return nothing;
+    return html`<p class="disk">
+        ${this.t("disk")
+          .replace("{free}", formatSize(disk.free))
+          .replace("{total}", formatSize(disk.total))
+          .replace("{recordings}", formatSize(disk.recordings))}
+      </p>
+      ${
+        this.diskFull
+          ? html`<p class="warning disk-full">
+              ${this.t("disk_full").replace("{min}", formatSize(disk.min_free))}
+            </p>`
+          : nothing
+      }`;
+  }
+
   protected override render() {
     const active = this.recordings?.active;
     return html`
@@ -588,14 +622,14 @@ export class DaikinDebuggerRecordings extends LitElement {
                 <button
                   type="button"
                   class="start"
-                  ?disabled=${!!active}
+                  ?disabled=${!!active || this.diskFull}
                   @click=${this.start}
                 >
                   ${this.t("start")}
                 </button>
               </div>
               ${this.error ? html`<p class="warning error">${this.error}</p>` : nothing}
-              ${this.renderList()}
+              ${this.renderDisk()} ${this.renderList()}
             </fieldset>`
           : nothing
       }
@@ -662,8 +696,16 @@ export class DaikinDebuggerRecordings extends LitElement {
       margin: 8px 0 0;
     }
     .empty,
-    .list-title {
+    .list-title,
+    .disk {
       color: var(--secondary-text-color);
+      font-size: 13px;
+    }
+    .disk {
+      margin: 12px 0 0;
+    }
+    .disk-full {
+      margin: 4px 0 0;
       font-size: 13px;
     }
     .list-title {

@@ -30,7 +30,7 @@ const ITEM: RecordingItem = {
   size: 2 * 1024 * 1024,
 };
 
-const IDLE: RecordingState = { active: null, recordings: [ITEM], max: 20 };
+const IDLE: RecordingState = { active: null, recordings: [ITEM] };
 const RUNNING: RecordingState = {
   active: {
     id: "20261130T120000Z",
@@ -41,7 +41,6 @@ const RUNNING: RecordingState = {
     survey: { progress: 3, total: 256 },
   },
   recordings: [],
-  max: 20,
 };
 
 afterEach(() => {
@@ -100,6 +99,7 @@ describe("formatting", () => {
     expect(formatSize(null)).toBe("–");
     expect(formatSize(2048)).toBe("2 kB");
     expect(formatSize(3 * 1024 * 1024)).toBe("3.0 MB");
+    expect(formatSize(12.34 * 1024 * 1024 * 1024)).toBe("12.3 GB");
     expect(formatSpan(35)).toBe("35 min");
     expect(formatSpan(120)).toBe("2 h");
     expect(formatSpan(130)).toBe("2 h 10 min");
@@ -155,12 +155,38 @@ describe("recordings section", () => {
     expect(root(again.element).querySelector("fieldset")).not.toBeNull();
   });
 
+  it("shows the space on the disk and blocks the start below the minimum", async () => {
+    localStorage.setItem(RECORDINGS_KEY, JSON.stringify({ open: true }));
+    const { element, hass } = await section();
+    const MB = 1024 * 1024;
+    const disk = {
+      total: 32 * 1024 * MB,
+      recordings: 85 * MB,
+      min_free: 100 * MB,
+    };
+    await push(element, hass, {
+      ...IDLE,
+      disk: { ...disk, free: 12 * 1024 * MB },
+    });
+    expect(text(element, ".disk").trim()).toBe(
+      "Disk: 12.0 GB free of 32.0 GB · recordings: 85.0 MB",
+    );
+    expect(root(element).querySelector(".disk-full")).toBeNull();
+    const start =
+      root(element).querySelector<HTMLButtonElement>("button.start")!;
+    expect(start.disabled).toBe(false);
+
+    await push(element, hass, { ...IDLE, disk: { ...disk, free: 99 * MB } });
+    expect(text(element, ".disk-full")).toContain("Less than 100.0 MB free");
+    expect(start.disabled).toBe(true);
+  });
+
   it("starts a recording with the chosen duration and lists the finished ones", async () => {
     localStorage.setItem(RECORDINGS_KEY, JSON.stringify({ open: true }));
     const { element, hass } = await section();
     await push(element, hass, IDLE);
     expect(root(element).querySelector("tr.active")).toBeNull();
-    expect(text(element, ".list-title")).toContain("Recordings (1/20)");
+    expect(text(element, ".list-title")).toContain("Recordings (1)");
     const row = text(element, "tbody tr");
     expect(row).toContain("00:30:05");
     expect(row).toContain("1,234");
@@ -240,7 +266,7 @@ describe("recordings section", () => {
     await push(element, hass, RUNNING);
     expect(text(element, ".section")).toMatch(/● 01:02:0\d/);
     expect(root(element).querySelector(".status")).toBeNull();
-    expect(text(element, ".list-title")).toContain("Recordings (1/20)");
+    expect(text(element, ".list-title")).toContain("Recordings (1)");
     const row = text(element, "tbody tr.active");
     expect(row).toMatch(/01:02:0\d/);
     expect(row).toContain("42");
@@ -358,12 +384,12 @@ describe("recordings section", () => {
   it("tells why something did not work", async () => {
     localStorage.setItem(RECORDINGS_KEY, JSON.stringify({ open: true }));
     const { element, hass } = await section({
-      "daikin_heat_pump_control/debug/recording/start": { code: "too_many" },
+      "daikin_heat_pump_control/debug/recording/start": { code: "active" },
       "auth/sign_path": new Error("no"),
     });
     await push(element, hass, IDLE);
     await click(element, "button.start");
-    expect(text(element, ".error")).toContain("Too many recordings");
+    expect(text(element, ".error")).toContain("A recording is already running");
     await click(element, ".download");
     expect(text(element, ".error")).toContain("did not work");
     hass.callWS = () => Promise.reject({});

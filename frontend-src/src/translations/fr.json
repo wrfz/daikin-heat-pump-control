@@ -133,7 +133,7 @@
     "recording_running": "en cours jusqu'à {end}",
     "recording_survey": "Inventaire des registres UART {progress}/{total}",
     "recording_not_master": "Non : cette instance n'était pas maître tout le temps ; les requêtes (TX) de l'autre instance manquent dans l'enregistrement.",
-    "recording_list": "Enregistrements ({count}/{max})",
+    "recording_list": "Enregistrements ({count})",
     "recording_empty": "Aucun enregistrement.",
     "recording_col_start": "Début",
     "recording_col_duration": "Durée",
@@ -148,7 +148,6 @@
     "recording_delete": "Supprimer",
     "recording_delete_confirm": "Supprimer l'enregistrement du {start} ?",
     "recording_error_active": "Un enregistrement est déjà en cours.",
-    "recording_error_too_many": "Trop d'enregistrements : supprimez-en d'abord un.",
     "recording_error_not_found": "L'enregistrement n'existe plus.",
     "recording_error_not_loaded": "Daikin Heat Pump Control n'est pas chargé.",
     "recording_error_failed": "Cela n'a pas fonctionné.",
@@ -232,14 +231,18 @@
     "store_error_locked": "Pendant un enregistrement, les données sont toujours enregistrées.",
     "store_error_not_live": "Uniquement avec les données en direct.",
     "store_error_busy": "Impossible pendant un enregistrement.",
-    "store_error_too_many": "Trop d'enregistrements : veuillez d'abord en supprimer un.",
     "store_error_empty": "Les données sont vides.",
     "store_error_not_gzip": "pas un fichier gzip",
     "store_error_unreadable": "le fichier est illisible",
     "store_error_no_lines": "aucune ligne trouvée ; les données sont inchangées",
     "store_error_too_large": "le fichier est trop grand (64 Mo compressés au plus)",
     "store_error_not_found": "L'enregistrement n'existe plus.",
-    "recording_load_error": "Échec du chargement"
+    "recording_load_error": "Échec du chargement",
+    "recording_disk": "Disque : {free} libres sur {total} · enregistrements : {recordings}",
+    "recording_disk_full": "Moins de {min} libres : l'enregistrement n'est pas possible. Veuillez supprimer d'anciens enregistrements ou libérer de l'espace.",
+    "recording_reason_disk_full": "disque plein",
+    "recording_error_disk_full": "Pas assez d'espace sur le disque : l'enregistrement n'est pas possible.",
+    "store_error_disk_full": "Pas assez d'espace sur le disque : l'enregistrement du jeu de données n'est pas possible."
   },
   "short": {
     "hot_water": "Eau chaude"

@@ -867,7 +867,7 @@ var $e = {
 		recording_running: "läuft bis {end}",
 		recording_survey: "Bestandsaufnahme der UART-Register {progress}/{total}",
 		recording_not_master: "Nein: Diese Instanz war nicht die ganze Zeit Master, die Anfragen (TX) der anderen Instanz fehlen in der Aufzeichnung.",
-		recording_list: "Aufzeichnungen ({count}/{max})",
+		recording_list: "Aufzeichnungen ({count})",
 		recording_empty: "Noch keine Aufzeichnungen.",
 		recording_col_start: "Beginn",
 		recording_col_duration: "Dauer",
@@ -882,7 +882,6 @@ var $e = {
 		recording_delete: "Löschen",
 		recording_delete_confirm: "Aufzeichnung vom {start} löschen?",
 		recording_error_active: "Es läuft schon eine Aufzeichnung.",
-		recording_error_too_many: "Zu viele Aufzeichnungen: bitte zuerst eine löschen.",
 		recording_error_not_found: "Die Aufzeichnung gibt es nicht mehr.",
 		recording_error_not_loaded: "Daikin Heat Pump Control ist nicht geladen.",
 		recording_error_failed: "Das hat nicht geklappt.",
@@ -966,14 +965,18 @@ var $e = {
 		store_error_locked: "Während einer Aufzeichnung läuft die Aufnahme immer.",
 		store_error_not_live: "Nur bei Live-Daten möglich.",
 		store_error_busy: "Während einer Aufzeichnung nicht möglich.",
-		store_error_too_many: "Zu viele Aufzeichnungen: bitte zuerst eine löschen.",
 		store_error_empty: "Der Bestand ist leer.",
 		store_error_not_gzip: "keine gzip-Datei",
 		store_error_unreadable: "die Datei ist nicht lesbar",
 		store_error_no_lines: "keine Log-Zeilen gefunden; der Bestand ist unverändert",
 		store_error_too_large: "die Datei ist zu groß (höchstens 64 MB gepackt)",
 		store_error_not_found: "Die Aufzeichnung gibt es nicht mehr.",
-		recording_load_error: "Laden fehlgeschlagen"
+		recording_load_error: "Laden fehlgeschlagen",
+		recording_disk: "Platte: {free} frei von {total} · Aufzeichnungen: {recordings}",
+		recording_disk_full: "Weniger als {min} frei: Aufzeichnen ist nicht möglich. Bitte alte Aufzeichnungen löschen oder Platz schaffen.",
+		recording_reason_disk_full: "Platte voll",
+		recording_error_disk_full: "Zu wenig Platz auf der Platte: Aufzeichnen ist nicht möglich.",
+		store_error_disk_full: "Zu wenig Platz auf der Platte: Speichern ist nicht möglich."
 	},
 	short: { hot_water: "Warmwasser" },
 	action: {
@@ -1169,7 +1172,7 @@ var $e = {
 		recording_running: "running until {end}",
 		recording_survey: "Survey of the UART registers {progress}/{total}",
 		recording_not_master: "No: this instance was not the master all the time; the requests (TX) of the other instance are missing from the recording.",
-		recording_list: "Recordings ({count}/{max})",
+		recording_list: "Recordings ({count})",
 		recording_empty: "No recordings yet.",
 		recording_col_start: "Start",
 		recording_col_duration: "Duration",
@@ -1184,7 +1187,6 @@ var $e = {
 		recording_delete: "Delete",
 		recording_delete_confirm: "Delete the recording of {start}?",
 		recording_error_active: "A recording is already running.",
-		recording_error_too_many: "Too many recordings: delete one first.",
 		recording_error_not_found: "The recording no longer exists.",
 		recording_error_not_loaded: "Daikin Heat Pump Control is not loaded.",
 		recording_error_failed: "That did not work.",
@@ -1268,14 +1270,18 @@ var $e = {
 		store_error_locked: "During a recording the data is always recorded.",
 		store_error_not_live: "Only with live data.",
 		store_error_busy: "Not possible during a recording.",
-		store_error_too_many: "Too many recordings: please delete one first.",
 		store_error_empty: "The data store is empty.",
 		store_error_not_gzip: "not a gzip file",
 		store_error_unreadable: "the file cannot be read",
 		store_error_no_lines: "no log lines found; the data is unchanged",
 		store_error_too_large: "the file is too large (at most 64 MB compressed)",
 		store_error_not_found: "The recording no longer exists.",
-		recording_load_error: "Loading failed"
+		recording_load_error: "Loading failed",
+		recording_disk: "Disk: {free} free of {total} · recordings: {recordings}",
+		recording_disk_full: "Less than {min} free: recording is not possible. Please delete old recordings or free up space.",
+		recording_reason_disk_full: "disk full",
+		recording_error_disk_full: "Not enough space on the disk: recording is not possible.",
+		store_error_disk_full: "Not enough space on the disk: saving is not possible."
 	},
 	short: { hot_water: "Hot water" },
 	action: {
@@ -1474,7 +1480,7 @@ var $e = {
 			recording_running: "en cours jusqu'à {end}",
 			recording_survey: "Inventaire des registres UART {progress}/{total}",
 			recording_not_master: "Non : cette instance n'était pas maître tout le temps ; les requêtes (TX) de l'autre instance manquent dans l'enregistrement.",
-			recording_list: "Enregistrements ({count}/{max})",
+			recording_list: "Enregistrements ({count})",
 			recording_empty: "Aucun enregistrement.",
 			recording_col_start: "Début",
 			recording_col_duration: "Durée",
@@ -1489,7 +1495,6 @@ var $e = {
 			recording_delete: "Supprimer",
 			recording_delete_confirm: "Supprimer l'enregistrement du {start} ?",
 			recording_error_active: "Un enregistrement est déjà en cours.",
-			recording_error_too_many: "Trop d'enregistrements : supprimez-en d'abord un.",
 			recording_error_not_found: "L'enregistrement n'existe plus.",
 			recording_error_not_loaded: "Daikin Heat Pump Control n'est pas chargé.",
 			recording_error_failed: "Cela n'a pas fonctionné.",
@@ -1573,14 +1578,18 @@ var $e = {
 			store_error_locked: "Pendant un enregistrement, les données sont toujours enregistrées.",
 			store_error_not_live: "Uniquement avec les données en direct.",
 			store_error_busy: "Impossible pendant un enregistrement.",
-			store_error_too_many: "Trop d'enregistrements : veuillez d'abord en supprimer un.",
 			store_error_empty: "Les données sont vides.",
 			store_error_not_gzip: "pas un fichier gzip",
 			store_error_unreadable: "le fichier est illisible",
 			store_error_no_lines: "aucune ligne trouvée ; les données sont inchangées",
 			store_error_too_large: "le fichier est trop grand (64 Mo compressés au plus)",
 			store_error_not_found: "L'enregistrement n'existe plus.",
-			recording_load_error: "Échec du chargement"
+			recording_load_error: "Échec du chargement",
+			recording_disk: "Disque : {free} libres sur {total} · enregistrements : {recordings}",
+			recording_disk_full: "Moins de {min} libres : l'enregistrement n'est pas possible. Veuillez supprimer d'anciens enregistrements ou libérer de l'espace.",
+			recording_reason_disk_full: "disque plein",
+			recording_error_disk_full: "Pas assez d'espace sur le disque : l'enregistrement n'est pas possible.",
+			store_error_disk_full: "Pas assez d'espace sur le disque : l'enregistrement du jeu de données n'est pas possible."
 		},
 		short: { hot_water: "Eau chaude" },
 		action: {
@@ -1777,7 +1786,7 @@ var $e = {
 			recording_running: "in corso fino a {end}",
 			recording_survey: "Rilevamento dei registri UART {progress}/{total}",
 			recording_not_master: "No: questa istanza non è stata master per tutto il tempo; le richieste (TX) dell'altra istanza mancano nella registrazione.",
-			recording_list: "Registrazioni ({count}/{max})",
+			recording_list: "Registrazioni ({count})",
 			recording_empty: "Ancora nessuna registrazione.",
 			recording_col_start: "Inizio",
 			recording_col_duration: "Durata",
@@ -1792,7 +1801,6 @@ var $e = {
 			recording_delete: "Elimina",
 			recording_delete_confirm: "Eliminare la registrazione del {start}?",
 			recording_error_active: "Una registrazione è già in corso.",
-			recording_error_too_many: "Troppe registrazioni: eliminane prima una.",
 			recording_error_not_found: "La registrazione non esiste più.",
 			recording_error_not_loaded: "Daikin Heat Pump Control non è caricato.",
 			recording_error_failed: "Non ha funzionato.",
@@ -1876,14 +1884,18 @@ var $e = {
 			store_error_locked: "Durante una registrazione i dati vengono sempre registrati.",
 			store_error_not_live: "Solo con i dati live.",
 			store_error_busy: "Non possibile durante una registrazione.",
-			store_error_too_many: "Troppe registrazioni: eliminarne prima una.",
 			store_error_empty: "I dati sono vuoti.",
 			store_error_not_gzip: "non è un file gzip",
 			store_error_unreadable: "il file non è leggibile",
 			store_error_no_lines: "nessuna riga trovata; i dati sono invariati",
 			store_error_too_large: "il file è troppo grande (al massimo 64 MB compresso)",
 			store_error_not_found: "La registrazione non esiste più.",
-			recording_load_error: "Caricamento non riuscito"
+			recording_load_error: "Caricamento non riuscito",
+			recording_disk: "Disco: {free} liberi su {total} · registrazioni: {recordings}",
+			recording_disk_full: "Meno di {min} liberi: la registrazione non è possibile. Eliminare vecchie registrazioni o liberare spazio.",
+			recording_reason_disk_full: "disco pieno",
+			recording_error_disk_full: "Spazio insufficiente sul disco: la registrazione non è possibile.",
+			store_error_disk_full: "Spazio insufficiente sul disco: il salvataggio non è possibile."
 		},
 		short: { hot_water: "Acqua calda" },
 		action: {
@@ -5410,7 +5422,7 @@ function rr(e) {
 	return `${tr(Math.floor(t / 3600))}:${tr(Math.floor(t / 60) % 60)}:${tr(t % 60)}`;
 }
 function ir(e) {
-	return e === null ? "–" : e < 1048576 ? `${(e / 1024).toFixed(0)} kB` : `${(e / 1024 / 1024).toFixed(1)} MB`;
+	return e === null ? "–" : e < 1048576 ? `${(e / 1024).toFixed(0)} kB` : e < 0x40000000 ? `${(e / 1024 / 1024).toFixed(1)} MB` : `${(e / 1024 / 1024 / 1024).toFixed(1)} GB`;
 }
 var Z = class extends E {
 	constructor(...e) {
@@ -5560,7 +5572,7 @@ var Z = class extends E {
 	renderList() {
 		let e = this.recordings, t = e?.recordings ?? [], n = e?.active;
 		return x`<div class="list-title">
-        ${this.t("list").replace("{count}", String(t.length + +!!n)).replace("{max}", String(e?.max ?? 20))}
+        ${this.t("list").replace("{count}", String(t.length + +!!n))}
       </div>
       ${t.length === 0 && !n ? x`<p class="empty">${this.t("empty")}</p>` : x`<table>
               <thead>
@@ -5616,6 +5628,19 @@ var Z = class extends E {
               </tbody>
             </table>`}`;
 	}
+	get diskFull() {
+		let e = this.recordings?.disk;
+		return !!e && e.free < e.min_free;
+	}
+	renderDisk() {
+		let e = this.recordings?.disk;
+		return e ? x`<p class="disk">
+        ${this.t("disk").replace("{free}", ir(e.free)).replace("{total}", ir(e.total)).replace("{recordings}", ir(e.recordings))}
+      </p>
+      ${this.diskFull ? x`<p class="warning disk-full">
+              ${this.t("disk_full").replace("{min}", ir(e.min_free))}
+            </p>` : C}` : C;
+	}
 	render() {
 		let e = this.recordings?.active;
 		return x`
@@ -5667,14 +5692,14 @@ var Z = class extends E {
                 <button
                   type="button"
                   class="start"
-                  ?disabled=${!!e}
+                  ?disabled=${!!e || this.diskFull}
                   @click=${this.start}
                 >
                   ${this.t("start")}
                 </button>
               </div>
               ${this.error ? x`<p class="warning error">${this.error}</p>` : C}
-              ${this.renderList()}
+              ${this.renderDisk()} ${this.renderList()}
             </fieldset>` : C}
     `;
 	}
@@ -5739,8 +5764,16 @@ var Z = class extends E {
       margin: 8px 0 0;
     }
     .empty,
-    .list-title {
+    .list-title,
+    .disk {
       color: var(--secondary-text-color);
+      font-size: 13px;
+    }
+    .disk {
+      margin: 12px 0 0;
+    }
+    .disk-full {
+      margin: 4px 0 0;
       font-size: 13px;
     }
     .list-title {

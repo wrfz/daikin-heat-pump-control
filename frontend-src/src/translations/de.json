@@ -133,7 +133,7 @@
     "recording_running": "läuft bis {end}",
     "recording_survey": "Bestandsaufnahme der UART-Register {progress}/{total}",
     "recording_not_master": "Nein: Diese Instanz war nicht die ganze Zeit Master, die Anfragen (TX) der anderen Instanz fehlen in der Aufzeichnung.",
-    "recording_list": "Aufzeichnungen ({count}/{max})",
+    "recording_list": "Aufzeichnungen ({count})",
     "recording_empty": "Noch keine Aufzeichnungen.",
     "recording_col_start": "Beginn",
     "recording_col_duration": "Dauer",
@@ -148,7 +148,6 @@
     "recording_delete": "Löschen",
     "recording_delete_confirm": "Aufzeichnung vom {start} löschen?",
     "recording_error_active": "Es läuft schon eine Aufzeichnung.",
-    "recording_error_too_many": "Zu viele Aufzeichnungen: bitte zuerst eine löschen.",
     "recording_error_not_found": "Die Aufzeichnung gibt es nicht mehr.",
     "recording_error_not_loaded": "Daikin Heat Pump Control ist nicht geladen.",
     "recording_error_failed": "Das hat nicht geklappt.",
@@ -232,14 +231,18 @@
     "store_error_locked": "Während einer Aufzeichnung läuft die Aufnahme immer.",
     "store_error_not_live": "Nur bei Live-Daten möglich.",
     "store_error_busy": "Während einer Aufzeichnung nicht möglich.",
-    "store_error_too_many": "Zu viele Aufzeichnungen: bitte zuerst eine löschen.",
     "store_error_empty": "Der Bestand ist leer.",
     "store_error_not_gzip": "keine gzip-Datei",
     "store_error_unreadable": "die Datei ist nicht lesbar",
     "store_error_no_lines": "keine Log-Zeilen gefunden; der Bestand ist unverändert",
     "store_error_too_large": "die Datei ist zu groß (höchstens 64 MB gepackt)",
     "store_error_not_found": "Die Aufzeichnung gibt es nicht mehr.",
-    "recording_load_error": "Laden fehlgeschlagen"
+    "recording_load_error": "Laden fehlgeschlagen",
+    "recording_disk": "Platte: {free} frei von {total} · Aufzeichnungen: {recordings}",
+    "recording_disk_full": "Weniger als {min} frei: Aufzeichnen ist nicht möglich. Bitte alte Aufzeichnungen löschen oder Platz schaffen.",
+    "recording_reason_disk_full": "Platte voll",
+    "recording_error_disk_full": "Zu wenig Platz auf der Platte: Aufzeichnen ist nicht möglich.",
+    "store_error_disk_full": "Zu wenig Platz auf der Platte: Speichern ist nicht möglich."
   },
   "short": {
     "hot_water": "Warmwasser"

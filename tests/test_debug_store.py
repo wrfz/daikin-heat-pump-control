@@ -600,6 +600,10 @@ async def test_store_save_export_and_failed_load(
         empty = await _ws(client, {"type": f"{PREFIX}/store/save"})
         assert empty["error"]["code"] == "empty"
         await run_bus(hass, freezer, 20)
+        with patch.object(recording, "_disk_usage", return_value=(50 << 20, 1 << 35)):
+            full = await _ws(client, {"type": f"{PREFIX}/store/save"})
+        assert full["error"]["code"] == "disk_full"
+        assert not recordings.items
         saved = await _ws(client, {"type": f"{PREFIX}/store/save"})
         assert saved["success"]
         [item] = recordings.items
@@ -637,15 +641,9 @@ async def test_store_save_export_and_failed_load(
         assert store.keys()["lines"] == lines
         assert not store.path.with_suffix(".load").exists()
 
-        # too many recordings
-        for index in range(4):
-            recordings.items.append({**item, "id": f"2026010{index}T000000Z"})
         await store.async_clear()
         assert store.recording is True
         await run_bus(hass, freezer, 5)
-        full = await _ws(client, {"type": f"{PREFIX}/store/save"})
-        assert full["error"]["code"] == "too_many"
-        recordings.items = [item]
         await recordings.async_start(1)
         running = await _ws(client, {"type": f"{PREFIX}/store/save"})
         assert running["error"]["code"] == "busy"

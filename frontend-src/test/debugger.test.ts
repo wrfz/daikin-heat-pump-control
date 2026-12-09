@@ -631,12 +631,14 @@ describe("debugger panel", () => {
 
   it("tells why an action did not work", async () => {
     const { element, hass } = await panel({
-      [`${P}/store/save`]: { code: "too_many" },
+      [`${P}/store/save`]: { code: "busy" },
       [`${P}/store/record`]: { code: "strange" },
       "auth/sign_path": new Error("no"),
     });
     await click(element, ".save");
-    expect(text(element, ".info.error")).toContain("Too many recordings");
+    expect(text(element, ".info.error")).toContain(
+      "Not possible during a recording",
+    );
     await click(element, ".record-stop");
     expect(text(element, ".info.error")).toContain("did not work (strange)");
     await click(element, ".export");

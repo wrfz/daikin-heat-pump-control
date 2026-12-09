@@ -389,7 +389,7 @@ async def async_setup_entry(
         if description.bus is None or description.bus in node.assigned_buses
     ]
     display = entry.runtime_data.water_display
-    hidden = display.hidden() if display is not None else {}
+    hidden = display.disabled_by_default() if display is not None else {}
     if (coordinator := entry.runtime_data.can) is not None:
         can_hidden = hidden.get(Bus.CAN, set())
         entities.extend(
@@ -418,7 +418,7 @@ def uart_sensors(
 ) -> list[SensorEntityDescription]:
     """Return the sensors the outdoor unit offers in the protocol in use.
 
-    `hidden` are the measurements not shown on UART: disabled by default.
+    `hidden` are the measurements disabled by default on UART.
     """
     protocol = coordinator.protocol
     descriptions: list[SensorEntityDescription] = []

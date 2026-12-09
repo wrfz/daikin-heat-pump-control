@@ -219,8 +219,8 @@ def _recordings(
 @websocket_api.websocket_command(
     {probatio.Required("type"): f"{DOMAIN}/debug/recordings/subscribe"}
 )
-@callback
-def ws_recordings_subscribe(
+@websocket_api.async_response
+async def ws_recordings_subscribe(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
@@ -228,6 +228,7 @@ def ws_recordings_subscribe(
     """Send the running recording and the list now and whenever they change."""
     if (recordings := _recordings(hass, connection, msg["id"])) is None:
         return
+    await recordings.async_refresh_disk()
 
     @callback
     def _state(state: dict[str, Any]) -> None:

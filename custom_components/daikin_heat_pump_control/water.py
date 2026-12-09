@@ -138,10 +138,12 @@ SOURCED: Final[dict[str, tuple[str, str, str]]] = {
 
 @dataclass(frozen=True, slots=True)
 class WaterDisplay:
-    """Sources of Tv, Tr and TvBH and whether the other bus is shown too."""
+    """Sources of Tv, Tr and TvBH and whether the dashboard shows the other bus too."""
 
     sources: Sources
     show_other: Mapping[str, bool]
+    # Both buses read the same sensors (the CAN entities are disabled by default).
+    shared: bool = False
 
     def entity_key(self, name: str, bus: Bus) -> str:
         """Return the key of the entity of a measurement on a bus."""
@@ -151,24 +153,27 @@ class WaterDisplay:
         return key
 
     def shown(self, name: str, bus: Bus) -> bool:
-        """Return True when the entity of a measurement on a bus is shown."""
+        """Return True when the dashboard shows a measurement on a bus."""
         return self.sources.of(name) is bus or self.show_other.get(name, True)
 
-    def hidden(self) -> dict[Bus, set[str]]:
-        """Return the entity keys of each bus that are not shown."""
-        hidden: dict[Bus, set[str]] = {Bus.CAN: set(), Bus.UART: set()}
-        for name in SOURCED:
-            for bus in (Bus.CAN, Bus.UART):
-                if not self.shown(name, bus):
-                    hidden[bus].add(self.entity_key(name, bus))
-        return hidden
-
-    def applied(self) -> dict[str, list[Any]]:
-        """Return the settings as stored after they were applied to the entities."""
+    def settings(self) -> dict[str, list[Any]]:
+        """Return source and whether the other bus is shown, per measurement."""
         return {
             name: [str(self.sources.of(name)), self.show_other.get(name, True)]
             for name in SOURCED
         }
+
+    def disabled_by_default(self) -> dict[Bus, set[str]]:
+        """Return the entity keys of each bus that are disabled by default.
+
+        Only with shared sensors: the CAN readings that are not the source.
+        """
+        disabled: dict[Bus, set[str]] = {Bus.CAN: set(), Bus.UART: set()}
+        if self.shared:
+            for name in SOURCED:
+                if self.sources.of(name) is not Bus.CAN:
+                    disabled[Bus.CAN].add(self.entity_key(name, Bus.CAN))
+        return disabled
 
 
 def water_display(
@@ -192,7 +197,7 @@ def water_display(
         buses[name] = source_option(value) if value is not None else default_source
         shown = options.get(show_key)
         show[name] = shown if isinstance(shown, bool) else not shared
-    return WaterDisplay(Sources(buses[TV], buses[TR], buses[TVBH]), show)
+    return WaterDisplay(Sources(buses[TV], buses[TR], buses[TVBH]), show, shared)
 
 
 def needed_inputs(

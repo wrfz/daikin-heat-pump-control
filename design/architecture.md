@@ -576,13 +576,14 @@ verwendet, wenn eingeschickte Logs sie belegen.
   - Standards je Innengerät (`water_sensors`, gelten, solange die Option nicht gespeichert ist):
     `separate` und ohne Innengerät: Quelle CAN, anderer Bus an (Tv, Tr, Tv<sub>BH</sub>); `shared`:
     Quelle UART, anderer Bus aus (CAN aus, derselbe Fühler doppelt). Alle Felder bleiben änderbar.
-  - Entities: Der andere Bus ist bei „aus“ standardmäßig deaktiviert, bei „an“ aktiv; die Quelle
-    ist immer standardmäßig aktiv. Ändert sich die Einstellung (auch die erste Anwendung der
-    Standards bei bestehenden Installationen), zieht die Integration die Entities einmal nach: „aus“
-    deaktiviert die Entity des anderen Busses (`disabled_by: integration`), „an“ und die Quelle
-    aktivieren eine von der Integration deaktivierte. Die zuletzt angewendete Einstellung steht im
-    Eintrag (`water_display_applied`); was der Nutzer danach in HA schaltet, bleibt bis zur nächsten
-    Änderung. Eine deaktivierte Entity des anderen Busses wird nicht abgefragt.
+  - „Anderen Bus zusätzlich anzeigen“ wirkt nur auf das Dashboard (zweite Zeile mit Bus-Kennung),
+    nie auf die Entities. Ob eine Entity neu angelegt aktiv ist, hängt nur vom Innengerät ab:
+    getrennte Fühler (`separate`) und ohne Innengerät beide Busse aktiv; gemeinsame Fühler (`shared`)
+    der CAN-Wert deaktiviert, außer er ist die Quelle (derselbe Fühler doppelt). Die Quelle ist immer
+    aktiv. Eine von der Integration deaktivierte Entity, die nach dieser Regel aktiv ist, schaltet die
+    Integration beim Laden wieder ein (wie bei allen Entities, die standardmäßig aktiv geworden
+    sind); was der Nutzer ausgeschaltet hat, bleibt aus. Eine deaktivierte Entity des anderen Busses
+    wird nicht abgefragt.
   - Ist die Entity einer Quelle in HA deaktiviert, wird weiter mit ihr gerechnet (intern
     abgefragt), kein stiller Wechsel; Reparatur-Meldung „Quelle deaktiviert“ je Größe mit „Beheben“:
     Quelle auf den anderen Bus stellen (wenn dessen Entity aktiv ist) oder die Entity wieder
@@ -1034,11 +1035,17 @@ das Debug-Panel offen bleibt und ohne die Liste im Browser zu füllen.
   Ältere Aufzeichnungen ohne `contents` zeigen „–“.
 - Ende: nach der Höchstdauer (`done`, Anzeige „vollständig“; mit offenen Zielen „Höchstdauer
   erreicht, Ziele offen“), Ziele erreicht (`complete`), per Knopf (`stopped`, „abgebrochen“), beim Entladen
-  des Eintrags oder Stopp von Home Assistant (`restart`, „unterbrochen“). Eine beim
+  des Eintrags oder Stopp von Home Assistant (`restart`, „unterbrochen“), bei weniger als 100 MB
+  frei auf der Platte (`disk_full`, „Platte voll“, geprüft bei jedem Schreiben, Warnung im Log). Eine beim
   Einrichten gefundene offene Datei (Absturz) wird abgeschlossen (`interrupted`, ebenfalls
   „unterbrochen“, Ende = letzte Änderung der Datei).
-- Höchstens 5 Aufzeichnungen (auch gespeicherte Live-Bestände, Grund `saved` „gespeichert“, 10.4);
-  danach startet bzw. speichert keine neue (`too_many`), bis eine gelöscht ist.
+- Die Zahl der Aufzeichnungen ist nicht begrenzt (auch gespeicherte Live-Bestände, Grund `saved`
+  „gespeichert“, 10.4); alte löscht der Nutzer selbst. Grenze ist der Platz: Starten und Speichern
+  nur mit mindestens 100 MB frei auf der Platte der Aufzeichnungen, sonst Fehler `disk_full`. Der
+  Abschnitt zeigt den Platz („Platte: 12,3 GB frei von 32,0 GB · Aufzeichnungen: 85 MB“; Zustand
+  `disk` mit `free`, `total`, `recordings` (Summe der Dateien samt laufender), `min_free`; gelesen
+  beim Abonnieren, beim Schreiben einer laufenden Aufzeichnung und nach jeder Änderung der Liste).
+  Unter 100 MB steht darunter eine Meldung, und der Start-Knopf ist gesperrt.
 - WebSocket (nur Admins): `debug/recordings/subscribe` (Zustand jetzt und bei Änderung, Zeilenzahl
   höchstens einmal je Sekunde), `debug/recording/start` (`minutes`: 1, 10, 30, 60, 120, 300 oder
   `"complete"`), `debug/recording/stop`,
@@ -1127,7 +1134,7 @@ ausgeschaltetem Debug-Panel):
   wie oben, unabhängig von Zeitraum und Filtern.
 - Als Aufzeichnung speichern (nur `live`, nicht während einer Aufzeichnung): der Bestand wird
   eine neue Aufzeichnung der Ablage (10.2; Beginn = älteste Zeile, Ende = jetzt, Grund `saved`
-  „gespeichert“, `contents`, `goals` und `master` leer); zählt zu den höchstens 5 (`too_many`).
+  „gespeichert“, `contents`, `goals` und `master` leer).
 - WebSocket (nur Admins; ohne Debug-Panel Fehler `no_store`):
   - `debug/store/subscribe` → Zustand jetzt und bei Änderung (höchstens einmal je Sekunde): `source`,
     `name`, `recording` (Aufnahme an/aus), `recording_locked` (Aufzeichnung läuft), `first`,
@@ -1138,7 +1145,7 @@ ausgeschaltetem Debug-Panel):
     Aufzeichnung, `not_live` bei einer geladenen Quelle).
   - `debug/store/clear` (leert; bei `recording`/`import` zurück zu Live mit Aufnahme an),
     `debug/store/load` mit `recording_id` (`not_found`), `debug/store/save` (`not_live`, `busy`,
-    `too_many`).
+    `empty`, `disk_full`).
   - `debug/lines` mit `before` bzw. `after` (ms), `limit` (1–1000), `buses`, `text`, `calc`
     (false: ohne `calc`-Zeilen) → `lines`
     (älteste zuerst; ohne `after` die neuesten vor `before`), `more_before`, `more_after`. `text`
@@ -1404,7 +1411,7 @@ Tests und Frontend-Build.
 | Debug-Panel | Option „Debug Panel in der Seitenleiste“ (Standard aus), nur Admins; Zeilen in der Integration erzeugt, nur solange jemand zuhört (10.1) |
 | Datenbestand des Debuggers | eine Quelle zur Zeit im Backend (Live mit Aufnahme Start/Stopp, geladene Aufzeichnung, Import); Log und Kennlinien sind Ansichten darauf, gemeinsamer Zeitraum als Filter; Export des ganzen Bestands; Live als Aufzeichnung speicherbar (10.4) |
 | Gerätedaten | Innen- und Außengerät per Auswahl im Options-Flow (Innengerät: Protokoll, Schritt von T-WW-Soll, Abtauoptimierung, sonst Anzeige, Diagnose, Export); Bestandsaufnahme aller 256 UART-Register zu Beginn jeder Aufzeichnung, nur Master; keine Werte aus anderen Projekten, Bedeutungen nur aus eingeschickten Logs (6.2.1) |
-| Aufzeichnung | in der Integration, Höchstdauer 1/10/30 min, 1/2/5/12/24 h, dazu wählbare Ziele (Warmwasser, 30 min Heizen, Abtauen unter 7 °C; Ende, sobald erreicht, + 20 min, die Höchstdauer gewinnt), CAN + UART, mit Bestandsaufnahme am Anfang, gzip-Datei im Export-Format, höchstens 5, Ende bei Neustart (10.2) |
+| Aufzeichnung | in der Integration, Höchstdauer 1/10/30 min, 1/2/5/12/24 h, dazu wählbare Ziele (Warmwasser, 30 min Heizen, Abtauen unter 7 °C; Ende, sobald erreicht, + 20 min, die Höchstdauer gewinnt), CAN + UART, mit Bestandsaufnahme am Anfang, gzip-Datei im Export-Format, Anzahl unbegrenzt, nur mit mindestens 100 MB frei (Anzeige des Platzes), Ende bei Neustart (10.2) |
 | Inhalt einer Aufzeichnung | Heizen, WW und Abtauen während der Aufnahme gezählt (`contents`); „TX / Master“ ja/nein; beides in Liste und Datei (10.2) |
 | Zusatzregister | in der Aufzeichnung alle UART-Register mit gültiger Antwort der Bestandsaufnahme, die nicht regulär laufen, 1/min im selben Planer, dekodiert soweit bekannt; nur UART, keine Bestandsaufnahme beim CAN (6.2, 10.2) |
 | CAN-Senden im Debugger | nur Leseanfragen, nur Entwicklungsinstanz (HA-Version mit `dev`), über die Warteschlange des Planers (10.3) |

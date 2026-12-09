@@ -691,20 +691,6 @@
           }),
         }),
         'uart_node': 'aa:bb:cc:00:00:02',
-        'water_display_applied': dict({
-          'tr': list([
-            'can',
-            True,
-          ]),
-          'tv': list([
-            'can',
-            True,
-          ]),
-          'tvbh': list([
-            'can',
-            True,
-          ]),
-        }),
       }),
       'options': dict({
         'outdoor_unit': 'RRLQ008CAV3',

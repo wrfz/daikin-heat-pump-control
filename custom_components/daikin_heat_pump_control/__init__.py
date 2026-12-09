@@ -180,9 +180,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         can=has_can,
         uart=uart_setup is not None,
     )
-    hidden = display.hidden()
-    if has_can and uart_setup is not None:
-        _async_apply_water_display(hass, entry, display)
+    hidden = display.disabled_by_default()
+    if CONF_WATER_DISPLAY_APPLIED in entry.data:
+        # stored when the display settings switched entities; they no longer do
+        data = {**entry.data}
+        del data[CONF_WATER_DISPLAY_APPLIED]
+        hass.config_entries.async_update_entry(entry, data=data)
     sources = display.sources
     water_active = (
         _active_keys(hass, entry, water_bus, water_defaults)
@@ -395,39 +398,6 @@ def _uart_setup(entry: DaikinConfigEntry) -> _UartSetup:
     )
 
 
-@callback
-def _async_apply_water_display(
-    hass: HomeAssistant, entry: DaikinConfigEntry, display: water.WaterDisplay
-) -> None:
-    """Enable or disable the Tv, Tr and TvBH entities once the settings change.
-
-    A measurement not shown on a bus gets its entity disabled by the
-    integration; a shown one gets it enabled if the integration disabled it.
-    What the user switches afterwards stays until the next change.
-    """
-    applied = display.applied()
-    if entry.data.get(CONF_WATER_DISPLAY_APPLIED) == applied:
-        return
-    registry = er.async_get(hass)
-    for name in water.SOURCED:
-        for bus in (Bus.CAN, Bus.UART):
-            unique_id = bus_unique_id(entry, bus, display.entity_key(name, bus))
-            entity_id = registry.async_get_entity_id(Platform.SENSOR, DOMAIN, unique_id)
-            if entity_id is None or (entity := registry.async_get(entity_id)) is None:
-                continue
-            if display.shown(name, bus):
-                if entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION:
-                    registry.async_update_entity(entity_id, disabled_by=None)
-            elif entity.disabled_by is None:
-                _LOGGER.info("Disabling %s, not shown in flow and return", entity_id)
-                registry.async_update_entity(
-                    entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
-                )
-    hass.config_entries.async_update_entry(
-        entry, data={**entry.data, CONF_WATER_DISPLAY_APPLIED: applied}
-    )
-
-
 def _water_needs(active: set[str], sources: Sources, main: Bus, bus: Bus) -> set[str]:
     """Return the keys a bus polls or keeps for the water side."""
     needed = water.needed_inputs(active, sources, bus, main)
@@ -451,7 +421,7 @@ def _create_uart(
 
     `water_active` are the keys the water side needs from UART; `water_keys`
     are its values when they keep the UART unique ids (no CAN); `hidden` are
-    the measurements not shown on this bus (disabled by default).
+    the measurements disabled by default on this bus.
     """
     unit, indoor, protocol = setup.unit, setup.indoor, setup.protocol
     entities = {
