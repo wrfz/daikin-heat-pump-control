@@ -732,6 +732,11 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
   Modul im Frontend (`add_extra_js_url`) – die Card ist damit ohne Lovelace-Ressource verfügbar.
 - **Panel** in der Seitenleiste (abschaltbar im Options-Flow), **Card** `custom:daikin-heat-pump-card`
   für eigene Dashboards; beide nutzen dieselbe Darstellung. Der Nutzer wählt, was er nutzt.
+- Größe im Panel und in einer Card in einer Panel-Ansicht: im Hochformat (`orientation: portrait`,
+  gleich welche Breite) füllt das Schaubild die sichtbare Höhe unter der Kopfleiste und lässt sich
+  seitlich scrollen; im Querformat passt es ganz hinein (volle Breite, höchstens die sichtbare
+  Höhe, dann mittig). Sichtbare Höhe = `100dvh` (ohne die Adressleiste mobiler Browser) minus
+  Kopfleiste.
 - Keine Entity-Zuordnung in Card oder Panel: alles Inhaltliche wird zentral in der Integration
   eingestellt, damit jede Ansicht dasselbe zeigt.
   - Bus-Werte automatisch: WebSocket-Befehl `daikin_heat_pump_control/entities` liefert Wert-ID →

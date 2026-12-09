@@ -52,7 +52,7 @@ export class DaikinHeatPumpCard extends LitElement {
 
   static override styles = css`
     :host {
-      --daikin-view-height: calc(100vh - var(--header-height, 56px));
+      --daikin-view-height: calc(100dvh - var(--header-height, 56px));
     }
     ha-card {
       overflow: hidden;

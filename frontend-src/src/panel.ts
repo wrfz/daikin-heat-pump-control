@@ -132,10 +132,10 @@ export class DaikinHeatPumpPanel extends LitElement {
   static override styles = css`
     :host {
       display: block;
-      min-height: 100vh;
+      min-height: 100dvh;
       background: var(--primary-background-color);
       color: var(--primary-text-color);
-      --daikin-view-height: calc(100vh - var(--header-height, 56px) - 32px);
+      --daikin-view-height: calc(100dvh - var(--header-height, 56px) - 32px);
     }
     .toolbar {
       display: flex;
@@ -157,7 +157,7 @@ export class DaikinHeatPumpPanel extends LitElement {
     }
     dialog {
       width: min(560px, calc(100vw - 32px));
-      max-height: calc(100vh - 64px);
+      max-height: calc(100dvh - 64px);
       border: none;
       border-radius: var(--ha-dialog-border-radius, 24px);
       background: var(--card-background-color, var(--primary-background-color));
@@ -199,11 +199,11 @@ export class DaikinHeatPumpPanel extends LitElement {
       color: var(--text-primary-color);
       border-color: var(--primary-color);
     }
-    /* Phones in portrait: the schematic takes the whole height below the
+    /* Portrait: the schematic takes the whole visible height below the
        toolbar (see the view). */
-    @media (max-width: 767px) {
+    @media (orientation: portrait) {
       :host {
-        --daikin-view-height: calc(100vh - var(--header-height, 56px));
+        --daikin-view-height: calc(100dvh - var(--header-height, 56px));
       }
       .content {
         padding: 0;

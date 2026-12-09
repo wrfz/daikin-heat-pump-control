@@ -715,7 +715,7 @@ var Ye = "daikin-heat-pump-card", Xe = "daikin-heat-pump-card-editor", Ze = clas
 	static {
 		this.styles = o`
     :host {
-      --daikin-view-height: calc(100vh - var(--header-height, 56px));
+      --daikin-view-height: calc(100dvh - var(--header-height, 56px));
     }
     ha-card {
       overflow: hidden;
@@ -3030,10 +3030,10 @@ var qt = 500, U = class e extends D {
       width: 100%;
       height: auto;
     }
-    /* Panel and card in a panel view: on wide screens the full width, at most
-       the page height (then centred); on narrow screens (phones in portrait)
-       the full height, so every value stays readable without zooming, and the
-       sides can be scrolled. */
+    /* Panel and card in a panel view: in landscape the full width, at most
+       the visible height (then centred); in portrait the full visible height,
+       so every value stays readable without zooming, and the sides can be
+       scrolled. */
     :host([fit]) .schema {
       max-height: var(--daikin-view-height, none);
       overflow: auto;
@@ -3042,7 +3042,11 @@ var qt = 500, U = class e extends D {
     :host([fit]) .schema svg {
       max-height: var(--daikin-view-height, none);
     }
-    @media (max-width: 767px) {
+    @media (orientation: portrait) {
+      /* exactly the visible height: only sideways */
+      :host([fit]) .schema {
+        overflow-y: hidden;
+      }
       :host([fit]) .schema svg {
         width: auto;
         max-width: none;
@@ -5933,10 +5937,10 @@ var ur = "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,
 		this.styles = o`
     :host {
       display: block;
-      min-height: 100vh;
+      min-height: 100dvh;
       background: var(--primary-background-color);
       color: var(--primary-text-color);
-      --daikin-view-height: calc(100vh - var(--header-height, 56px) - 32px);
+      --daikin-view-height: calc(100dvh - var(--header-height, 56px) - 32px);
     }
     .toolbar {
       display: flex;
@@ -5958,7 +5962,7 @@ var ur = "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,
     }
     dialog {
       width: min(560px, calc(100vw - 32px));
-      max-height: calc(100vh - 64px);
+      max-height: calc(100dvh - 64px);
       border: none;
       border-radius: var(--ha-dialog-border-radius, 24px);
       background: var(--card-background-color, var(--primary-background-color));
@@ -6000,11 +6004,11 @@ var ur = "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,
       color: var(--text-primary-color);
       border-color: var(--primary-color);
     }
-    /* Phones in portrait: the schematic takes the whole height below the
+    /* Portrait: the schematic takes the whole visible height below the
        toolbar (see the view). */
-    @media (max-width: 767px) {
+    @media (orientation: portrait) {
       :host {
-        --daikin-view-height: calc(100vh - var(--header-height, 56px));
+        --daikin-view-height: calc(100dvh - var(--header-height, 56px));
       }
       .content {
         padding: 0;
