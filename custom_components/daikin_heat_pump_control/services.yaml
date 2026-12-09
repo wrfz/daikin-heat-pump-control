@@ -9,3 +9,43 @@ send_raw_can:
       selector:
         config_entry:
           integration: daikin_heat_pump_control
+set_time_program:
+  fields:
+    program:
+      required: true
+      example: hot_water_1
+      selector:
+        select:
+          translation_key: time_program
+          options:
+            - heating_1
+            - heating_2
+            - hot_water_1
+            - hot_water_2
+            - circulation
+    days:
+      required: true
+      example: mon_sun
+      selector:
+        select:
+          translation_key: time_program_days
+          options:
+            - monday
+            - tuesday
+            - wednesday
+            - thursday
+            - friday
+            - saturday
+            - sunday
+            - mon_fri
+            - sat_sun
+            - mon_sun
+    cycles:
+      required: true
+      example: '[["11:00", "19:00"], null, null]'
+      selector:
+        object:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: daikin_heat_pump_control

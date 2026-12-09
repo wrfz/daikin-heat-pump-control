@@ -156,6 +156,21 @@
       "thermostat": {
         "name": "Thermostat"
       },
+      "time_program_circulation": {
+        "name": "Programme horaire circulation"
+      },
+      "time_program_heating_1": {
+        "name": "Programme horaire chauffage 1"
+      },
+      "time_program_heating_2": {
+        "name": "Programme horaire chauffage 2"
+      },
+      "time_program_hot_water_1": {
+        "name": "Programme horaire ECS 1"
+      },
+      "time_program_hot_water_2": {
+        "name": "Programme horaire ECS 2"
+      },
       "water_pump": {
         "name": "Pompe à eau"
       }
@@ -1067,6 +1082,24 @@
     "restart_failed": {
       "message": "Impossible de redémarrer {name} : {error}"
     },
+    "time_program_cycle_count": {
+      "message": "Un jour a exactement trois plages ; une plage vide vaut null."
+    },
+    "time_program_invalid_time": {
+      "message": "{value} n'est pas une heure entre 00:00 et 24:00 par pas de 15 minutes."
+    },
+    "time_program_missing": {
+      "message": "La pompe à chaleur n'a pas le programme horaire {program}."
+    },
+    "time_program_order": {
+      "message": "La plage {value} doit commencer avant sa fin."
+    },
+    "time_program_overlap": {
+      "message": "La plage {value} chevauche la précédente."
+    },
+    "time_program_unknown": {
+      "message": "Programme horaire {program} ou jours {days} inconnus."
+    },
     "value_not_polled": {
       "message": "{key} n'est pas lu depuis la pompe à chaleur."
     },
@@ -1296,6 +1329,12 @@
     }
   },
   "selector": {
+    "bus_source": {
+      "options": {
+        "can": "CAN",
+        "uart": "UART"
+      }
+    },
     "discovery_assign": {
       "options": {
         "keep": "Conserver le nœud actuel",
@@ -1315,17 +1354,34 @@
         "room_setpoint": "Consigne ambiante"
       }
     },
+    "time_program": {
+      "options": {
+        "heating_1": "Chauffage 1",
+        "heating_2": "Chauffage 2",
+        "hot_water_1": "ECS 1",
+        "hot_water_2": "ECS 2",
+        "circulation": "Circulation"
+      }
+    },
+    "time_program_days": {
+      "options": {
+        "monday": "Lundi",
+        "tuesday": "Mardi",
+        "wednesday": "Mercredi",
+        "thursday": "Jeudi",
+        "friday": "Vendredi",
+        "saturday": "Samedi",
+        "sunday": "Dimanche",
+        "mon_fri": "Lundi–vendredi",
+        "sat_sun": "Samedi–dimanche",
+        "mon_sun": "Lundi–dimanche"
+      }
+    },
     "uart_protocol": {
       "options": {
         "auto": "Automatique",
         "i": "Protocole I",
         "s": "Protocole S"
-      }
-    },
-    "bus_source": {
-      "options": {
-        "can": "CAN",
-        "uart": "UART"
       }
     }
   },
@@ -1340,6 +1396,28 @@
         },
         "config_entry_id": {
           "name": "Entrée d'intégration",
+          "description": "Entrée de l'intégration ; peut être omise."
+        }
+      }
+    },
+    "set_time_program": {
+      "name": "Définir un programme horaire",
+      "description": "Écrit les trois plages d'un jour ou de plusieurs jours d'un programme horaire du régulateur RoCon et attend la confirmation de la pompe à chaleur.",
+      "fields": {
+        "program": {
+          "name": "Programme",
+          "description": "Programme horaire du régulateur."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Un jour de la semaine, lundi–vendredi, samedi–dimanche ou lundi–dimanche."
+        },
+        "cycles": {
+          "name": "Plages",
+          "description": "Exactement trois plages, chacune début et fin au format HH:MM par pas de 15 minutes, ou null pour une plage vide, p. ex. [[\"11:00\", \"19:00\"], null, null]."
+        },
+        "config_entry_id": {
+          "name": "Entrée de l'intégration",
           "description": "Entrée de l'intégration ; peut être omise."
         }
       }

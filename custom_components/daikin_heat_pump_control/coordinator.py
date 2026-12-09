@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .bridge.node import CanChannel
 from .bridge.protocol import CanExchangeResult, CanFrame
-from .can.scheduler import CanScheduler, Done, Job, Outcome
+from .can.scheduler import RAW, CanScheduler, Done, Job, Outcome
 from .can.table import (
     CAN_VALUES,
     CAN_VALUES_BY_KEY,
@@ -54,7 +54,9 @@ from .debug import (
 from .logic.defrost import ANTIFREEZE_OFF, STANDBY, SUMMER, DefrostOptimizer
 from .logic.derived import WindowMax, controller_software, system_time
 from .logic.errors import ErrorSettings
+from .logic.time_programs import PROGRAMS as TIME_PROGRAM_PROGRAMS
 from .storage import CanStorage
+from .time_programs import TIME_PROGRAMS, TimePrograms
 
 if TYPE_CHECKING:
     from .water import WaterSide
@@ -82,8 +84,12 @@ WRITE_TIMEOUT: Final = 30.0
 
 type CanState = float | bool | str | datetime | None
 
+# Entities of the time programs (time_programs.py).
+TIME_PROGRAM_ENTITIES: Final = tuple(
+    f"time_program_{key}" for key in TIME_PROGRAM_PROGRAMS
+)
 # Computed entities that are disabled by default.
-COMPUTED_DISABLED_BY_DEFAULT: Final = frozenset({SYSTEM_TIME})
+COMPUTED_DISABLED_BY_DEFAULT: Final = frozenset({SYSTEM_TIME, *TIME_PROGRAM_ENTITIES})
 
 # Values the extra entities need.
 EXTRA_INPUTS: Final[dict[str, tuple[str, ...]]] = {
@@ -100,6 +106,7 @@ def computed_keys() -> list[str]:
         OPTIMIZED_DEFROSTING,
         DHW_RUN,
         WRITES_TODAY,
+        *TIME_PROGRAM_ENTITIES,
     ]
 
 
@@ -260,6 +267,12 @@ class CanCoordinator:
         self._listeners: dict[str, list[CALLBACK_TYPE]] = defaultdict(list)
         self._available = channel.available
         self._master = channel.node.master
+        self._first_round = False
+        self.time_programs = TimePrograms(
+            self,
+            (key for key in TIME_PROGRAM_PROGRAMS if f"time_program_{key}" in active),
+            self._notify,
+        )
 
     @property
     def available(self) -> bool:
@@ -309,12 +322,14 @@ class CanCoordinator:
         unsub_midnight = async_track_time_change(
             self.hass, self._handle_midnight, hour=0, minute=0, second=0
         )
+        unsub_programs = self.time_programs.async_start()
 
         @callback
         def _stop() -> None:
             unsub_result()
             unsub_node()
             unsub_midnight()
+            unsub_programs()
 
         return _stop
 
@@ -346,17 +361,22 @@ class CanCoordinator:
             self._master = self.master
             if not self._master and available:
                 self.scheduler.release("another instance became the master")
+            self._notify((TIME_PROGRAMS,))
+            self.time_programs.async_resume()
         if available == self._available:
             return
         self._available = available
         if not available:
             self._reset()
+        else:
+            self.time_programs.async_resume()
         if self.water is not None:
             self.water.update()
         self._notify(list(self._listeners))
 
     def _reset(self) -> None:
         self.scheduler.reset()
+        self._first_round = False
         self._states.clear()
         self._raw.clear()
         self._updated.clear()
@@ -382,6 +402,7 @@ class CanCoordinator:
                 changed.add(WRITES_TODAY)
         for item in result.received:
             timestamp = clock.extend(item.timestamp)
+            changed |= self.time_programs.handle_frame(item.frame)
             match = self.scheduler.handle_frame(timestamp, item.frame)
             if lines is not None:
                 self._log_frame(lines, timestamp, item.frame, match)
@@ -403,6 +424,10 @@ class CanCoordinator:
             and (frames := self.scheduler.next_request(now))
         ):
             self.channel.async_send(frames)
+        if not self._first_round and self.master and self.scheduler.all_asked:
+            # every value was asked once: now the rest at once
+            self._first_round = True
+            self.time_programs.async_startup()
         self._lines = None
         if self._log is not None:
             self._log.async_emit(lines)
@@ -577,6 +602,10 @@ class CanCoordinator:
             self.hass, _write(), f"{DOMAIN} write {key}", eager_start=False
         )
 
+    def check_master(self) -> None:
+        """Raise unless this instance may write to the heat pump now."""
+        self._check_master()
+
     def _check_master(self) -> None:
         if not self.available:
             raise HomeAssistantError(
@@ -691,8 +720,11 @@ class CanCoordinator:
             if not force:
                 raise
 
-    async def async_send_raw(self, data: bytes) -> CanFrame | None:
-        """Send a raw frame; return the answer to a read request, if any."""
+    async def async_send_raw(self, data: bytes, key: str = RAW) -> CanFrame | None:
+        """Send a raw frame; return the answer to a read request, if any.
+
+        `key` names a written frame in the count of the writes.
+        """
         self._check_master()
         future: asyncio.Future[Outcome] = self.hass.loop.create_future()
 
@@ -700,7 +732,7 @@ class CanCoordinator:
             if not future.done():
                 future.set_result(outcome)
 
-        job = self.scheduler.request_raw(data, _done)
+        job = self.scheduler.request_raw(data, _done, key)
         self.channel.async_request_exchange()
         try:
             async with asyncio.timeout(WRITE_TIMEOUT):
@@ -715,6 +747,35 @@ class CanCoordinator:
                 translation_domain=DOMAIN, translation_key="raw_not_sent"
             )
         return outcome.answer
+
+    async def async_read_raw(self, frames: list[bytes]) -> list[CanFrame | None]:
+        """Read several registers in a row, before the polling; return the answers."""
+        self._check_master()
+        futures: list[asyncio.Future[Outcome]] = []
+        jobs: list[Job] = []
+        for data in frames:
+            future: asyncio.Future[Outcome] = self.hass.loop.create_future()
+
+            def _done(
+                outcome: Outcome, future: asyncio.Future[Outcome] = future
+            ) -> None:
+                if not future.done():
+                    future.set_result(outcome)
+
+            futures.append(future)
+            jobs.append(self.scheduler.request_raw(data, _done))
+        self.channel.async_request_exchange()
+        try:
+            # each unanswered read waits for its own timeout
+            async with asyncio.timeout(WRITE_TIMEOUT + 4.0 * len(frames)):
+                outcomes = await asyncio.gather(*futures)
+        except TimeoutError:
+            for job in jobs:
+                job.cancel()
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="raw_not_sent"
+            ) from None
+        return [outcome.answer for outcome in outcomes]
 
     # ---------------------------------------------------------- diagnostics
 

@@ -156,6 +156,21 @@
       "thermostat": {
         "name": "Thermostat"
       },
+      "time_program_circulation": {
+        "name": "Time program circulation"
+      },
+      "time_program_heating_1": {
+        "name": "Time program heating 1"
+      },
+      "time_program_heating_2": {
+        "name": "Time program heating 2"
+      },
+      "time_program_hot_water_1": {
+        "name": "Time program hot water 1"
+      },
+      "time_program_hot_water_2": {
+        "name": "Time program hot water 2"
+      },
       "water_pump": {
         "name": "Water pump"
       }
@@ -1067,6 +1082,24 @@
     "restart_failed": {
       "message": "{name} could not be restarted: {error}"
     },
+    "time_program_cycle_count": {
+      "message": "A day has exactly three cycles; an empty cycle is null."
+    },
+    "time_program_invalid_time": {
+      "message": "{value} is not a time between 00:00 and 24:00 in steps of 15 minutes."
+    },
+    "time_program_missing": {
+      "message": "The heat pump does not have the time program {program}."
+    },
+    "time_program_order": {
+      "message": "The cycle {value} must start before it ends."
+    },
+    "time_program_overlap": {
+      "message": "The cycle {value} overlaps the cycle before it."
+    },
+    "time_program_unknown": {
+      "message": "Unknown time program {program} or days {days}."
+    },
     "value_not_polled": {
       "message": "{key} is not read from the heat pump."
     },
@@ -1296,6 +1329,12 @@
     }
   },
   "selector": {
+    "bus_source": {
+      "options": {
+        "can": "CAN",
+        "uart": "UART"
+      }
+    },
     "discovery_assign": {
       "options": {
         "keep": "Keep the current node",
@@ -1315,17 +1354,34 @@
         "room_setpoint": "Room setpoint"
       }
     },
+    "time_program": {
+      "options": {
+        "heating_1": "Heating 1",
+        "heating_2": "Heating 2",
+        "hot_water_1": "Hot water 1",
+        "hot_water_2": "Hot water 2",
+        "circulation": "Circulation"
+      }
+    },
+    "time_program_days": {
+      "options": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday",
+        "mon_fri": "Monday–Friday",
+        "sat_sun": "Saturday–Sunday",
+        "mon_sun": "Monday–Sunday"
+      }
+    },
     "uart_protocol": {
       "options": {
         "auto": "Automatic",
         "i": "Protocol I",
         "s": "Protocol S"
-      }
-    },
-    "bus_source": {
-      "options": {
-        "can": "CAN",
-        "uart": "UART"
       }
     }
   },
@@ -1337,6 +1393,28 @@
         "data": {
           "name": "Data",
           "description": "1 to 7 data bytes in hex, e.g. 31 00 FA C0 FC."
+        },
+        "config_entry_id": {
+          "name": "Integration entry",
+          "description": "Entry of the integration; may be left out."
+        }
+      }
+    },
+    "set_time_program": {
+      "name": "Set time program",
+      "description": "Writes the three cycles of a day or of several days of a time program of the RoCon controller and waits until the heat pump confirms them.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Time program of the controller."
+        },
+        "days": {
+          "name": "Days",
+          "description": "A weekday, Monday–Friday, Saturday–Sunday or Monday–Sunday."
+        },
+        "cycles": {
+          "name": "Cycles",
+          "description": "Exactly three cycles, each start and end as HH:MM in steps of 15 minutes, or null for an empty cycle, e.g. [[\"11:00\", \"19:00\"], null, null]."
         },
         "config_entry_id": {
           "name": "Integration entry",

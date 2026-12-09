@@ -28,6 +28,7 @@ from .logic.recording_goals import GOALS
 from .panel import APPEARANCE_SCHEMA
 from .recording import MINUTES, RecordingError, Recordings
 from .runtime import DaikinConfigEntry
+from .time_programs import TIME_PROGRAMS
 
 ERR_NOT_LOADED: Final = "not_loaded"
 # The duration of a recording, or "complete": until hot water, heating and defrost.
@@ -41,6 +42,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_panel_config)
     websocket_api.async_register_command(hass, ws_subscribe_master)
     websocket_api.async_register_command(hass, ws_claim_master)
+    websocket_api.async_register_command(hass, ws_time_programs_subscribe)
+    websocket_api.async_register_command(hass, ws_time_programs_set)
     websocket_api.async_register_command(hass, ws_debug_info)
     websocket_api.async_register_command(hass, ws_recordings_subscribe)
     websocket_api.async_register_command(hass, ws_recording_start)
@@ -90,6 +93,61 @@ def ws_entities(
             "buses": row_buses(entry),
         },
     )
+
+
+@websocket_api.websocket_command(
+    {probatio.Required("type"): f"{DOMAIN}/time_programs/subscribe"}
+)
+@callback
+def ws_time_programs_subscribe(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send the time programs now and on every change; read what is old."""
+    if (entry := _loaded_entry(hass, connection, msg["id"])) is None:
+        return
+    if (coordinator := entry.runtime_data.can) is None:
+        connection.send_error(msg["id"], "no_can", "No CAN bus set up")
+        return
+    programs = coordinator.time_programs
+
+    @callback
+    def _state() -> None:
+        connection.send_event(msg["id"], programs.state())
+
+    connection.subscriptions[msg["id"]] = coordinator.async_add_listener(
+        TIME_PROGRAMS, _state
+    )
+    connection.send_result(msg["id"])
+    _state()
+    programs.async_view()
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/time_programs/set",
+        probatio.Required("program"): str,
+        probatio.Required("days"): str,
+        probatio.Required("cycles"): list,
+    }
+)
+@websocket_api.async_response
+async def ws_time_programs_set(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Write the cycles of a day or block of a time program."""
+    if (entry := _loaded_entry(hass, connection, msg["id"])) is None:
+        return
+    if (coordinator := entry.runtime_data.can) is None:
+        connection.send_error(msg["id"], "no_can", "No CAN bus set up")
+        return
+    await coordinator.time_programs.async_set(
+        msg["program"], msg["days"], msg["cycles"]
+    )
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command({probatio.Required("type"): f"{DOMAIN}/panel_config"})

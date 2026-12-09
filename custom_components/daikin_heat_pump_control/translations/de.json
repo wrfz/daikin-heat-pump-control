@@ -156,6 +156,21 @@
       "thermostat": {
         "name": "Thermostat"
       },
+      "time_program_circulation": {
+        "name": "Zeitprogramm Zirkulation"
+      },
+      "time_program_heating_1": {
+        "name": "Zeitprogramm Heizkreis 1"
+      },
+      "time_program_heating_2": {
+        "name": "Zeitprogramm Heizkreis 2"
+      },
+      "time_program_hot_water_1": {
+        "name": "Zeitprogramm Warmwasser 1"
+      },
+      "time_program_hot_water_2": {
+        "name": "Zeitprogramm Warmwasser 2"
+      },
       "water_pump": {
         "name": "Wasserpumpe"
       }
@@ -1067,6 +1082,24 @@
     "restart_failed": {
       "message": "{name} konnte nicht neu gestartet werden: {error}"
     },
+    "time_program_cycle_count": {
+      "message": "Ein Tag hat genau drei Schaltzyklen; ein leerer Zyklus ist null."
+    },
+    "time_program_invalid_time": {
+      "message": "{value} ist keine Uhrzeit zwischen 00:00 und 24:00 in Schritten von 15 Minuten."
+    },
+    "time_program_missing": {
+      "message": "Die Wärmepumpe hat das Zeitprogramm {program} nicht."
+    },
+    "time_program_order": {
+      "message": "Der Schaltzyklus {value} muss vor seinem Ende beginnen."
+    },
+    "time_program_overlap": {
+      "message": "Der Schaltzyklus {value} überschneidet sich mit dem davor."
+    },
+    "time_program_unknown": {
+      "message": "Unbekanntes Zeitprogramm {program} oder Tage {days}."
+    },
     "value_not_polled": {
       "message": "{key} wird nicht von der Wärmepumpe gelesen."
     },
@@ -1296,6 +1329,12 @@
     }
   },
   "selector": {
+    "bus_source": {
+      "options": {
+        "can": "CAN",
+        "uart": "UART"
+      }
+    },
     "discovery_assign": {
       "options": {
         "keep": "Bisherigen Knoten behalten",
@@ -1315,17 +1354,34 @@
         "room_setpoint": "Raum-Soll"
       }
     },
+    "time_program": {
+      "options": {
+        "heating_1": "Heizkreis 1",
+        "heating_2": "Heizkreis 2",
+        "hot_water_1": "Warmwasser 1",
+        "hot_water_2": "Warmwasser 2",
+        "circulation": "Zirkulation"
+      }
+    },
+    "time_program_days": {
+      "options": {
+        "monday": "Montag",
+        "tuesday": "Dienstag",
+        "wednesday": "Mittwoch",
+        "thursday": "Donnerstag",
+        "friday": "Freitag",
+        "saturday": "Samstag",
+        "sunday": "Sonntag",
+        "mon_fri": "Montag–Freitag",
+        "sat_sun": "Samstag–Sonntag",
+        "mon_sun": "Montag–Sonntag"
+      }
+    },
     "uart_protocol": {
       "options": {
         "auto": "Automatisch",
         "i": "Protokoll I",
         "s": "Protokoll S"
-      }
-    },
-    "bus_source": {
-      "options": {
-        "can": "CAN",
-        "uart": "UART"
       }
     }
   },
@@ -1341,6 +1397,28 @@
         "config_entry_id": {
           "name": "Integrationseintrag",
           "description": "Eintrag der Integration; kann entfallen."
+        }
+      }
+    },
+    "set_time_program": {
+      "name": "Zeitprogramm setzen",
+      "description": "Schreibt die drei Schaltzyklen eines Tags oder mehrerer Tage eines Zeitprogramms der RoCon und wartet, bis die Wärmepumpe sie bestätigt.",
+      "fields": {
+        "program": {
+          "name": "Programm",
+          "description": "Zeitprogramm der Regelung."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Ein Wochentag, Montag–Freitag, Samstag–Sonntag oder Montag–Sonntag."
+        },
+        "cycles": {
+          "name": "Schaltzyklen",
+          "description": "Genau drei Zyklen, je Start und Ende als HH:MM in Schritten von 15 Minuten, oder null für einen leeren Zyklus, z. B. [[\"11:00\", \"19:00\"], null, null]."
+        },
+        "config_entry_id": {
+          "name": "Integrationseintrag",
+          "description": "Eintrag der Integration; kann weggelassen werden."
         }
       }
     }

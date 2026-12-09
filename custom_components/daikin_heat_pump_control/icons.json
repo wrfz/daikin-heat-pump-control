@@ -46,6 +46,21 @@
       "thermostat": {
         "default": "mdi:thermostat"
       },
+      "time_program_circulation": {
+        "default": "mdi:calendar-clock"
+      },
+      "time_program_heating_1": {
+        "default": "mdi:calendar-clock"
+      },
+      "time_program_heating_2": {
+        "default": "mdi:calendar-clock"
+      },
+      "time_program_hot_water_1": {
+        "default": "mdi:calendar-clock"
+      },
+      "time_program_hot_water_2": {
+        "default": "mdi:calendar-clock"
+      },
       "water_pump": {
         "default": "mdi:pump"
       }
@@ -510,6 +525,9 @@
   "services": {
     "send_raw_can": {
       "service": "mdi:send"
+    },
+    "set_time_program": {
+      "service": "mdi:calendar-edit"
     }
   }
 }

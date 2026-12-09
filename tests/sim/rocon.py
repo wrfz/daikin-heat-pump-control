@@ -133,7 +133,37 @@ REGISTERS: list[tuple[int, tuple[int, ...], bytes]] = [
 ]
 
 
+# Time programs: answering node, block and the three cycles of Monday-Friday
+# and of Saturday-Sunday (quarter hours, None empty). The circulation program
+# is missing on this controller.
+TIME_PROGRAMS: list[
+    tuple[int, int, list[tuple[int, int] | None], list[tuple[int, int] | None]]
+] = [
+    (R, 0x14, [(26, 89), (90, 93), (93, 94)], [(26, 89), (90, 93), (93, 94)]),
+    (R, 0x15, [(24, 88), None, None], [(28, 92), None, None]),
+    (C, 0x17, [(0, 96), None, None], [(0, 96), None, None]),
+    (C, 0x18, [(20, 84), None, None], [(24, 88), None, None]),
+]
+
+
+def time_program_value(cycle: tuple[int, int] | None) -> bytes:
+    """Return the two data bytes of a cycle."""
+    return b"\x80\x80" if cycle is None else bytes(cycle)
+
+
+def load_time_programs(heat_pump: HeatPump) -> None:
+    """Fill the time program registers: days 1-7 and the blocks 8-10."""
+    for node, block, weekdays, weekend in TIME_PROGRAMS:
+        for day in range(1, 11):
+            cycles = weekend if day in (6, 7, 9) else weekdays
+            for index, cycle in enumerate(cycles):
+                register = (0xFA, block, (day << 4) | index)
+                heat_pump.set_can(node, register, time_program_value(cycle))
+    heat_pump.set_can(C, (0xFA, 0x1A, 0x10), b"\x80\x00")
+
+
 def load_rocon(heat_pump: HeatPump) -> None:
     """Fill the CAN registers of a heat pump with the typical values."""
     for responder, register, value in REGISTERS:
         heat_pump.set_can(responder, register, value)
+    load_time_programs(heat_pump)

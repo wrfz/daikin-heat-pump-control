@@ -1,6 +1,6 @@
 """Binary sensors of the Daikin Heat Pump Control integration."""
 
-from typing import override
+from typing import Any, override
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .can.table import CAN_VALUES, Platform
+from .coordinator import TIME_PROGRAM_ENTITIES
 from .entity import BridgeEntity, CanEntity, UartEntity, enum_or_none
 from .runtime import DaikinConfigEntry
 from .uart.table import Platform as UartPlatform
@@ -38,6 +39,13 @@ CAN_BINARY_SENSORS: tuple[BinarySensorEntityDescription, ...] = tuple(
     if value.platform is Platform.BINARY_SENSOR
 )
 
+TIME_PROGRAM_SENSORS: tuple[BinarySensorEntityDescription, ...] = tuple(
+    BinarySensorEntityDescription(
+        key=key, translation_key=key, entity_registry_enabled_default=False
+    )
+    for key in TIME_PROGRAM_ENTITIES
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -54,6 +62,10 @@ async def async_setup_entry(
             CanBinarySensor(coordinator, description)
             for description in CAN_BINARY_SENSORS
             if description.key not in coordinator.omitted
+        )
+        entities.extend(
+            TimeProgramSensor(coordinator, description)
+            for description in TIME_PROGRAM_SENSORS
         )
     if (uart := entry.runtime_data.uart) is not None:
         entities.extend(
@@ -123,3 +135,34 @@ class UartBinarySensor(UartEntity, BinarySensorEntity):
         """Return the state."""
         state = self.uart_state
         return state if isinstance(state, bool) else None
+
+
+class TimeProgramSensor(CanEntity, BinarySensorEntity):
+    """A time program of the controller: on while one of its cycles runs."""
+
+    @property
+    def _program(self) -> str:
+        return self.entity_description.key.removeprefix("time_program_")
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return True once the week of the program is known."""
+        programs = self.coordinator.time_programs
+        return (
+            self.coordinator.available
+            and programs.present[self._program] is True
+            and programs.complete(self._program)
+        )
+
+    @property
+    @override
+    def is_on(self) -> bool | None:
+        """Return True while a cycle of today runs on the clock of the controller."""
+        return self.coordinator.time_programs.running(self._program)
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the three cycles of each day."""
+        return self.coordinator.time_programs.attributes(self._program)

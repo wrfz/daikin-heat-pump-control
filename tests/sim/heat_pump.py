@@ -98,6 +98,7 @@ class HeatPump:
             value = data[5:7] if register[0] == CAN_LONG_REGISTER else data[3:5]
             if key in self.can_registers and key not in self.can_read_only:
                 self.can_registers[key] = bytes(value)
+                self._write_block_days(target, register, bytes(value))
                 self.can_writes.append(frame)
                 if self.on_can_write is not None:
                     self.on_can_write(target, register, bytes(value))
@@ -111,6 +112,19 @@ class HeatPump:
         else:
             payload = head + bytes(register) + value + b"\x00\x00"
         return [SimCanFrame(can_id=target, data=payload)]
+
+    def _write_block_days(
+        self, target: int, register: tuple[int, ...], value: bytes
+    ) -> None:
+        """A time program block (day 8-10) also sets its days, as the RoCon does."""
+        if register[0] != CAN_LONG_REGISTER:
+            return
+        day, cycle = register[2] >> 4, register[2] & 0x0F
+        days = {8: range(1, 6), 9: range(6, 8), 10: range(1, 8)}.get(day, ())
+        for each in days:
+            key = (target, (CAN_LONG_REGISTER, register[1], (each << 4) | cycle))
+            if key in self.can_registers:
+                self.can_registers[key] = value
 
     def panel_write(self, register: tuple[int, ...], value: bytes) -> SimCanFrame:
         """Return the frame the RoCon panel sends when a setting is changed."""

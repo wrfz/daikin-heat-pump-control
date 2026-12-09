@@ -10,6 +10,7 @@ import { DaikinDebuggerRecordings } from "./recordings";
 import { DaikinRegisterArea } from "./registers";
 import { bundleLanguage, localize } from "./localize";
 import { DaikinHeatPumpPanel } from "./panel";
+import { DaikinTimePrograms } from "./time-programs";
 import { DaikinHeatPumpView } from "./view";
 
 const define = (name: string, element: CustomElementConstructor): void => {
@@ -20,6 +21,7 @@ define("daikin-heat-pump-view", DaikinHeatPumpView);
 define(CARD_TYPE, DaikinHeatPumpCard);
 define(EDITOR_TYPE, DaikinHeatPumpCardEditor);
 define("daikin-heat-pump-panel", DaikinHeatPumpPanel);
+define("daikin-time-programs", DaikinTimePrograms);
 define("daikin-debugger-panel", DaikinDebuggerPanel);
 define("daikin-debugger-recordings", DaikinDebuggerRecordings);
 define("daikin-debugger-can-send", DaikinDebuggerCanSend);

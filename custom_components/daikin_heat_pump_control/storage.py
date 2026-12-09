@@ -18,6 +18,8 @@ class _StoredData(TypedDict):
     # The defrost switch as the user set it, None while never set.
     defrost_switch: bool | None
     writes: list[list[str]]
+    # The weeks of the time programs as last read (time_programs.py).
+    time_programs: dict[str, Any]
 
 
 class CanStorage:
@@ -30,6 +32,7 @@ class CanStorage:
         )
         self.defrost_switch: bool | None = None
         self._writes: list[tuple[datetime, str]] = []
+        self.time_programs: dict[str, Any] = {}
 
     async def async_load(self) -> None:
         """Load the stored state."""
@@ -50,12 +53,15 @@ class CanStorage:
             and len(item) == 2
             and (time := dt_util.parse_datetime(item[0])) is not None
         ]
+        programs = stored.get("time_programs")
+        self.time_programs = programs if isinstance(programs, dict) else {}
         self._prune()
 
     def _data(self) -> _StoredData:
         return {
             "defrost_switch": self.defrost_switch,
             "writes": [[time.isoformat(), key] for time, key in self._writes],
+            "time_programs": self.time_programs,
         }
 
     def _save(self) -> None:
@@ -80,6 +86,12 @@ class CanStorage:
         """Store the state of the defrost switch as the user set it."""
         if on != self.defrost_switch:
             self.defrost_switch = on
+            self._save()
+
+    def set_time_programs(self, programs: dict[str, Any]) -> None:
+        """Store the weeks of the time programs as last read."""
+        if programs != self.time_programs:
+            self.time_programs = programs
             self._save()
 
     def record_write(self, key: str) -> None:

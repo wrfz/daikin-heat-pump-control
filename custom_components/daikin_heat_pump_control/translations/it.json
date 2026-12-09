@@ -156,6 +156,21 @@
       "thermostat": {
         "name": "Termostato"
       },
+      "time_program_circulation": {
+        "name": "Programma orario ricircolo"
+      },
+      "time_program_heating_1": {
+        "name": "Programma orario riscaldamento 1"
+      },
+      "time_program_heating_2": {
+        "name": "Programma orario riscaldamento 2"
+      },
+      "time_program_hot_water_1": {
+        "name": "Programma orario ACS 1"
+      },
+      "time_program_hot_water_2": {
+        "name": "Programma orario ACS 2"
+      },
       "water_pump": {
         "name": "Pompa acqua"
       }
@@ -1067,6 +1082,24 @@
     "restart_failed": {
       "message": "Impossibile riavviare {name}: {error}"
     },
+    "time_program_cycle_count": {
+      "message": "Un giorno ha esattamente tre fasce; una fascia vuota è null."
+    },
+    "time_program_invalid_time": {
+      "message": "{value} non è un orario tra 00:00 e 24:00 a passi di 15 minuti."
+    },
+    "time_program_missing": {
+      "message": "La pompa di calore non ha il programma orario {program}."
+    },
+    "time_program_order": {
+      "message": "La fascia {value} deve iniziare prima della fine."
+    },
+    "time_program_overlap": {
+      "message": "La fascia {value} si sovrappone a quella precedente."
+    },
+    "time_program_unknown": {
+      "message": "Programma orario {program} o giorni {days} sconosciuti."
+    },
     "value_not_polled": {
       "message": "{key} non viene letto dalla pompa di calore."
     },
@@ -1296,6 +1329,12 @@
     }
   },
   "selector": {
+    "bus_source": {
+      "options": {
+        "can": "CAN",
+        "uart": "UART"
+      }
+    },
     "discovery_assign": {
       "options": {
         "keep": "Mantieni il nodo attuale",
@@ -1315,17 +1354,34 @@
         "room_setpoint": "Temperatura ambiente impostata"
       }
     },
+    "time_program": {
+      "options": {
+        "heating_1": "Riscaldamento 1",
+        "heating_2": "Riscaldamento 2",
+        "hot_water_1": "ACS 1",
+        "hot_water_2": "ACS 2",
+        "circulation": "Ricircolo"
+      }
+    },
+    "time_program_days": {
+      "options": {
+        "monday": "Lunedì",
+        "tuesday": "Martedì",
+        "wednesday": "Mercoledì",
+        "thursday": "Giovedì",
+        "friday": "Venerdì",
+        "saturday": "Sabato",
+        "sunday": "Domenica",
+        "mon_fri": "Lunedì–venerdì",
+        "sat_sun": "Sabato–domenica",
+        "mon_sun": "Lunedì–domenica"
+      }
+    },
     "uart_protocol": {
       "options": {
         "auto": "Automatico",
         "i": "Protocollo I",
         "s": "Protocollo S"
-      }
-    },
-    "bus_source": {
-      "options": {
-        "can": "CAN",
-        "uart": "UART"
       }
     }
   },
@@ -1337,6 +1393,28 @@
         "data": {
           "name": "Dati",
           "description": "Da 1 a 7 byte di dati esadecimali, ad es. 31 00 FA C0 FC."
+        },
+        "config_entry_id": {
+          "name": "Voce dell'integrazione",
+          "description": "Voce dell'integrazione; può essere omessa."
+        }
+      }
+    },
+    "set_time_program": {
+      "name": "Imposta programma orario",
+      "description": "Scrive le tre fasce di un giorno o di più giorni di un programma orario del regolatore RoCon e attende la conferma della pompa di calore.",
+      "fields": {
+        "program": {
+          "name": "Programma",
+          "description": "Programma orario del regolatore."
+        },
+        "days": {
+          "name": "Giorni",
+          "description": "Un giorno della settimana, lunedì–venerdì, sabato–domenica o lunedì–domenica."
+        },
+        "cycles": {
+          "name": "Fasce",
+          "description": "Esattamente tre fasce, ciascuna inizio e fine come HH:MM a passi di 15 minuti, oppure null per una fascia vuota, ad es. [[\"11:00\", \"19:00\"], null, null]."
         },
         "config_entry_id": {
           "name": "Voce dell'integrazione",

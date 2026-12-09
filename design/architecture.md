@@ -1317,6 +1317,77 @@ anderer Nutzer.
   Register die letzte Dekodierung.
 - Später: Dekodierungen merken und als Tabelleneintrag exportieren.
 
+### 10.6 Zeitprogramme
+
+Die Schaltzeitprogramme der RoCon (Handbuch RoCon HP, „Schaltzeitprogramme“) lesen, anzeigen und
+ändern: im Panel, als Entities (nur lesen) und per Aktion. Register und Verhalten an einer HPSU
+compact V4 durch Mitschneiden des Bedienteils belegt (Menüs öffnen, je ein Programm geändert).
+
+- Programme (Schlüssel, Register, Ziel beim Lesen/Schreiben, Antwortender):
+  | Schlüssel | Programm | Register | lesen / schreiben | Antwort von |
+  |---|---|---|---|---|
+  | `heating_1` | HZK Programm 1 | `FA 14 xy` | `61` / `60` | 0x300 |
+  | `heating_2` | HZK Programm 2 | `FA 15 xy` | `61` / `60` | 0x300 |
+  | `hot_water_1` | WW Programm 1 | `FA 17 xy` | `31` / `30` | 0x180 |
+  | `hot_water_2` | WW Programm 2 | `FA 18 xy` | `31` / `30` | 0x180 |
+  | `circulation` | Zirk Programm | `FA 1A xy` | `31` / `30` | 0x180 |
+- Adresse `xy`: `x` = Tag (`1`–`7` Mo–So) oder Block (`8` Mo–Fr, `9` Sa–So, `A` Mo–So), `y` =
+  Schaltzyklus `0`–`2` (auf der RoCon 1–3). Daten: Byte 5 Start, Byte 6 Ende in Viertelstunden ab
+  Mitternacht (`60` = 24:00); `80 80` = Zyklus leer; `80 00` = Programm gibt es nicht (an `FA 10`–`1F`
+  außer den fünf und an `FA 14`/`15` mit Ziel 0x180 gesehen).
+- Lesen: nur die Tage `1`–`7` (je Programm 21 Register); ein Block liefert nur den Wert seines
+  ersten Tags. Eine Woche gilt als gelesen, wenn alle 21 geantwortet haben. Antwortet ein Programm
+  mit `80 00` oder gar nicht, gibt es es auf dieser Anlage nicht (im Panel nicht angeboten, Entity
+  nicht verfügbar).
+- Abfrage: über den normalen Planer, aber nur bei Bedarf: nach dem Start, sobald jeder abgefragte
+  Wert einmal angefragt wurde, und dann stündlich, solange die Entity des Programms aktiv ist;
+  einmal, wenn das Panel die Zeitprogramme öffnet und die Woche älter als 10 min ist; nach jedem
+  eigenen Schreiben die betroffenen Tage. Eine vorgemerkte Abfrage startet, sobald der Bus
+  verfügbar und die Instanz Master ist. Ein Programm wird am Stück gelesen: erst Tag 1 Zyklus 1
+  (gibt es das Programm?), dann die übrigen 20 Register vor der normalen Abfrage. Alle fünf
+  Programme sind 105 Register, bei 250 ms Busruhe rund eine halbe Minute: das Panel zeigt jedes
+  Programm, sobald seine 21 Register da sind.
+- Gespeichert: die zuletzt gelesenen Wochen und „vorhanden“ je Programm im Store der CAN-Werte;
+  nach einem Neustart sofort angezeigt, gelten aber als alt (werden wie oben neu gelesen). Eine
+  Woche gilt erst als aktuell, wenn seit dem Start alle 21 Register gelesen oder mitgehört wurden.
+  Mithören: Antworten und Schreib-Frames des Bedienteils (0x10A) und der Regler
+  aktualisieren die Woche ohne eigene Abfrage (auch Änderungen am Display).
+- Schreiben: je Tag oder Block drei Frames (die drei Zyklen, wie das Bedienteil), Byte 0 = `30` bzw.
+  `60`; bestätigt durch die Antwort des Reglers mit denselben Daten (Abschnitt 7: Fehler, Zählen in
+  „Schreibvorgänge heute“). Ein Block (`8`/`9`/`A`) wird als Block geschrieben, die RoCon überträgt
+  ihn in die Tage (belegt); danach liest die Integration die betroffenen Tage. Unverändert (alle
+  Tage des Ziels haben schon diese drei Zyklen) → kein Schreiben.
+- Gültige Zyklen wie am Bedienteil: Zeiten im 15-min-Raster von 00:00 bis 24:00, Start vor Ende,
+  die belegten Zyklen aufsteigend und ohne Überschneidung (ein Ende darf der nächste Start sein);
+  ein leerer Zyklus darf zwischen belegten stehen (Positionen bleiben). Sonst
+  `ServiceValidationError`.
+- Uhr: Die RoCon schaltet nach ihrer eigenen Uhr. Solange eine Zeitprogramm-Entity aktiv oder das
+  Panel offen ist, liest die Integration die Systemzeit der RoCon (6.1) stündlich und merkt sich die
+  Abweichung zur Uhr von HA (auf die Minute); „jetzt“ ist HA-Zeit plus Abweichung, vorher die
+  HA-Zeit.
+- Entities: je Programm ein `binary_sensor` am Gerät „Daikin CAN“ (`time_program_<schlüssel>`,
+  z. B. „Zeitprogramm WW 1“), standardmäßig deaktiviert, an, solange nach der Uhr der RoCon ein Zyklus
+  des heutigen Tags läuft; neu bewertet jede Minute und bei jeder Änderung. Attribute `monday` … `sunday`: Liste der drei Zyklen als
+  `"HH:MM–HH:MM"` oder `null` (leer). Zusammen etwa 400 Byte, weit unter der Grenze des Recorders.
+- Aktion `daikin_heat_pump_control.set_time_program`: `program` (Schlüssel), `days` (`monday` …
+  `sunday`, `mon_fri`, `sat_sun`, `mon_sun`), `cycles` (genau drei Einträge, je `["HH:MM", "HH:MM"]`
+  oder `null`), optional `config_entry_id`; wartet auf die Bestätigung.
+- WebSocket: `time_programs/subscribe` (alle Programme mit Woche, gelesen ja/nein, vorhanden ja/nein,
+  Abweichung der RoCon-Uhr; bei jeder Änderung; startet die Abfrage) und `time_programs/set` (wie die Aktion).
+- Panel: Reiter „Schaubild“ und „Zeitprogramme“ unter der Kopfleiste (gewählter Reiter im Browser
+  gemerkt); die Card bekommt keinen Reiter.
+  - Oben die Programme als Auswahl (nur vorhandene).
+  - Wochenraster: je Tag eine Zeile Mo–So, waagerecht 0–24 Uhr, die belegten Zyklen als Balken mit
+    Zeiten (kurze Zyklen nur im Tooltip); „heute“ nach dem Datum der RoCon hervorgehoben, roter Strich
+    mit kleinem Zeit-Label bei der Uhrzeit der RoCon. Weicht sie mehr als 5 min von HA ab, steht
+    darüber „Uhr der RoCon: Sa 14:05“ (Wochentag und Uhrzeit der RoCon).
+  - Klick auf einen Tag: Dialog mit den drei Zyklen (Start/Ende als Auswahl im 15-min-Raster, „leer“
+    je Zyklus) und „gilt für“ (dieser Tag, Mo–Fr, Sa–So, Mo–So; vorbelegt mit dem Tag). Der Dialog
+    nennt die Zahl der Schreibvorgänge (3) und prüft wie oben; Speichern wartet auf die Bestätigung,
+    Fehler im Dialog.
+  - Bis die Woche gelesen ist: „Wird gelesen …“; nicht Master: Hinweis wie beim Schaubild, Ändern
+    gesperrt.
+
 ## 11. Tests (ohne Hardware)
 
 Grundsatz: so weit wie möglich gegen eine simulierte Wärmepumpe und simulierte ESPs; Mocks nur, wo
@@ -1463,3 +1534,5 @@ Tests und Frontend-Build.
    `heating_curve_adaptation` an der Anlage prüfen (Ziel 0x180 oder 0x300) und umsetzen.
 7. Debugger, Register im Reiter Kennlinien (10.5): Übersicht, Dekodierung und Vorschau; danach
    gemerkte Dekodierungen und Export als Tabelleneintrag.
+8. Zeitprogramme (10.6): Lesen, Mithören, Schreiben, Entities und Aktion (Backend), dann Reiter
+   „Zeitprogramme“ im Panel.

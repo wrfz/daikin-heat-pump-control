@@ -152,6 +152,11 @@ class CanScheduler:
         """Return the number of read requests handed to the bridge."""
         return self._counters.requests
 
+    @property
+    def all_asked(self) -> bool:
+        """Return True once every polled value was asked at least once."""
+        return all(slot.last_activity is not None for slot in self._slots.values())
+
     def interval_ms(self, key: str) -> int:
         """Return the polling interval of a value."""
         return self._slots[key].interval_ms
@@ -203,13 +208,16 @@ class CanScheduler:
         self._jobs.append(job)
         return job
 
-    def request_raw(self, data: bytes, done: Done) -> Job:
-        """Queue a raw frame; `done` gets the first answer to a read request."""
+    def request_raw(self, data: bytes, done: Done, key: str = RAW) -> Job:
+        """Queue a raw frame; `done` gets the first answer to a read request.
+
+        `key` names a written frame in the count of the writes.
+        """
         frame = CanFrame(can_id=OWN_ID, data=data)
         register = _raw_register(data)
         is_read = register is not None and frame_kind(data) == Kind.READ
         job = Job(
-            key=RAW,
+            key=key,
             frames=(frame,),
             done=done,
             write=frame if frame_kind(data) == Kind.WRITE else None,

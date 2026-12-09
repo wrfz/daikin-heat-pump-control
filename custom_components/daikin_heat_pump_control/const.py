@@ -142,5 +142,6 @@ FRONTEND_MODULE: Final = "daikin-heat-pump.js"
 
 # Service to send a raw CAN frame.
 SERVICE_SEND_RAW_CAN: Final = "send_raw_can"
+SERVICE_SET_TIME_PROGRAM: Final = "set_time_program"
 ATTR_DATA: Final = "data"
 ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"

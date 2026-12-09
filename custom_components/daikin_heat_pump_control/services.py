@@ -16,13 +16,40 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from .can.protocol import FRAME_LENGTH, OWN_ID
-from .const import ATTR_CONFIG_ENTRY_ID, ATTR_DATA, DOMAIN, SERVICE_SEND_RAW_CAN
+from .const import (
+    ATTR_CONFIG_ENTRY_ID,
+    ATTR_DATA,
+    DOMAIN,
+    SERVICE_SEND_RAW_CAN,
+    SERVICE_SET_TIME_PROGRAM,
+)
 from .coordinator import CanCoordinator
+from .logic.time_programs import CYCLES, DAY_CODES, PROGRAMS
 from .runtime import DaikinConfigEntry
 
 SEND_RAW_CAN_SCHEMA: Final = probatio.Schema(
     {
         probatio.Required(ATTR_DATA): cv.string,
+        probatio.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+    }
+)
+
+
+ATTR_PROGRAM: Final = "program"
+ATTR_DAYS: Final = "days"
+ATTR_CYCLES: Final = "cycles"
+
+_CYCLE: Final = probatio.Any(
+    None, probatio.All([cv.string], probatio.Length(min=2, max=2))
+)
+
+SET_TIME_PROGRAM_SCHEMA: Final = probatio.Schema(
+    {
+        probatio.Required(ATTR_PROGRAM): probatio.In(list(PROGRAMS)),
+        probatio.Required(ATTR_DAYS): probatio.In(list(DAY_CODES)),
+        probatio.Required(ATTR_CYCLES): probatio.All(
+            [_CYCLE], probatio.Length(min=CYCLES, max=CYCLES)
+        ),
         probatio.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
     }
 )
@@ -94,9 +121,22 @@ async def _async_send_raw_can(call: ServiceCall) -> ServiceResponse:
     }
 
 
+async def _async_set_time_program(call: ServiceCall) -> None:
+    coordinator = _coordinator(call.hass, call)
+    await coordinator.time_programs.async_set(
+        call.data[ATTR_PROGRAM], call.data[ATTR_DAYS], call.data[ATTR_CYCLES]
+    )
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the services."""
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_TIME_PROGRAM,
+        _async_set_time_program,
+        schema=SET_TIME_PROGRAM_SCHEMA,
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_SEND_RAW_CAN,
