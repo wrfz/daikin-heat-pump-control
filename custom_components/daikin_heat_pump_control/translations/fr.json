@@ -1233,37 +1233,23 @@
       },
       "water": {
         "title": "Départ et retour (CAN/UART)",
-        "description": "CAN et UART fournissent tous deux TV, TR et TVBH. La source sert à l'écart, à la puissance thermique, aux différences et au diagnostic et s'affiche dans le tableau de bord. Sur les HPSU compact V2/V4/V5, les deux bus mesurent TV et TR avec leurs propres sondes, l'écart peut atteindre environ 1 K ; sur Ultra/ECH₂O, les deux transmettent les mêmes sondes. L'affichage de l'autre bus se règle sous Tableau de bord.",
+        "description": "Choisir pour chaque valeur le bus dont la mesure compte. Elle est affichée dans le tableau de bord et sert à l'écart, à la puissance et au diagnostic.\n\n- HPSU compact V2/V4/V5 : TV et TR ont leur propre sonde sur chaque bus. Les valeurs peuvent différer d'environ 1 K.\n- TVBH ainsi qu'Ultra/ECH₂O : les deux bus transmettent la même sonde.",
         "data": {
-          "flow_source": "Départ (TV) : source",
-          "return_source": "Retour (TR) : source",
-          "tvbh_source": "Départ appoint (TVBH) : source"
-        },
-        "data_description": {
-          "flow_source": "Bus dont la TV est affichée et utilisée pour les valeurs calculées.",
-          "return_source": "Bus dont la TR est affichée et utilisée pour les valeurs calculées.",
-          "tvbh_source": "Bus dont la TVBH est affichée et utilisée pour les valeurs calculées. Les deux bus fournissent la même sonde."
+          "flow_source": "Départ (TV)",
+          "return_source": "Retour (TR)",
+          "tvbh_source": "Départ appoint (TVBH)"
         }
       },
       "dashboard": {
         "data": {
-          "external_backup_heater_power": "Puissance de l'appoint électrique",
-          "external_cop": "COP",
-          "external_electric_power": "Puissance électrique",
-          "external_hot_gas_condenser": "Gaz chaud au condenseur",
-          "external_room_setpoint": "Consigne ambiante",
-          "external_room_temperature": "Température ambiante",
           "info_rows": "Encadré d'informations",
           "show_debug_panel": "Panneau de débogage dans la barre latérale",
-          "show_panel": "Panneau dans la barre latérale"
+          "show_panel": "Panneau dans la barre latérale",
+          "flow_show_other": "Départ (TV) : afficher les deux bus",
+          "return_show_other": "Retour (TR) : afficher les deux bus",
+          "tvbh_show_other": "Départ appoint (TVBH) : afficher les deux bus"
         },
         "data_description": {
-          "external_backup_heater_power": "Capteur de puissance de l'appoint électrique.",
-          "external_cop": "Capteur du coefficient de performance.",
-          "external_electric_power": "Capteur de puissance de la pompe à chaleur.",
-          "external_hot_gas_condenser": "Capteur de température à l'entrée du condenseur.",
-          "external_room_setpoint": "Entité avec la consigne de la pièce ou un thermostat (sa température de consigne).",
-          "external_room_temperature": "Sonde de température de la pièce ou un thermostat (sa température actuelle).",
           "info_rows": "Lignes de l'encadré dans l'ordre de la sélection.",
           "show_debug_panel": "Affiche le Daikin Debugger avec la communication CAN et UART comme page dans la barre latérale (administrateurs uniquement).",
           "show_panel": "Affiche le tableau de bord de la pompe à chaleur comme page dans la barre latérale."
@@ -1271,18 +1257,24 @@
         "description": "Valeurs d'autres entités et lignes de l'encadré d'informations, pour le panneau et chaque carte. La source du départ et du retour se règle sous départ et retour.",
         "title": "Tableau de bord",
         "sections": {
-          "both_buses": {
-            "name": "Départ et retour : afficher les deux bus",
-            "description": "Affiche sous la valeur de la source celle de l'autre bus avec son repère. Affichage uniquement.",
+          "external": {
+            "name": "Valeurs d'autres entités",
+            "description": "Entités pour les valeurs que la pompe à chaleur ne transmet pas elle-même.",
             "data": {
-              "flow_show_other": "Départ (TV)",
-              "return_show_other": "Retour (TR)",
-              "tvbh_show_other": "Départ appoint (TVBH)"
+              "external_backup_heater_power": "Puissance de l'appoint électrique",
+              "external_cop": "COP",
+              "external_electric_power": "Puissance électrique",
+              "external_hot_gas_condenser": "Gaz chaud au condenseur",
+              "external_room_setpoint": "Consigne ambiante",
+              "external_room_temperature": "Température ambiante"
             },
             "data_description": {
-              "flow_show_other": "Affiche la TV de l'autre bus comme seconde valeur.",
-              "return_show_other": "Affiche la TR de l'autre bus comme seconde valeur.",
-              "tvbh_show_other": "Affiche la TVBH de l'autre bus comme seconde valeur."
+              "external_backup_heater_power": "Capteur de puissance de l'appoint électrique.",
+              "external_cop": "Capteur du coefficient de performance.",
+              "external_electric_power": "Capteur de puissance de la pompe à chaleur.",
+              "external_hot_gas_condenser": "Capteur de température à l'entrée du condenseur.",
+              "external_room_setpoint": "Entité avec la consigne de la pièce ou un thermostat (sa température de consigne).",
+              "external_room_temperature": "Sonde de température de la pièce ou un thermostat (sa température actuelle)."
             }
           }
         }

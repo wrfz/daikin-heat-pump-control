@@ -166,8 +166,19 @@ async def test_water_step_only_with_both_buses(
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"next_step_id": "dashboard"}
     )
-    both = result["data_schema"].schema["both_buses"].schema
-    assert {str(key): key.default() for key in both.schema} == {
+    schema = result["data_schema"].schema
+    assert [str(key) for key in schema] == [
+        "show_panel",
+        "show_debug_panel",
+        "flow_show_other",
+        "return_show_other",
+        "tvbh_show_other",
+        "external",
+        "info_rows",
+    ]
+    assert {
+        str(key): key.default() for key in schema if str(key).endswith("_show_other")
+    } == {
         "flow_show_other": True,
         "return_show_other": True,
         "tvbh_show_other": True,
@@ -178,16 +189,14 @@ async def test_water_step_only_with_both_buses(
             "show_panel": True,
             "show_debug_panel": False,
             "info_rows": ["error_code"],
-            "both_buses": {
-                "flow_show_other": True,
-                "return_show_other": False,
-                "tvbh_show_other": True,
-            },
+            "external": {},
+            "flow_show_other": True,
+            "return_show_other": False,
+            "tvbh_show_other": True,
         },
     )
     assert entry.options["return_show_other"] is False
     assert entry.options["return_source"] == "uart"
-    assert "both_buses" not in entry.options
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.config_entries.async_remove(entry.entry_id)

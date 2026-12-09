@@ -566,15 +566,15 @@ verwendet, wenn eingeschickte Logs sie belegen.
     (alle Werte ±0,1 K). Zwei Pakete abgeleiteter Werte brächten nur zwei leicht verschiedene
     Rechnungen derselben Messung.
   - Vor- und Rücklauf (Options-Flow, eigener Menüpunkt „Vor- und Rücklauf (CAN/UART)“, nur mit
-    beiden Bussen; Beschreibung: betrifft die berechneten Werte und die Anlagendiagnose): je Größe
-    Tv (`flow_source`), Tr (`return_source`) und Tv<sub>BH</sub> (`tvbh_source`) die **Quelle**
-    (`can`/`uart`). Gerechnet und im Dashboard als Hauptwert gezeigt wird immer der Wert der Quelle.
+    beiden Bussen): je Größe Tv (`flow_source`), Tr (`return_source`) und Tv<sub>BH</sub>
+    (`tvbh_source`) die **Quelle** (`can`/`uart`), je eine Auswahlliste mit dem Namen der Größe;
+    was die Quelle bewirkt, erklärt die Beschreibung des Schritts einmal (keine Texte je Feld). Gerechnet und im Dashboard als Hauptwert gezeigt wird immer der Wert der Quelle.
     Bei einem Wert in der Abweichung (Tv oder Tr) kann so je Größe der Fühler gewählt werden, der
     stimmt.
-  - Beide Busse im Dashboard (Options-Flow, Schritt „Dashboard“, Abschnitt „Vor- und Rücklauf: beide
-    Busse zeigen“, nur mit beiden Bussen): je Größe an/aus (`flow_show_other`, `return_show_other`,
-    `tvbh_show_other`); an zeigt unter dem Wert der Quelle den Wert des anderen Busses mit
-    Bus-Kennung. Die Quelle lässt sich nicht ausblenden.
+  - Beide Busse im Dashboard (Options-Flow, Schritt „Dashboard“, drei Schalter „… : beide Busse
+    zeigen“ unter den Schaltern der Panels, nur mit beiden Bussen): je Größe an/aus
+    (`flow_show_other`, `return_show_other`, `tvbh_show_other`); an zeigt unter dem Wert der Quelle
+    den Wert des anderen Busses mit Bus-Kennung. Die Quelle lässt sich nicht ausblenden.
   - Standards je Innengerät (`water_sensors`, gelten, solange die Option nicht gespeichert ist):
     `separate` und ohne Innengerät: Quelle CAN, anderer Bus an (Tv, Tr, Tv<sub>BH</sub>); `shared`:
     Quelle UART, anderer Bus aus (CAN aus, derselbe Fühler doppelt). Alle Felder bleiben änderbar.
@@ -744,8 +744,10 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
     damit beim Umstellen der Quelle klar bleibt, welcher Bus oben steht und gerechnet wird. Ist die Entity der Quelle deaktiviert, bleibt die erste Zeile leer (Reparatur-
     Meldung, 6.3).
   - Externe Werte ohne Bus (COP, elektrische Leistung, Raum-Ist, Raum-Soll, Heißgas am Kondensator,
-    Heizstab-Leistung): Options-Flow, Schritt „Dashboard“, je Wert ein Entity-Selector (Domain und
-    Geräteklasse eingeschränkt). Raum-Ist und Raum-Soll nehmen auch ein Thermostat (`climate`): das
+    Heizstab-Leistung): Options-Flow, Schritt „Dashboard“, Abschnitt „Werte aus anderen Entities“,
+    je Wert ein Entity-Selector (Domain und Geräteklasse eingeschränkt). Reihenfolge des Schritts:
+    Panel, Debug-Panel, die drei Schalter „beide Busse zeigen“ (nur mit beiden Bussen), Abschnitt
+    „Werte aus anderen Entities“, Info-Box. Raum-Ist und Raum-Soll nehmen auch ein Thermostat (`climate`): das
     Dashboard zeigt dann dessen Attribut `current_temperature` bzw. `temperature` (bei `heat_cool`
     `target_temp_low`–`target_temp_high`) in der Temperatureinheit von HA, ohne Wert „---“; ein Klick
     öffnet den Thermostat-Dialog.

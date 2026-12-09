@@ -468,15 +468,21 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
         options={"scan_interval": 60, "external_cop": "sensor.old_cop"},
     )
     result = await options_step(hass, entry, "dashboard")
-    fields = {str(key) for key in result["data_schema"].schema}
-    assert fields == {
+    schema = result["data_schema"].schema
+    # in this order; the external values in a section, without CAN and UART
+    # no section for both buses
+    assert [str(key) for key in schema] == [
         "show_panel",
         "show_debug_panel",
+        "external",
         "info_rows",
-        *(f"external_{value.id}" for value in EXTERNAL_VALUES),
+    ]
+    external = schema["external"].schema.schema
+    assert {str(key) for key in external} == {
+        f"external_{value.id}" for value in EXTERNAL_VALUES
     }
     # room temperature and setpoint also take a thermostat
-    selectors = {str(key): value for key, value in result["data_schema"].schema.items()}
+    selectors = {str(key): value for key, value in external.items()}
     room = selectors["external_room_temperature"].config["filter"]
     assert {"domain": ["sensor"], "device_class": ["temperature"]} in room
     assert {"domain": ["climate"]} in room
@@ -487,7 +493,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
         {
             "show_panel": False,
             "show_debug_panel": True,
-            "external_electric_power": "sensor.heat_pump_power",
+            "external": {"external_electric_power": "sensor.heat_pump_power"},
             "info_rows": ["thermal_power", "error_code"],
         },
     )
@@ -514,7 +520,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
     assert defaults["show_debug_panel"] is True
     suggested = {
         str(key): (key.description or {}).get("suggested_value")
-        for key in result["data_schema"].schema
+        for key in result["data_schema"].schema["external"].schema.schema
     }
     assert suggested["external_electric_power"] == "sensor.heat_pump_power"
 

@@ -1233,37 +1233,23 @@
       },
       "water": {
         "title": "Mandata e ritorno (CAN/UART)",
-        "description": "CAN e UART forniscono entrambi TV, TR e TVBH. La sorgente serve per il differenziale, la potenza termica, le differenze e la diagnosi e viene mostrata nella dashboard. Sulle HPSU compact V2/V4/V5 i due bus misurano TV e TR con sonde proprie, possono differire di circa 1 K; su Ultra/ECH₂O entrambi riportano le stesse sonde. La visualizzazione dell'altro bus si imposta in Dashboard.",
+        "description": "Scegliere per ogni valore il bus la cui misura vale. Viene mostrata nella dashboard e usata per il differenziale, la potenza e la diagnosi.\n\n- HPSU compact V2/V4/V5: TV e TR hanno una sonda propria su ogni bus. I valori possono differire di circa 1 K.\n- TVBH e Ultra/ECH₂O: entrambi i bus riportano la stessa sonda.",
         "data": {
-          "flow_source": "Mandata (TV): fonte",
-          "return_source": "Ritorno (TR): fonte",
-          "tvbh_source": "Mandata riscaldatore di riserva (TVBH): fonte"
-        },
-        "data_description": {
-          "flow_source": "Bus la cui TV viene mostrata e usata per i valori calcolati.",
-          "return_source": "Bus la cui TR viene mostrata e usata per i valori calcolati.",
-          "tvbh_source": "Bus la cui TVBH viene mostrata e usata per i valori calcolati. Entrambi i bus forniscono la stessa sonda."
+          "flow_source": "Mandata (TV)",
+          "return_source": "Ritorno (TR)",
+          "tvbh_source": "Mandata riscaldatore (TVBH)"
         }
       },
       "dashboard": {
         "data": {
-          "external_backup_heater_power": "Potenza della resistenza",
-          "external_cop": "COP",
-          "external_electric_power": "Potenza elettrica",
-          "external_hot_gas_condenser": "Gas caldo al condensatore",
-          "external_room_setpoint": "Temperatura ambiente impostata",
-          "external_room_temperature": "Temperatura ambiente",
           "info_rows": "Riquadro informazioni",
           "show_debug_panel": "Pannello di debug nella barra laterale",
-          "show_panel": "Pannello nella barra laterale"
+          "show_panel": "Pannello nella barra laterale",
+          "flow_show_other": "Mandata (TV): mostra entrambi i bus",
+          "return_show_other": "Ritorno (TR): mostra entrambi i bus",
+          "tvbh_show_other": "Mandata riscaldatore (TVBH): mostra entrambi i bus"
         },
         "data_description": {
-          "external_backup_heater_power": "Sensore di potenza della resistenza.",
-          "external_cop": "Sensore del coefficiente di prestazione.",
-          "external_electric_power": "Sensore di potenza della pompa di calore.",
-          "external_hot_gas_condenser": "Sensore di temperatura all'ingresso del condensatore.",
-          "external_room_setpoint": "Entità con la temperatura impostata dell'ambiente o un termostato (la sua temperatura impostata).",
-          "external_room_temperature": "Sensore di temperatura dell'ambiente o un termostato (la sua temperatura attuale).",
           "info_rows": "Righe del riquadro nell'ordine della selezione.",
           "show_debug_panel": "Mostra il Daikin Debugger con la comunicazione CAN e UART come pagina nella barra laterale (solo amministratori).",
           "show_panel": "Mostra la dashboard della pompa di calore come pagina nella barra laterale."
@@ -1271,18 +1257,24 @@
         "description": "Valori da altre entità e righe del riquadro informazioni, per il pannello e ogni scheda. La sorgente di mandata e ritorno si imposta in mandata e ritorno.",
         "title": "Dashboard",
         "sections": {
-          "both_buses": {
-            "name": "Mandata e ritorno: mostra entrambi i bus",
-            "description": "Mostra sotto il valore della sorgente quello dell'altro bus con la sua sigla. Solo visualizzazione.",
+          "external": {
+            "name": "Valori da altre entità",
+            "description": "Entità per i valori che la pompa di calore non fornisce da sé.",
             "data": {
-              "flow_show_other": "Mandata (TV)",
-              "return_show_other": "Ritorno (TR)",
-              "tvbh_show_other": "Mandata riscaldatore (TVBH)"
+              "external_backup_heater_power": "Potenza della resistenza",
+              "external_cop": "COP",
+              "external_electric_power": "Potenza elettrica",
+              "external_hot_gas_condenser": "Gas caldo al condensatore",
+              "external_room_setpoint": "Temperatura ambiente impostata",
+              "external_room_temperature": "Temperatura ambiente"
             },
             "data_description": {
-              "flow_show_other": "Mostra la TV dell'altro bus come secondo valore.",
-              "return_show_other": "Mostra la TR dell'altro bus come secondo valore.",
-              "tvbh_show_other": "Mostra la TVBH dell'altro bus come secondo valore."
+              "external_backup_heater_power": "Sensore di potenza della resistenza.",
+              "external_cop": "Sensore del coefficiente di prestazione.",
+              "external_electric_power": "Sensore di potenza della pompa di calore.",
+              "external_hot_gas_condenser": "Sensore di temperatura all'ingresso del condensatore.",
+              "external_room_setpoint": "Entità con la temperatura impostata dell'ambiente o un termostato (la sua temperatura impostata).",
+              "external_room_temperature": "Sensore di temperatura dell'ambiente o un termostato (la sua temperatura attuale)."
             }
           }
         }

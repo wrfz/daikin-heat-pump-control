@@ -1233,37 +1233,23 @@
       },
       "water": {
         "title": "Flow and return (CAN/UART)",
-        "description": "CAN and UART each report TV, TR and TVBH. The source is used for the spread, thermal power, differences and system diagnosis and is shown in the dashboard. On HPSU compact V2/V4/V5 both buses measure TV and TR with their own sensors, they can differ by about 1 K; on Ultra/ECH₂O both report the same sensors. Whether the dashboard also shows the other bus is set under Dashboard.",
+        "description": "Choose for each value the bus whose reading counts. It is shown in the dashboard and used for the spread, the power and the system diagnosis.\n\n- HPSU compact V2/V4/V5: TV and TR have their own sensor on each bus. The values can differ by about 1 K.\n- TVBH and Ultra/ECH₂O: both buses report the same sensor.",
         "data": {
-          "flow_source": "Flow (TV): source",
-          "return_source": "Return (TR): source",
-          "tvbh_source": "Backup heater flow (TVBH): source"
-        },
-        "data_description": {
-          "flow_source": "Bus whose TV is shown and used for the computed values.",
-          "return_source": "Bus whose TR is shown and used for the computed values.",
-          "tvbh_source": "Bus whose TVBH is shown and used for the computed values. Both buses report the same sensor."
+          "flow_source": "Flow (TV)",
+          "return_source": "Return (TR)",
+          "tvbh_source": "Backup heater flow (TVBH)"
         }
       },
       "dashboard": {
         "data": {
-          "external_backup_heater_power": "Backup heater power",
-          "external_cop": "COP",
-          "external_electric_power": "Electric power",
-          "external_hot_gas_condenser": "Hot gas at the condenser",
-          "external_room_setpoint": "Room setpoint",
-          "external_room_temperature": "Room temperature",
           "info_rows": "Info box",
           "show_debug_panel": "Debug panel in the sidebar",
-          "show_panel": "Panel in the sidebar"
+          "show_panel": "Panel in the sidebar",
+          "flow_show_other": "Flow (TV): show both buses",
+          "return_show_other": "Return (TR): show both buses",
+          "tvbh_show_other": "Backup heater flow (TVBH): show both buses"
         },
         "data_description": {
-          "external_backup_heater_power": "Power sensor of the backup heater.",
-          "external_cop": "Sensor with the coefficient of performance.",
-          "external_electric_power": "Power sensor of the heat pump.",
-          "external_hot_gas_condenser": "Temperature sensor at the condenser inlet.",
-          "external_room_setpoint": "Entity with the room setpoint or a thermostat (its target temperature).",
-          "external_room_temperature": "Temperature sensor of the room or a thermostat (its current temperature).",
           "info_rows": "Rows of the info box in the order of the selection.",
           "show_debug_panel": "Shows the Daikin Debugger with the CAN and UART communication as a page in the sidebar (administrators only).",
           "show_panel": "Shows the heat pump dashboard as a page in the sidebar."
@@ -1271,18 +1257,24 @@
         "description": "Values from other entities and the rows of the info box, used by the panel and every card. The source of flow and return is set under flow and return.",
         "title": "Dashboard",
         "sections": {
-          "both_buses": {
-            "name": "Flow and return: show both buses",
-            "description": "Shows the value of the other bus with its bus tag below the value of the source. Display only.",
+          "external": {
+            "name": "Values from other entities",
+            "description": "Entities for values the heat pump does not report itself.",
             "data": {
-              "flow_show_other": "Flow (TV)",
-              "return_show_other": "Return (TR)",
-              "tvbh_show_other": "Backup heater flow (TVBH)"
+              "external_backup_heater_power": "Backup heater power",
+              "external_cop": "COP",
+              "external_electric_power": "Electric power",
+              "external_hot_gas_condenser": "Hot gas at the condenser",
+              "external_room_setpoint": "Room setpoint",
+              "external_room_temperature": "Room temperature"
             },
             "data_description": {
-              "flow_show_other": "Shows the TV of the other bus as a second value.",
-              "return_show_other": "Shows the TR of the other bus as a second value.",
-              "tvbh_show_other": "Shows the TVBH of the other bus as a second value."
+              "external_backup_heater_power": "Power sensor of the backup heater.",
+              "external_cop": "Sensor with the coefficient of performance.",
+              "external_electric_power": "Power sensor of the heat pump.",
+              "external_hot_gas_condenser": "Temperature sensor at the condenser inlet.",
+              "external_room_setpoint": "Entity with the room setpoint or a thermostat (its target temperature).",
+              "external_room_temperature": "Temperature sensor of the room or a thermostat (its current temperature)."
             }
           }
         }

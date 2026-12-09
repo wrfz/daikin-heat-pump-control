@@ -1233,37 +1233,23 @@
       },
       "water": {
         "title": "Vor- und Rücklauf (CAN/UART)",
-        "description": "CAN und UART liefern beide TV, TR und TVBH. Die Quelle wird für Spreizung, thermische Leistung, Differenzen und Anlagendiagnose verwendet und im Dashboard angezeigt. Bei der HPSU compact V2/V4/V5 messen beide Busse TV und TR mit eigenen Fühlern, sie können um etwa 1 K abweichen; bei Ultra/ECH₂O melden beide dieselben Fühler. Ob das Dashboard zusätzlich den anderen Bus zeigt, steht unter Dashboard.",
+        "description": "Je Wert den Bus wählen, dessen Messung gilt. Sie wird im Dashboard angezeigt und für Spreizung, Leistung und Anlagendiagnose verwendet.\n\n- HPSU compact V2/V4/V5: TV und TR haben auf jedem Bus einen eigenen Fühler. Die Werte können um etwa 1 K abweichen.\n- TVBH sowie Ultra/ECH₂O: Beide Busse melden denselben Fühler.",
         "data": {
-          "flow_source": "Vorlauf (TV): Quelle",
-          "return_source": "Rücklauf (TR): Quelle",
-          "tvbh_source": "Vorlauf Backup-Heater (TVBH): Quelle"
-        },
-        "data_description": {
-          "flow_source": "Bus, dessen TV angezeigt und für die berechneten Werte verwendet wird.",
-          "return_source": "Bus, dessen TR angezeigt und für die berechneten Werte verwendet wird.",
-          "tvbh_source": "Bus, dessen TVBH angezeigt und für die berechneten Werte verwendet wird. Beide Busse melden denselben Fühler."
+          "flow_source": "Vorlauf (TV)",
+          "return_source": "Rücklauf (TR)",
+          "tvbh_source": "Vorlauf Backup-Heater (TVBH)"
         }
       },
       "dashboard": {
         "data": {
-          "external_backup_heater_power": "Heizstab-Leistung",
-          "external_cop": "COP",
-          "external_electric_power": "Elektrische Leistung",
-          "external_hot_gas_condenser": "Heißgas am Kondensator",
-          "external_room_setpoint": "Raum-Soll",
-          "external_room_temperature": "Raum-Ist",
           "info_rows": "Info-Box",
           "show_debug_panel": "Debug Panel in der Seitenleiste",
-          "show_panel": "Panel in der Seitenleiste"
+          "show_panel": "Panel in der Seitenleiste",
+          "flow_show_other": "Vorlauf (TV): beide Busse zeigen",
+          "return_show_other": "Rücklauf (TR): beide Busse zeigen",
+          "tvbh_show_other": "Vorlauf Backup-Heater (TVBH): beide Busse zeigen"
         },
         "data_description": {
-          "external_backup_heater_power": "Leistungssensor des Heizstabs.",
-          "external_cop": "Sensor mit der Leistungszahl.",
-          "external_electric_power": "Leistungssensor der Wärmepumpe.",
-          "external_hot_gas_condenser": "Temperatursensor am Eingang des Kondensators.",
-          "external_room_setpoint": "Entity mit dem Raum-Soll oder ein Thermostat (dessen Soll-Temperatur).",
-          "external_room_temperature": "Temperatursensor des Raums oder ein Thermostat (dessen Ist-Temperatur).",
           "info_rows": "Zeilen der Info-Box in der Reihenfolge der Auswahl.",
           "show_debug_panel": "Zeigt den Daikin Debugger mit der CAN- und UART-Kommunikation als Seite in der Seitenleiste (nur für Administratoren).",
           "show_panel": "Zeigt das Dashboard der Wärmepumpe als Seite in der Seitenleiste."
@@ -1271,18 +1257,24 @@
         "description": "Werte aus anderen Entities und die Zeilen der Info-Box; gilt für das Panel und jede Card. Die Quelle von Vor- und Rücklauf steht unter Vor- und Rücklauf.",
         "title": "Dashboard",
         "sections": {
-          "both_buses": {
-            "name": "Vor- und Rücklauf: beide Busse zeigen",
-            "description": "Zeigt unter dem Wert der Quelle den Wert des anderen Busses mit Bus-Kennung. Nur Anzeige.",
+          "external": {
+            "name": "Werte aus anderen Entities",
+            "description": "Entities für Werte, die die Wärmepumpe nicht selbst meldet.",
             "data": {
-              "flow_show_other": "Vorlauf (TV)",
-              "return_show_other": "Rücklauf (TR)",
-              "tvbh_show_other": "Vorlauf Backup-Heater (TVBH)"
+              "external_backup_heater_power": "Heizstab-Leistung",
+              "external_cop": "COP",
+              "external_electric_power": "Elektrische Leistung",
+              "external_hot_gas_condenser": "Heißgas am Kondensator",
+              "external_room_setpoint": "Raum-Soll",
+              "external_room_temperature": "Raum-Ist"
             },
             "data_description": {
-              "flow_show_other": "Zeigt TV des anderen Busses als zweiten Wert.",
-              "return_show_other": "Zeigt TR des anderen Busses als zweiten Wert.",
-              "tvbh_show_other": "Zeigt TVBH des anderen Busses als zweiten Wert."
+              "external_backup_heater_power": "Leistungssensor des Heizstabs.",
+              "external_cop": "Sensor mit der Leistungszahl.",
+              "external_electric_power": "Leistungssensor der Wärmepumpe.",
+              "external_hot_gas_condenser": "Temperatursensor am Eingang des Kondensators.",
+              "external_room_setpoint": "Entity mit dem Raum-Soll oder ein Thermostat (dessen Soll-Temperatur).",
+              "external_room_temperature": "Temperatursensor des Raums oder ein Thermostat (dessen Ist-Temperatur)."
             }
           }
         }

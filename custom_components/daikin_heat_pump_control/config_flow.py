@@ -840,7 +840,8 @@ def _water_schema(display: WaterDisplay) -> dict[Any, Any]:
         fields[probatio.Required(source_key, default=source.value)] = SelectSelector(
             SelectSelectorConfig(
                 options=[Bus.CAN.value, Bus.UART.value],
-                mode=SelectSelectorMode.LIST,
+                # one compact row per value: the step explains the choice once
+                mode=SelectSelectorMode.DROPDOWN,
                 translation_key="bus_source",
             )
         )
@@ -871,9 +872,9 @@ def _error_check_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
     return fields
 
 
-def _dashboard_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
-    """Return the panel switch, the external values and the info box."""
-    fields: dict[Any, Any] = {
+def _panels_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
+    """Return the switches of the panels."""
+    return {
         probatio.Required(
             CONF_SHOW_PANEL, default=options.get(CONF_SHOW_PANEL, True)
         ): BooleanSelector(),
@@ -881,6 +882,11 @@ def _dashboard_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
             CONF_SHOW_DEBUG_PANEL, default=options.get(CONF_SHOW_DEBUG_PANEL, False)
         ): BooleanSelector(),
     }
+
+
+def _external_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
+    """Return the entities of the values without a bus."""
+    fields: dict[Any, Any] = {}
     for value in EXTERNAL_VALUES:
         key = external_option(value)
         filters = [
@@ -894,8 +900,13 @@ def _dashboard_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
         fields[
             probatio.Optional(key, description={"suggested_value": options.get(key)})
         ] = EntitySelector(EntitySelectorConfig(filter=filters))
-    fields[probatio.Required(CONF_INFO_ROWS, default=info_rows(options))] = (
-        SelectSelector(
+    return fields
+
+
+def _info_rows_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
+    """Return the rows of the info box."""
+    return {
+        probatio.Required(CONF_INFO_ROWS, default=info_rows(options)): SelectSelector(
             SelectSelectorConfig(
                 options=list(INFO_VALUES),
                 multiple=True,
@@ -904,8 +915,7 @@ def _dashboard_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
                 translation_key=CONF_INFO_ROWS,
             )
         )
-    )
-    return fields
+    }
 
 
 SECTION_DEVICES = "devices"
@@ -917,14 +927,17 @@ _REPLACED = ("indoor_model", "outdoor_model")
 SECTION_POLLING = "polling"
 SECTION_ERROR_CHECKS = "error_checks"
 SECTION_INSTANCES = "instances"
-SECTION_BOTH_BUSES = "both_buses"
+SECTION_EXTERNAL = "external"
 
 
 def _flatten(user_input: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the fields of the sections as flat options."""
+    """Return the fields of the sections as flat options; other fields stay."""
     flat: dict[str, Any] = {}
-    for fields in user_input.values():
-        flat.update(fields)
+    for key, value in user_input.items():
+        if isinstance(value, Mapping):
+            flat.update(value)
+        else:
+            flat[key] = value
     return flat
 
 
@@ -1040,17 +1053,19 @@ class DaikinOptionsFlow(OptionsFlowWithReload):
                 for k, v in options.items()
                 if not k.startswith(CONF_EXTERNAL_PREFIX)
             }
-            both = user_input.pop(SECTION_BOTH_BUSES, {})
-            return self.async_create_entry(data={**kept, **user_input, **both})
-        fields = _dashboard_schema(options)
+            # Entities left empty are not in the input: dropped with the old ones.
+            return self.async_create_entry(data={**kept, **_flatten(user_input)})
+        fields = _panels_schema(options)
         data = self.config_entry.data
         if data.get(CONF_CAN_NODE) is not None and data.get(CONF_UART_NODE) is not None:
             display = water_display(
                 options, options.get(CONF_INDOOR_UNIT), can=True, uart=True
             )
-            fields[probatio.Required(SECTION_BOTH_BUSES)] = section(
-                probatio.Schema(_both_buses_schema(display))
-            )
+            fields.update(_both_buses_schema(display))
+        fields[probatio.Required(SECTION_EXTERNAL)] = section(
+            probatio.Schema(_external_schema(options))
+        )
+        fields.update(_info_rows_schema(options))
         return self.async_show_form(
             step_id="dashboard", data_schema=probatio.Schema(fields)
         )
