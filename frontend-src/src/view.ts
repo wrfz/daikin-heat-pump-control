@@ -4,6 +4,7 @@ import { property, state } from "lit/decorators.js";
 import { layoutFile } from "./appearance";
 import { bundleLanguage, localize } from "./localize";
 import { Schema } from "./schema";
+import { PinchZoom } from "./zoom";
 import type {
   Appearance,
   DashboardData,
@@ -62,6 +63,7 @@ export class DaikinHeatPumpView extends LitElement {
   @state() private source?: { file: string; text: string };
   @state() private master?: MasterStatus;
   @state() private claimError = false;
+  @state() private zoomed = false;
 
   private schema?: Schema;
   private schemaKey?: string;
@@ -69,14 +71,25 @@ export class DaikinHeatPumpView extends LitElement {
   private unsubscribeMaster?: Promise<UnsubscribeFunc | undefined>;
   private refreshTimer?: ReturnType<typeof setTimeout>;
   private loading?: string;
+  private zoom?: PinchZoom;
+  private width = window.innerWidth;
+  // A new width (turned, window resized) resets the zoom; a new height alone
+  // does not: phones change it while their address bar shows or hides.
+  private readonly onResize = (): void => {
+    if (window.innerWidth === this.width) return;
+    this.width = window.innerWidth;
+    this.zoom?.reset();
+  };
 
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.hass) this.subscribe();
+    window.addEventListener("resize", this.onResize);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener("resize", this.onResize);
     clearTimeout(this.refreshTimer);
     void this.unsubscribe?.then((unsubscribe) => unsubscribe?.());
     this.unsubscribe = undefined;
@@ -188,11 +201,32 @@ export class DaikinHeatPumpView extends LitElement {
             </div>`
           : ""
       }
-      <div class="schema" @click=${this.onClick}></div>`;
+      <div class="schema" @click=${this.onClick}></div>
+      ${
+        this.zoomed
+          ? html`<button
+              type="button"
+              class="unzoom"
+              @click=${() => this.zoom?.reset()}
+            >
+              1:1
+            </button>`
+          : ""
+      }`;
   }
 
   protected override updated(): void {
-    const container = this.renderRoot.querySelector(".schema");
+    const container = this.renderRoot.querySelector<HTMLElement>(".schema");
+    this.toggleAttribute("zoomed", this.zoomed);
+    // Only where the schematic fills the view: in a card among others two
+    // fingers zoom the page as usual.
+    if (container && this.hasAttribute("fit") && !this.zoom) {
+      this.zoom = new PinchZoom(
+        container,
+        () => container.querySelector("svg"),
+        (zoomed) => (this.zoomed = zoomed),
+      );
+    }
     if (!container || !this.source || !this.hass || !this.data) return;
     const key = JSON.stringify([
       this.source.file,
@@ -200,6 +234,7 @@ export class DaikinHeatPumpView extends LitElement {
       this.language,
     ]);
     if (!this.schema || this.schemaKey !== key) {
+      this.zoom?.reset();
       this.schema = new Schema(
         this.source.text,
         this.appearance,
@@ -330,13 +365,32 @@ export class DaikinHeatPumpView extends LitElement {
       max-height: var(--daikin-view-height, none);
       overflow: auto;
       overscroll-behavior: contain;
+      /* two fingers zoom the schematic (zoom.ts), not the page */
+      touch-action: pan-x pan-y;
+    }
+    :host([zoomed]) .schema {
+      overflow: auto;
+    }
+    .unzoom {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 1;
+      font: inherit;
+      padding: 6px 14px;
+      border-radius: 16px;
+      border: none;
+      background: var(--primary-color, #03a9f4);
+      color: var(--text-primary-color, #fff);
+      cursor: pointer;
+      opacity: 0.9;
     }
     :host([fit]) .schema svg {
       max-height: var(--daikin-view-height, none);
     }
     @media (orientation: portrait) {
-      /* exactly the visible height: only sideways */
-      :host([fit]) .schema {
+      /* exactly the visible height: only sideways, unless zoomed */
+      :host([fit]:not([zoomed])) .schema {
         overflow-y: hidden;
       }
       :host([fit]) .schema svg {

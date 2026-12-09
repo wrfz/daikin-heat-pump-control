@@ -737,6 +737,12 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
   seitlich scrollen; im Querformat passt es ganz hinein (volle Breite, höchstens die sichtbare
   Höhe, dann mittig). Sichtbare Höhe = `100dvh` (ohne die Adressleiste mobiler Browser) minus
   Kopfleiste.
+- Zoom ebenda (nicht in einer Card zwischen anderen): zwei Finger im Schaubild vergrößern nur das
+  Schaubild (1× bis 4× um den Punkt zwischen den Fingern, `zoom.ts`), nicht die Seite; Kopfleiste,
+  Menü und Dialoge von HA bleiben normal groß. Ein Finger scrollt (im Zoom in alle Richtungen).
+  Zurück durch Zusammenziehen bis 1× oder den Knopf „1:1“ unten rechts, der nur im Zoom erscheint;
+  ein neues Layout und eine neue Fensterbreite (Drehen) setzen den Zoom zurück, eine neue Höhe allein nicht (Adressleiste). Der Browser-Zoom
+  wird dort mit `touch-action: pan-x pan-y` und, für Safari, den `gesture*`-Ereignissen verhindert.
 - Keine Entity-Zuordnung in Card oder Panel: alles Inhaltliche wird zentral in der Integration
   eingestellt, damit jede Ansicht dasselbe zeigt.
   - Bus-Werte automatisch: WebSocket-Befehl `daikin_heat_pump_control/entities` liefert Wert-ID →
