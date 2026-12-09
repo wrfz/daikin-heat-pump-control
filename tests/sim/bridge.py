@@ -3,7 +3,9 @@
 The classes follow the rules of the real firmware: ring buffers for received
 data shared by all clients, each client with its own read position, a send
 queue, and for CAN a frame is only sent after the bus was quiet for
-`quiet_ms`. Only the master sends. Time is virtual: everything that would
+`own_gap_ms` and `quiet_ms` passed since the last frame of another
+participant (the first frame up to `ANSWER_WINDOW_MS` after an own frame
+is its answer). Only the master sends. Time is virtual: everything that would
 have happened up to the current time is evaluated when an action is called.
 """
 
@@ -22,6 +24,8 @@ MAX_UART_BYTES_PER_RESPONSE = 1024
 MAX_UART_PIECES_PER_RESPONSE = 32
 MAX_UART_PIECES = 64
 DEFAULT_CLIENT = "sim"
+
+ANSWER_WINDOW_MS = 100
 
 
 class _Readers:
@@ -67,6 +71,7 @@ class CanBridge:
         rx_capacity: int = 256,
         tx_capacity: int = 16,
         quiet_ms: int = 250,
+        own_gap_ms: int = 20,
         answer_delay_ms: int = 15,
     ) -> None:
         """Initialize the bridge."""
@@ -75,6 +80,7 @@ class CanBridge:
         self.rx_capacity = rx_capacity
         self.tx_capacity = tx_capacity
         self.quiet_ms = quiet_ms
+        self.own_gap_ms = own_gap_ms
         self.answer_delay_ms = answer_delay_ms
         self.rx: deque[tuple[int, SimCanFrame]] = deque()
         self.rx_end = 0
@@ -95,6 +101,9 @@ class CanBridge:
         self._events: list[_Event] = []
         self._seq = itertools.count()
         self._last_activity: int | None = None
+        self._last_foreign: int | None = None
+        self._last_own: int | None = None
+        self._answer_pending = False
         self._time = clock_ms()
 
     @property
@@ -125,10 +134,12 @@ class CanBridge:
     def _next_tx_time(self) -> int | None:
         if not self.tx_queue:
             return None
-        queued = self.tx_queue[0][0]
-        if self._last_activity is None:
-            return queued
-        return max(queued, self._last_activity + self.quiet_ms)
+        times = [self.tx_queue[0][0]]
+        if self._last_activity is not None:
+            times.append(self._last_activity + self.own_gap_ms)
+        if self._last_foreign is not None:
+            times.append(self._last_foreign + self.quiet_ms)
+        return max(times)
 
     def advance(self, now: int | None = None) -> None:
         """Run everything that happens on the bus up to `now`."""
@@ -150,6 +161,14 @@ class CanBridge:
 
     def _receive(self, time: int, frame: SimCanFrame) -> None:
         self._last_activity = time
+        answer = (
+            self._answer_pending
+            and self._last_own is not None
+            and time - self._last_own <= ANSWER_WINDOW_MS
+        )
+        self._answer_pending = False
+        if not answer:
+            self._last_foreign = time
         if len(self.rx) >= self.rx_capacity:
             self.rx.popleft()
         self.rx.append((time, frame))
@@ -160,6 +179,8 @@ class CanBridge:
 
     def _transmit(self, time: int, frame: SimCanFrame) -> None:
         self._last_activity = time
+        self._last_own = time
+        self._answer_pending = True
         self.tx_done.append((time, frame))
         self.sent.append((time, frame))
         for answer in self.heat_pump.handle_can(frame):

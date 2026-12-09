@@ -219,15 +219,15 @@ async def test_probe_and_info(node: tuple[CanEndpoint, UartEndpoint]) -> None:
     assert "bus_off" in identity.info.raw["can"]
     assert identity.info.uart is not None
     assert identity.info.uart.buffer == 1024
-    assert identity.info.bridge_version == "2.1.0"
+    assert identity.info.bridge_version == "2.2.0"
     # Set by the component, not by the YAML.
-    assert identity.project_version == "2.1.0"
+    assert identity.project_version == "2.2.0"
 
 
 async def test_can_exchange_and_quiet_time(
     node: tuple[CanEndpoint, UartEndpoint],
 ) -> None:
-    """Frames are sent, answers buffered, and sends wait for 250 ms bus quiet."""
+    """Frames are sent, answers buffered; quiet after own traffic is short."""
     can, _ = node
     client, services = await _client()
     try:
@@ -254,8 +254,23 @@ async def test_can_exchange_and_quiet_time(
         assert [f[2] for f in rx] == ["D200FAC0FC012C", "D2002801220000"]
         assert [f[1] for f in rx] == [0x180, 0x180]
         assert [f[2] for f in tx] == ["3100FAC0FC0000", "31002800000000"]
-        # Second frame only after 250 ms without traffic since the first answer.
-        assert tx[1][0] - rx[0][0] >= 250
+        # The answer belongs to the own frame: 20 ms quiet after it.
+        assert 20 <= tx[1][0] - rx[0][0] < 250
+        # A frame of another participant: 250 ms quiet after it.
+        can.send(SimCanFrame(0x10A, bytes.fromhex("0A00FA01120000")))
+        foreign: list[list[Any]] = []
+        async with asyncio.timeout(5):
+            while not foreign:
+                result = await _call(client, exchange, client=CLIENT, frames=[])
+                foreign += [f for f in result["rx"] if f[1] == 0x10A]
+        sent: list[list[Any]] = []
+        frames = ["680#3100FAC0FC0000"]
+        async with asyncio.timeout(5):
+            while not sent:
+                result = await _call(client, exchange, client=CLIENT, frames=frames)
+                frames = []
+                sent += result["tx"]
+        assert sent[0][0] - foreign[0][0] >= 250
     finally:
         await client.disconnect()
 

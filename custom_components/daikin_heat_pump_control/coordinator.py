@@ -424,6 +424,8 @@ class CanCoordinator:
             and (frames := self.scheduler.next_request(now))
         ):
             self.channel.async_send(frames)
+        if self.master and self.scheduler.catching_up:
+            self.channel.node.async_exchange_soon(self.channel)
         if not self._first_round and self.master and self.scheduler.all_asked:
             # every value was asked once: now the rest at once
             self._first_round = True

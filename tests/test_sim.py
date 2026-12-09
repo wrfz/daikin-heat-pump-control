@@ -86,22 +86,32 @@ def test_can_write_and_panel() -> None:
 
 
 def test_can_bridge_quiet_rule() -> None:
-    """A frame is sent only after 250 ms without bus traffic."""
+    """20 ms after an own frame and its answer, 250 ms after other traffic."""
     clock = Clock()
     bridge = CanBridge(_heat_pump(), clock)
     result = bridge.exchange(["680#3100FAC0FC0000"])
     assert result["tx"] == [[0, 0x680, "3100FAC0FC0000"]]
     assert result["rx"] == []
-    clock.now = 100
+    clock.now = 30
     result = bridge.exchange(["680#31002800000000"])
     assert result["rx"] == [[15, 0x180, "D200FAC0FC012C"]]
     assert result["tx"] == []
     assert result["pending"] == 1
-    clock.now = 300
+    clock.now = 100
     result = bridge.exchange([])
-    # Last traffic was the answer at 15 ms: earliest send at 265 ms.
-    assert result["tx"] == [[265, 0x680, "31002800000000"]]
-    assert result["rx"] == [[280, 0x180, "D2002801220000"]]
+    # The answer at 15 ms belongs to the own frame: earliest send at 35 ms.
+    assert result["tx"] == [[35, 0x680, "31002800000000"]]
+    assert result["rx"] == [[50, 0x180, "D2002801220000"]]
+    # A frame of another participant: 250 ms quiet after it.
+    clock.now = 300
+    bridge.inject(SimCanFrame(0x10A, bytes.fromhex("31002800000000")))
+    clock.now = 400
+    result = bridge.exchange(["680#3100FAC0FC0000"])
+    assert result["tx"] == []
+    clock.now = 700
+    result = bridge.exchange([])
+    # the answer to the other participant at 315 ms counts as foreign as well
+    assert result["tx"] == [[565, 0x680, "3100FAC0FC0000"]]
 
 
 def test_can_bridge_buffers() -> None:

@@ -1,5 +1,6 @@
 """Tests for the CAN values against the simulated heat pump."""
 
+from typing import Any
 from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
@@ -7,12 +8,14 @@ import pytest
 from pytest_homeassistant.common import snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.daikin_heat_pump_control.bridge.node import BridgeNode
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from helpers import (
     FULL_POLL,
+    MAC_CAN,
     requested as _requested,
     run_bus as _run_bus,
     setup_can as _setup,
@@ -294,3 +297,40 @@ async def test_connection_loss_resets_values(
     await _run_bus(hass, freezer, FULL_POLL)
     assert _state(hass, TV) == "30.0"
     assert _state(hass, OPERATING_MODE) == "heating"
+
+
+def _missing(entry: Any) -> int:
+    scheduler = entry.runtime_data.can.scheduler
+    return sum(
+        1 for slot in scheduler._slots.values() if slot.answers == 0 and slot.lost == 0
+    )
+
+
+@pytest.mark.parametrize(("version", "fast"), [("2.2.0", True), ("2.1.0", False)])
+async def test_fast_start(
+    hass: HomeAssistant,
+    esp_factory: Any,
+    freezer: FrozenDateTimeFactory,
+    version: str,
+    fast: bool,
+) -> None:
+    """While values are missing, a fast bridge is asked again right away."""
+    esp = await esp_factory(
+        name="daikin-can", mac=MAC_CAN, can=True, bridge_version=version
+    )
+    original = BridgeNode.async_exchange_soon
+    with patch.object(
+        BridgeNode, "async_exchange_soon", autospec=True, side_effect=original
+    ) as soon:
+        entry = await _setup(hass, esp)
+        node = entry.runtime_data.can.channel.node
+        assert node.fast is fast
+        assert _missing(entry) > 50
+        await _run_bus(hass, freezer, 8, step=0.01)
+        assert _missing(entry) == 0
+        assert soon.call_count > 50
+        soon.reset_mock()
+        await _run_bus(hass, freezer, 2)
+        # everything answered: back to the normal exchange cycle
+        assert soon.call_count == 0
+        assert not node._unsub_soon

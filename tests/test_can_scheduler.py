@@ -132,3 +132,21 @@ def test_reset() -> None:
     assert _key_of(scheduler.next_request(200)) == "tv"
     assert scheduler.keys == list(KEYS)
     assert scheduler.interval_ms("tv") == 30000
+
+
+def test_catching_up() -> None:
+    """Catching up while a request is open and a value was never answered."""
+    scheduler = _scheduler()
+    assert not scheduler.catching_up
+    for time, key in ((0, "tv"), (300, "tr")):
+        scheduler.next_request(time)
+        assert scheduler.catching_up
+        scheduler.handle_frame(time + 50, _answer(key))
+        assert not scheduler.catching_up
+    scheduler.next_request(600)
+    scheduler.handle_frame(650, _answer("operating_mode"))
+    # all answered: a due request is normal polling
+    scheduler.next_request(40000)
+    assert not scheduler.catching_up
+    scheduler.request_raw(bytes.fromhex("3100FA17100000"), lambda _outcome: None)
+    assert scheduler.catching_up

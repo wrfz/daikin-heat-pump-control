@@ -81,6 +81,11 @@ LEGACY_MANIFEST_ACTIONS: Final[dict[str, Bus]] = {
 }
 
 EXCHANGE_INTERVAL: Final = 0.2
+# While values are still missing: exchange this soon after the previous one to
+# see the answer early. Bridges from FAST_BRIDGE_VERSION send right after an
+# own frame and its answer.
+FAST_EXCHANGE_INTERVAL: Final = 0.01
+FAST_BRIDGE_VERSION: Final = "2.2.0"
 INFO_INTERVAL: Final = 60.0
 CONNECT_TIMEOUT: Final = 10.0
 ACTION_TIMEOUT: Final = 3.0

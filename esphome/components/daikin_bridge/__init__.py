@@ -25,7 +25,7 @@ CODEOWNERS = ["@wrfz"]
 DEPENDENCIES = ["api"]
 AUTO_LOAD = ["json"]
 
-BRIDGE_VERSION = "2.1.0"
+BRIDGE_VERSION = "2.2.0"
 # The API types of the actions (ProgmemStringRef) exist since this version.
 MIN_ESPHOME_VERSION = (2026, 11, 0)
 
@@ -36,6 +36,7 @@ CONF_UART_ID = "uart_id"
 CONF_BUFFER_SIZE = "buffer_size"
 CONF_SEND_QUEUE_SIZE = "send_queue_size"
 CONF_QUIET_TIME = "quiet_time"
+CONF_OWN_GAP = "own_gap"
 
 DOMAIN = "daikin_bridge"
 # Components that talk to the heat pump themselves.
@@ -59,7 +60,10 @@ CAN_SCHEMA = cv.Schema(
         cv.GenerateID(CONF_CANBUS_ID): cv.use_id(canbus.CanbusComponent),
         cv.Optional(CONF_BUFFER_SIZE, default=256): cv.int_range(min=16, max=2048),
         cv.Optional(CONF_SEND_QUEUE_SIZE, default=16): cv.int_range(min=1, max=64),
+        # Quiet after a frame of another participant.
         cv.Optional(CONF_QUIET_TIME, default="250ms"): cv.positive_time_period_milliseconds,
+        # Quiet after an own frame and the frames right after it (its answer).
+        cv.Optional(CONF_OWN_GAP, default="20ms"): cv.positive_time_period_milliseconds,
     }
 )
 
@@ -178,6 +182,7 @@ async def to_code(config):
         cg.add(var.set_can_buffer_size(can_config[CONF_BUFFER_SIZE]))
         cg.add(var.set_can_send_queue_size(can_config[CONF_SEND_QUEUE_SIZE]))
         cg.add(var.set_quiet_time(can_config[CONF_QUIET_TIME].total_milliseconds))
+        cg.add(var.set_own_gap(can_config[CONF_OWN_GAP].total_milliseconds))
     if uart_config := config.get(CONF_UART):
         cg.add_define("USE_DAIKIN_BRIDGE_UART")
         bus = await cg.get_variable(uart_config[CONF_UART_ID])

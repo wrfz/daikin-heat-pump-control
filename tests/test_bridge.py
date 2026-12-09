@@ -113,7 +113,10 @@ async def test_many_frames_split(
         await _tick(hass, freezer, 0.2)
     in_bridge = len(can_esp.can.tx_queue) + len(can_esp.can.sent)
     assert in_bridge + len(channel._queue) == 20
-    assert len(can_esp.can.sent) == 3
+    times = [time for time, _ in can_esp.can.sent]
+    assert len(times) > 1
+    # own frames and their answers: 20 ms quiet between them
+    assert all(later - earlier >= 20 for earlier, later in zip(times, times[1:]))
     assert can_esp.can.dropped == 0
     assert all(r.dropped == 0 for r in results)
 

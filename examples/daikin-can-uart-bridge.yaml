@@ -59,7 +59,8 @@ daikin_bridge:
     canbus_id: daikin_can
     # buffer_size: 256      # received frames kept per bus
     # send_queue_size: 16   # frames waiting to be sent
-    # quiet_time: 250ms     # bus quiet before a frame is sent
+    # quiet_time: 250ms     # bus quiet after a frame of another participant
+    # own_gap: 20ms         # bus quiet after an own frame and its answer
   uart:
     uart_id: daikin_uart
     # buffer_size: 1024     # received bytes kept

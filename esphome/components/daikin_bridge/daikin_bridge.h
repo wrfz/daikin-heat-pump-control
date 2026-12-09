@@ -153,6 +153,7 @@ class DaikinBridge : public Component {
   void set_can_buffer_size(size_t size) { this->can_rx_.set_capacity(size); }
   void set_can_send_queue_size(size_t size) { this->can_send_queue_size_ = size; }
   void set_quiet_time(uint32_t ms) { this->quiet_time_ = ms; }
+  void set_own_gap(uint32_t ms) { this->own_gap_ = ms; }
 
   /// Answer of `daikin_can_exchange`: queue `frames` ("<id hex>#<data hex>") if
   /// the client is the master and report what was received (and, to the
@@ -209,7 +210,14 @@ class DaikinBridge : public Component {
   std::deque<TimedFrame> can_queue_;
   size_t can_send_queue_size_{16};
   uint32_t quiet_time_{250};
+  uint32_t own_gap_{20};
   uint32_t last_bus_activity_{0};
+  // Last frame of another participant; the first frame up to ANSWER_WINDOW
+  // after an own frame counts as its answer.
+  uint32_t last_foreign_{0};
+  bool foreign_seen_{false};
+  uint32_t last_own_send_{0};
+  bool answer_pending_{false};
   uint32_t can_dropped_{0};
   uint32_t can_send_errors_{0};
   uint32_t can_bus_off_count_{0};

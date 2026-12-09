@@ -376,7 +376,7 @@ class SimulatedEsp:
         clock: Callable[[], float] = time.monotonic,
         friendly_name: str = "",
         esphome_version: str = "2026.11.0",
-        bridge_version: str = "2.1.0",
+        bridge_version: str = "2.2.0",
     ) -> None:
         """Initialize the node."""
         self.name = name

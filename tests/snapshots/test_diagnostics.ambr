@@ -7,20 +7,20 @@
       'master': True,
       'scheduler': dict({
         'open_request': dict({
-          'handed_at': 0,
-          'key': '1_dhw',
-          'sent_at': None,
+          'handed_at': 200,
+          'key': 'hp_hyst_tdhw',
+          'sent_at': 200,
         }),
         'queued': list([
         ]),
         'raw_frames': 0,
-        'requests': 1,
+        'requests': 2,
         'unhandled_frames': 0,
         'values': dict({
           '1_dhw': dict({
-            'answers': 0,
+            'answers': 1,
             'interval_ms': 30000,
-            'last_answer': None,
+            'last_answer': 50,
             'lost': 0,
           }),
           'antileg_day': dict({
@@ -663,6 +663,11 @@
         }),
       }),
       'values': dict({
+        '1_dhw': dict({
+          'raw': '0000',
+          'state': False,
+          'updated': 50,
+        }),
         'tv': dict({
           'raw': '012C',
           'state': 30.0,
@@ -706,7 +711,7 @@
           'can': dict({
             'available': True,
             'errors': 0,
-            'exchanges': 3,
+            'exchanges': 4,
             'history': list([
               dict({
                 'now': 0,
@@ -726,8 +731,27 @@
                     15,
                     '180#D200FAC0FC012C',
                   ]),
+                  list([
+                    50,
+                    '180#D200FA01440000',
+                  ]),
                 ]),
                 'tx': list([
+                  list([
+                    35,
+                    '680#3100FA01440000',
+                  ]),
+                ]),
+              }),
+              dict({
+                'now': 200,
+                'rx': list([
+                ]),
+                'tx': list([
+                  list([
+                    200,
+                    '680#3100FA06910000',
+                  ]),
                 ]),
               }),
             ]),
@@ -743,10 +767,10 @@
           'esphome_version': '2026.11.0',
           'firmware': 'bridge',
           'project_name': 'wrfz.daikin_can_bridge',
-          'project_version': '2.1.0',
+          'project_version': '2.2.0',
         }),
         'info': dict({
-          'bridge': '2.1.0',
+          'bridge': '2.2.0',
           'buses': list([
             'can',
           ]),
@@ -807,10 +831,10 @@
           'esphome_version': '2026.11.0',
           'firmware': 'bridge',
           'project_name': 'wrfz.daikin_uart_bridge',
-          'project_version': '2.1.0',
+          'project_version': '2.2.0',
         }),
         'info': dict({
-          'bridge': '2.1.0',
+          'bridge': '2.2.0',
           'buses': list([
             'uart',
           ]),
@@ -1401,7 +1425,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '2.1.0',
+    'state': '2.2.0',
   })
 # ---
 # name: test_entities[sensor][sensor.daikin_bridge_daikin_can_can_arbitration_lost-entry]
@@ -2416,7 +2440,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '2.1.0',
+    'state': '2.2.0',
   })
 # ---
 # name: test_entities[sensor][sensor.daikin_bridge_daikin_uart_esphome_version-entry]

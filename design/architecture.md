@@ -79,11 +79,16 @@ Aktionen der Bridge (Namen vorläufig):
   zu senden ist, und beim UART nach einer Anfrage im 100-ms-Takt, bis die Antwort vollständig ist.
 - Der ESP puffert empfangene Frames in einem Ringpuffer (CAN mind. 256 Frames, UART 1 KiB). Überlauf
   wird gezählt und als Diagnosewert gemeldet.
-- Gleich schnell wie die bisherigen Komponenten: Die Bridge sendet einen übergebenen CAN-Frame erst,
-  wenn der Bus 250 ms ruhig war (reine Zeitregel, kein Protokollwissen). Die Integration übergibt die
-  nächste Anfrage, sobald sie die Antwort gesehen hat; da der Abruftakt (200 ms) unter der Ruhezeit
-  liegt, geht die Verzögerung in der Ruhezeit auf, und der Abstand der Anfragen bleibt bei etwa 0,3 s.
-  Schreibvorgänge laufen über dieselbe Regel.
+- Busruhe (reine Zeitregel, kein Protokollwissen): Die Bridge sendet einen übergebenen CAN-Frame erst,
+  wenn der Bus 20 ms ruhig war (`own_gap`) und seit dem letzten Frame eines anderen Teilnehmers
+  250 ms vergangen sind (`quiet_time`). Der erste Frame bis 100 ms nach einem eigenen gilt als dessen
+  Antwort, nicht als fremd. So stört die Integration andere Teilnehmer nicht und fragt hintereinander
+  schnell ab (Bridge ab 2.2.0). Schreibvorgänge laufen über dieselbe Regel.
+- Takt: Die Integration übergibt die nächste Anfrage, sobald sie die Antwort gesehen hat. Normal
+  tauscht sie alle 200 ms mit der Bridge aus. Solange eine Anfrage offen ist und Werte noch nie
+  beantwortet wurden (nach dem Start oder dem Neuladen) oder Aufträge warten (Schreiben,
+  Zeitprogramme), tauscht sie 10 ms nach dem vorigen Austausch erneut aus, nur mit Bridge ab 2.2.0.
+  Ein Wert kostet dann etwa 50–70 ms statt 0,3 s.
 - Zeitüberschreitung (3 s) und Fälligkeit rechnet die Integration anhand der ESP-Zeitstempel, nicht
   anhand der HA-Uhr.
 - Verbindungsabbruch: die Werte werden `unavailable`, Wiederverbindung mit Backoff; laufende Schreib-
@@ -265,7 +270,7 @@ testbar.
   „Wärmepumpe“, 6.3), Systemzeit und
   -datum, Taste „Warmwasser bereiten“, Schalter „Abtau-Optimierung“.
 - Abfrage: je Entity ein Intervall (Standard 30 s, einzelne kürzer, z. B. Durchfluss 10 s,
-  Betriebsmodus 5 s; Gruppen Abschnitt 4), immer nur eine offene Anfrage, 250 ms Busruhe, verloren
+  Betriebsmodus 5 s; Gruppen Abschnitt 4), immer nur eine offene Anfrage, Busruhe wie in Abschnitt 3, verloren
   nach 3 s, das am längsten überfällige zuerst; `tv` mit `tv_max` intern alle 2 s. Fällig ist ein
   Register, wenn seit der letzten Antwort und der letzten Anfrage das Intervall vergangen ist: eine
   verlorene Anfrage zählt als Versuch, das Register wird erst nach seinem Intervall erneut angefragt
@@ -1345,7 +1350,7 @@ compact V4 durch Mitschneiden des Bedienteils belegt (Menüs öffnen, je ein Pro
   eigenen Schreiben die betroffenen Tage. Eine vorgemerkte Abfrage startet, sobald der Bus
   verfügbar und die Instanz Master ist. Ein Programm wird am Stück gelesen: erst Tag 1 Zyklus 1
   (gibt es das Programm?), dann die übrigen 20 Register vor der normalen Abfrage. Alle fünf
-  Programme sind 105 Register, bei 250 ms Busruhe rund eine halbe Minute: das Panel zeigt jedes
+  Programme sind 105 Register, mit Bridge ab 2.2.0 wenige Sekunden: das Panel zeigt jedes
   Programm, sobald seine 21 Register da sind.
 - Gespeichert: die zuletzt gelesenen Wochen und „vorhanden“ je Programm im Store der CAN-Werte;
   nach einem Neustart sofort angezeigt, gelten aber als alt (werden wie oben neu gelesen). Eine
@@ -1401,7 +1406,7 @@ Bausteine (unter `tests/sim/`, Teil des Repos):
   NAK, Teilrahmen, Prüfsummenfehler) nach. Zustand und Fehler gezielt einstellbar.
 - **Simulierter ESP** (Python): echter ESPHome-API-Server-Ersatz auf einem lokalen Port, spricht das
   native API-Protokoll mit Verschlüsselung, bietet die Bridge-Aktionen (Abschnitt 3) mit derselben
-  Zeitregel (250 ms Busruhe, Ringpuffer, Überlauf) und hängt am Simulator. Ein, zwei oder ein
+  Zeitregel (Busruhe, Ringpuffer, Überlauf) und hängt am Simulator. Ein, zwei oder ein
   kombinierter ESP (CAN + UART) sind möglich, ebenso „bisherige Firmware“ (nur Manifest-Aktion) für
   den Firmware-Wechsel. Die Integration verbindet sich damit über die echte aioesphomeapi – kein Mock
   der Verbindung.

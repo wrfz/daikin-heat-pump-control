@@ -10,6 +10,7 @@ import secrets
 from typing import TYPE_CHECKING, Any, override
 
 from aioesphomeapi import APIClient, UserService
+from awesomeversion import AwesomeVersion, AwesomeVersionException
 
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
@@ -25,6 +26,8 @@ from ..const import (
     CONF_PREFERRED_MASTER,
     DOMAIN,
     EXCHANGE_INTERVAL,
+    FAST_BRIDGE_VERSION,
+    FAST_EXCHANGE_INTERVAL,
     INFO_INTERVAL,
     ISSUE_BRIDGE_FIRMWARE_OUTDATED,
     ISSUE_NO_BRIDGE_FIRMWARE,
@@ -356,6 +359,7 @@ class BridgeNode:
         self._services: dict[str, UserService] = {}
         self._listeners: list[CALLBACK_TYPE] = []
         self._unsub_timers: list[CALLBACK_TYPE] = []
+        self._unsub_soon: dict[Bus, CALLBACK_TYPE] = {}
         self._unsub_reconnect: CALLBACK_TYPE | None = None
         self._reconnect_delay = RECONNECT_MIN_DELAY
         self._was_connected = False
@@ -796,9 +800,34 @@ class BridgeNode:
 
     @callback
     def _async_cancel_timers(self) -> None:
-        for unsub in self._unsub_timers:
+        for unsub in (*self._unsub_timers, *self._unsub_soon.values()):
             unsub()
         self._unsub_timers.clear()
+        self._unsub_soon.clear()
+
+    @property
+    def fast(self) -> bool:
+        """Return True if the bridge sends right after an own frame and its answer."""
+        version = self.info.bridge_version if self.info else ""
+        try:
+            return AwesomeVersion(version) >= AwesomeVersion(FAST_BRIDGE_VERSION)
+        except AwesomeVersionException:
+            return False
+
+    @callback
+    def async_exchange_soon(self, channel: BusChannel) -> None:
+        """Exchange again shortly to see an answer early (fast bridges only)."""
+        if not self.fast or channel.bus in self._unsub_soon:
+            return
+
+        @callback
+        def _run(_now: Any) -> None:
+            self._unsub_soon.pop(channel.bus, None)
+            self.async_start_exchange(channel)
+
+        self._unsub_soon[channel.bus] = async_call_later(
+            self.hass, FAST_EXCHANGE_INTERVAL, _run
+        )
 
     async def async_stop(self) -> None:
         """Disconnect and stop reconnecting."""

@@ -153,6 +153,22 @@ class CanScheduler:
         return self._counters.requests
 
     @property
+    def catching_up(self) -> bool:
+        """Return True while a request is open and values or queued jobs wait.
+
+        Waiting values were never answered nor lost.
+        """
+        if self._open is None:
+            return False
+        return (
+            self._open.job is not None
+            or any(not job.cancelled for job in self._jobs)
+            or any(
+                slot.answers == 0 and slot.lost == 0 for slot in self._slots.values()
+            )
+        )
+
+    @property
     def all_asked(self) -> bool:
         """Return True once every polled value was asked at least once."""
         return all(slot.last_activity is not None for slot in self._slots.values())

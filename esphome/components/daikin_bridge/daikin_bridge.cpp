@@ -35,6 +35,8 @@ static constexpr size_t MAX_UART_PIECES = 64;
 static constexpr uint32_t CLIENT_TIMEOUT = 3000;
 static constexpr size_t CLIENT_ID_MAX = 32;
 static constexpr uint32_t RESTART_DELAY = 500;
+// The first frame this soon after an own frame is its answer (own_gap applies).
+static constexpr uint32_t ANSWER_WINDOW = 100;
 
 static int hex_value(char ch) {
   if (ch >= '0' && ch <= '9')
@@ -200,9 +202,10 @@ void DaikinBridge::dump_config() {
   ESP_LOGCONFIG(TAG, "Daikin bridge %s", DAIKIN_BRIDGE_VERSION);
 #ifdef USE_DAIKIN_BRIDGE_CAN
   ESP_LOGCONFIG(TAG,
-                "  CAN: buffer %u frames, send queue %u frames, quiet time %" PRIu32 " ms",
+                "  CAN: buffer %u frames, send queue %u frames, quiet time %" PRIu32 " ms, own gap %" PRIu32
+                " ms",
                 static_cast<unsigned>(this->can_rx_.capacity()), static_cast<unsigned>(this->can_send_queue_size_),
-                this->quiet_time_);
+                this->quiet_time_, this->own_gap_);
 #endif
 #ifdef USE_DAIKIN_BRIDGE_UART
   ESP_LOGCONFIG(TAG, "  UART: buffer %u bytes", static_cast<unsigned>(this->uart_rx_.capacity()));
@@ -391,6 +394,13 @@ void DaikinBridge::on_can_frame_(uint32_t can_id, const std::vector<uint8_t> &da
   std::memcpy(frame.data, data.data(), frame.length);
   this->can_rx_.push(frame);
   this->last_bus_activity_ = frame.time;
+  // The first frame up to ANSWER_WINDOW after an own frame is its answer.
+  bool answer = this->answer_pending_ && frame.time - this->last_own_send_ <= ANSWER_WINDOW;
+  this->answer_pending_ = false;
+  if (!answer) {
+    this->last_foreign_ = frame.time;
+    this->foreign_seen_ = true;
+  }
 }
 
 void DaikinBridge::queue_can_frame_(const std::string &text) {
@@ -424,7 +434,9 @@ void DaikinBridge::can_send_if_quiet_() {
   if (this->can_queue_.empty())
     return;
   uint32_t now = millis();
-  if (now - this->last_bus_activity_ < this->quiet_time_)
+  if (now - this->last_bus_activity_ < this->own_gap_)
+    return;
+  if (this->foreign_seen_ && now - this->last_foreign_ < this->quiet_time_)
     return;
   TimedFrame frame = this->can_queue_.front();
   this->can_queue_.pop_front();
@@ -435,6 +447,8 @@ void DaikinBridge::can_send_if_quiet_() {
   frame.time = now;
   this->can_sent_.push_back(frame);
   this->last_bus_activity_ = now;
+  this->last_own_send_ = now;
+  this->answer_pending_ = true;
 }
 
 void DaikinBridge::can_report_(Client *client, bool master, JsonObject root) {
