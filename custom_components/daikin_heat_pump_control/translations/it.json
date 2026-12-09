@@ -1124,6 +1124,10 @@
       "title": "Aggiornare il firmware bridge su {name}",
       "description": "Il nodo {name} ({host}) usa il firmware bridge {version}; questa versione dell'integrazione richiede {required} o successivo. I suoi bus restano non disponibili finché non viene installato il firmware bridge attuale."
     },
+    "bridge_firmware_update": {
+      "title": "Firmware del bridge più recente per {name}",
+      "description": "Il nodo {name} esegue il firmware del bridge {version}; questa integrazione include {latest}. I suoi bus continuano a funzionare. Esegui il flash del firmware del bridge attuale nel builder ESPHome (stesso YAML, ricompila e installa) per ottenere i miglioramenti della nuova versione."
+    },
     "defrost_antifreeze": {
       "title": "Sbrinamento ottimizzato: la protezione antigelo non è disattivata",
       "fix_flow": {

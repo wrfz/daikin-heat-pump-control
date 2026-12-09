@@ -160,6 +160,10 @@ Mehrere HA-Instanzen (z. B. Produktiv und Entwicklung) können an derselben Brid
   bisherigen Komponenten und weitere Sender auf dem Bus ab; reines Mitlesen (`on_frame`) bleibt
   erlaubt.
 - Ältere Bridge-Firmware ohne diese Funktion: Repair-Issue „Bridge-Firmware aktualisieren“.
+- Läuft die Bridge-Firmware, ist aber älter als die Version im Repo (`LATEST_BRIDGE_VERSION`, gleich
+  `BRIDGE_VERSION` der Komponente): Repair-Issue `bridge_firmware_update` (Warnung) je Knoten mit
+  installierter und neuer Version; die Busse laufen weiter. Es verschwindet, sobald der Knoten die
+  neue Version meldet.
 
 ## 4. Einrichtung und Erkennung
 

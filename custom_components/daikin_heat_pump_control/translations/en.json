@@ -1124,6 +1124,10 @@
       "title": "Update the bridge firmware on {name}",
       "description": "The node {name} ({host}) runs bridge firmware {version}; this version of the integration needs {required} or later. Its buses stay unavailable until the current bridge firmware is flashed."
     },
+    "bridge_firmware_update": {
+      "title": "Newer bridge firmware for {name}",
+      "description": "The node {name} runs bridge firmware {version}; this integration brings {latest}. Its buses keep working. Flash the current bridge firmware in the ESPHome builder (same YAML, rebuild and install) to get the improvements of the new version."
+    },
     "defrost_antifreeze": {
       "title": "Defrost optimization: antifreeze temperature is not off",
       "fix_flow": {

@@ -1,6 +1,7 @@
 """Tests for the bridge connection: failures, timeouts and address resolution."""
 
 from datetime import timedelta
+from itertools import pairwise
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
@@ -116,7 +117,7 @@ async def test_many_frames_split(
     times = [time for time, _ in can_esp.can.sent]
     assert len(times) > 1
     # own frames and their answers: 20 ms quiet between them
-    assert all(later - earlier >= 20 for earlier, later in zip(times, times[1:]))
+    assert all(later - earlier >= 20 for earlier, later in pairwise(times))
     assert can_esp.can.dropped == 0
     assert all(r.dropped == 0 for r in results)
 

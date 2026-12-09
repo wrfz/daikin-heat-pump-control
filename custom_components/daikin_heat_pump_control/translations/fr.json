@@ -1124,6 +1124,10 @@
       "title": "Mettre à jour le firmware bridge de {name}",
       "description": "Le nœud {name} ({host}) utilise le firmware bridge {version} ; cette version de l'intégration nécessite {required} ou plus récent. Ses bus restent indisponibles jusqu'à ce que le firmware bridge actuel soit flashé."
     },
+    "bridge_firmware_update": {
+      "title": "Firmware de bridge plus récent pour {name}",
+      "description": "Le nœud {name} exécute le firmware de bridge {version} ; cette intégration fournit {latest}. Ses bus continuent de fonctionner. Flashez le firmware de bridge actuel dans le builder ESPHome (même YAML, recompiler et installer) pour profiter des améliorations de la nouvelle version."
+    },
     "defrost_antifreeze": {
       "title": "Dégivrage optimisé : la protection antigel n'est pas désactivée",
       "fix_flow": {

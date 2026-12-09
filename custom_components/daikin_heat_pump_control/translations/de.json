@@ -1124,6 +1124,10 @@
       "title": "Bridge-Firmware auf {name} aktualisieren",
       "description": "Auf dem Knoten {name} ({host}) läuft die Bridge-Firmware {version}; diese Version der Integration braucht {required} oder neuer. Seine Busse bleiben nicht verfügbar, bis die aktuelle Bridge-Firmware geflasht ist."
     },
+    "bridge_firmware_update": {
+      "title": "Neuere Bridge-Firmware für {name}",
+      "description": "Auf dem Knoten {name} läuft die Bridge-Firmware {version}; diese Integration bringt {latest} mit. Seine Busse laufen weiter. Die aktuelle Bridge-Firmware im ESPHome-Builder flashen (dieselbe YAML, neu bauen und installieren), um die Verbesserungen der neuen Version zu bekommen."
+    },
     "defrost_antifreeze": {
       "title": "Abtauoptimierung: T-Frostschutz ist nicht aus",
       "fix_flow": {

@@ -36,6 +36,7 @@ from .const import (
     CONF_WATER_DISPLAY_APPLIED,
     DEFAULT_PORT,
     DOMAIN,
+    ISSUE_BRIDGE_FIRMWARE_UPDATE,
     ISSUE_NO_BRIDGE_FIRMWARE,
     Bus,
 )
@@ -503,12 +504,18 @@ def _async_update_devices(hass: HomeAssistant, entry: DaikinConfigEntry) -> None
 
 
 def _async_remove_stale_issues(hass: HomeAssistant, entry: DaikinConfigEntry) -> None:
-    current = {node.issue_id for node in entry.runtime_data.nodes.values()}
+    current = {
+        issue_id
+        for node in entry.runtime_data.nodes.values()
+        for issue_id in (node.issue_id, node.update_issue_id)
+    }
     registry = ir.async_get(hass)
     for domain, issue_id in list(registry.issues):
         if (
             domain == DOMAIN
-            and issue_id.startswith(ISSUE_NO_BRIDGE_FIRMWARE)
+            and issue_id.startswith(
+                (ISSUE_NO_BRIDGE_FIRMWARE, ISSUE_BRIDGE_FIRMWARE_UPDATE)
+            )
             and issue_id not in current
         ):
             ir.async_delete_issue(hass, DOMAIN, issue_id)

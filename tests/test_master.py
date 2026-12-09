@@ -1,6 +1,7 @@
 """Tests for several Home Assistant instances at one bridge (master)."""
 
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
@@ -10,17 +11,27 @@ from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.daikin_heat_pump_control.can.protocol import read_frame
 from custom_components.daikin_heat_pump_control.can.table import CAN_VALUES_BY_KEY
+from custom_components.daikin_heat_pump_control.const import LATEST_BRIDGE_VERSION
 from custom_components.daikin_heat_pump_control.device import master_status
 from homeassistant.components.number import (
     ATTR_VALUE,
     DOMAIN as NUMBER_DOMAIN,
     SERVICE_SET_VALUE,
 )
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 
-from helpers import DOMAIN, MAC_CAN, call_with_bus, daikin_entry, state_of
+from helpers import (
+    DOMAIN,
+    MAC_CAN,
+    call_with_bus,
+    daikin_entry,
+    run_bus,
+    state_of,
+    wait_for_state,
+)
 from sim.esp import FIRMWARE_BRIDGE_V1, SimulatedEsp
 from sim.heat_pump import HeatPump, uart_checksum
 from sim.indoor import load_s
@@ -498,3 +509,41 @@ async def test_restart_refused_by_bridge(
     await node.async_stop()
     with pytest.raises(Exception, match="not connected"):
         await node.async_restart()
+
+
+async def test_newer_bridge_firmware(
+    hass: HomeAssistant, esp_factory: Any, freezer: FrozenDateTimeFactory
+) -> None:
+    """An older bridge firmware keeps working and gets a warning to update."""
+    esp = await esp_factory(
+        name="daikin-can", mac=MAC_CAN, can=True, bridge_version="2.1.0"
+    )
+    entry = await _setup(hass, can=esp)
+    issue_registry = ir.async_get(hass)
+    issue_id = "bridge_firmware_update_aabbcc000001"
+    issue = issue_registry.async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.severity is ir.IssueSeverity.WARNING
+    assert issue.translation_placeholders == {
+        "name": "daikin-can",
+        "version": "2.1.0",
+        "latest": LATEST_BRIDGE_VERSION,
+    }
+    channel = entry.runtime_data.channels["can"]
+    assert channel.available
+
+    # After flashing the current firmware the issue goes away.
+    esp.bridge_version = LATEST_BRIDGE_VERSION
+    await esp.drop_connections()
+    await wait_for_state(hass, "sensor.daikin_can_tv", STATE_UNAVAILABLE)
+    await run_bus(hass, freezer, 5)
+    assert channel.available
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+
+def test_latest_bridge_version_matches_the_component() -> None:
+    """The version the integration expects is the one of the bridge component."""
+    source = (
+        Path(__file__).parents[1] / "esphome/components/daikin_bridge/__init__.py"
+    ).read_text()
+    assert f'BRIDGE_VERSION = "{LATEST_BRIDGE_VERSION}"' in source

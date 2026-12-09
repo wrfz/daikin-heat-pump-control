@@ -94,8 +94,11 @@ RECONNECT_MAX_DELAY: Final = 60.0
 
 ISSUE_NO_BRIDGE_FIRMWARE: Final = "no_bridge_firmware"
 ISSUE_BRIDGE_FIRMWARE_OUTDATED: Final = "bridge_firmware_outdated"
+ISSUE_BRIDGE_FIRMWARE_UPDATE: Final = "bridge_firmware_update"
 # Bridge firmware that serves several clients.
 MIN_BRIDGE_VERSION: Final = "2.0.0"
+# Bridge firmware in this repository (esphome/components/daikin_bridge).
+LATEST_BRIDGE_VERSION: Final = "2.2.0"
 
 # Become the master of the bridges after every connection.
 CONF_PREFERRED_MASTER: Final = "preferred_master"

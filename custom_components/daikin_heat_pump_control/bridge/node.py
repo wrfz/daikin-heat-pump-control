@@ -30,7 +30,9 @@ from ..const import (
     FAST_EXCHANGE_INTERVAL,
     INFO_INTERVAL,
     ISSUE_BRIDGE_FIRMWARE_OUTDATED,
+    ISSUE_BRIDGE_FIRMWARE_UPDATE,
     ISSUE_NO_BRIDGE_FIRMWARE,
+    LATEST_BRIDGE_VERSION,
     LEGACY_MANIFEST_ACTIONS,
     MIN_BRIDGE_VERSION,
     RECONNECT_MAX_DELAY,
@@ -405,6 +407,11 @@ class BridgeNode:
         """Return the repair issue id for an outdated bridge firmware."""
         return f"{ISSUE_BRIDGE_FIRMWARE_OUTDATED}_{self.mac.replace(':', '')}"
 
+    @property
+    def update_issue_id(self) -> str:
+        """Return the repair issue id for a newer bridge firmware."""
+        return f"{ISSUE_BRIDGE_FIRMWARE_UPDATE}_{self.mac.replace(':', '')}"
+
     @callback
     def async_set_client_status(self, status: ClientStatus) -> None:
         """Take what the bridge reported about this client."""
@@ -682,6 +689,26 @@ class BridgeNode:
         assert identity is not None
         if identity.firmware is not Firmware.OUTDATED:
             ir.async_delete_issue(self.hass, DOMAIN, self.outdated_issue_id)
+        version = identity.info.bridge_version if identity.info else ""
+        if identity.firmware is Firmware.BRIDGE and _older(
+            version, LATEST_BRIDGE_VERSION
+        ):
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                self.update_issue_id,
+                is_fixable=False,
+                is_persistent=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_BRIDGE_FIRMWARE_UPDATE,
+                translation_placeholders={
+                    "name": identity.title,
+                    "version": version,
+                    "latest": LATEST_BRIDGE_VERSION,
+                },
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, self.update_issue_id)
         if identity.firmware is Firmware.BRIDGE:
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
             missing = self.assigned_buses - identity.buses
@@ -695,7 +722,6 @@ class BridgeNode:
             return
         if identity.firmware is Firmware.OUTDATED:
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
-            version = identity.info.bridge_version if identity.info else ""
             _LOGGER.warning(
                 "Node %s runs bridge firmware %s; %s or later is needed, its buses "
                 "stay unavailable",
@@ -809,10 +835,7 @@ class BridgeNode:
     def fast(self) -> bool:
         """Return True if the bridge sends right after an own frame and its answer."""
         version = self.info.bridge_version if self.info else ""
-        try:
-            return AwesomeVersion(version) >= AwesomeVersion(FAST_BRIDGE_VERSION)
-        except AwesomeVersionException:
-            return False
+        return bool(version) and not _older(version, FAST_BRIDGE_VERSION)
 
     @callback
     def async_exchange_soon(self, channel: BusChannel) -> None:
@@ -895,3 +918,11 @@ class BridgeNode:
             or abs(boot_time - self.boot_time) > BOOT_TIME_TOLERANCE
         ):
             self.boot_time = boot_time
+
+
+def _older(version: str, reference: str) -> bool:
+    """Return True if `version` is older than `reference`; unknown counts as older."""
+    try:
+        return AwesomeVersion(version) < AwesomeVersion(reference)
+    except AwesomeVersionException:
+        return True
