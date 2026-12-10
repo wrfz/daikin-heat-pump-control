@@ -26,6 +26,7 @@
     "thermal_power": "Thermal power:",
     "electric_power": "Electric power:",
     "cop": "COP:",
+    "eer": "EER:",
     "room_temperature": "Room:",
     "room_setpoint": "Room setpoint:",
     "status": "Status:",

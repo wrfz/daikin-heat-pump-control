@@ -587,9 +587,14 @@ def test_water_side_without_can() -> None:
     cav3 = uart_entities(OUTDOOR_UNIT_PROFILES["RRLQ008CAV3"], Protocol.I)
     values = water.defaults(False, cav3)
     assert values["temperature_spread"] is True
-    assert values["temperature_spread_raw"] is False
+    assert values["temperature_spread_raw"] is True
     assert values["tv_max"] is True
     assert "thermal_power" not in values  # no flow rate over UART
     assert "system_diagnosis" not in values  # the valve positions are CAN only
+    assert "cop" not in values  # no electric power
     erga = uart_entities(OUTDOOR_UNIT_PROFILES["ERGA06EAV3"], Protocol.I)
     assert water.defaults(False, erga)["thermal_power"] is True
+    assert "cop" not in water.defaults(False, erga)
+    # the flag of the defrost is optional: COP and EER without it
+    with_power = water.defaults(False, erga, electric=True)
+    assert with_power["cop"] is with_power["eer_raw"] is True

@@ -989,6 +989,7 @@
       'flow_source': 'can',
       'inputs': dict({
         'bypass_valve': None,
+        'defrost': None,
         'dhw_mixer_position': None,
         'flow_rate': None,
         'mode_of_operating': None,
@@ -1002,6 +1003,8 @@
       'return_source': 'can',
       'tvbh_source': 'can',
       'values': dict({
+        'cop_raw': None,
+        'eer_raw': None,
         'temperature_spread_raw': None,
         'thermal_power_raw': None,
         'tv_max': 30.0,
@@ -2972,6 +2975,238 @@
     'state': '0',
   })
 # ---
+# name: test_entities[sensor][sensor.daikin_heat_pump_cop-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('daikin_heat_pump_control', '01JDAIKINTESTENTRY00000000_heat_pump')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.daikin_heat_pump_cop',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'COP',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'COP',
+    'platform': 'daikin_heat_pump_control',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'cop',
+    'unique_id': '01JDAIKINTESTENTRY00000000_can_cop',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor][sensor.daikin_heat_pump_cop-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'flow_source': 'can',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump COP',
+      'return_source': 'can',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.daikin_heat_pump_cop',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[sensor][sensor.daikin_heat_pump_cop_instant-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('daikin_heat_pump_control', '01JDAIKINTESTENTRY00000000_heat_pump')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.daikin_heat_pump_cop_instant',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'COP (instant)',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'COP (instant)',
+    'platform': 'daikin_heat_pump_control',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'cop_raw',
+    'unique_id': '01JDAIKINTESTENTRY00000000_can_cop_raw',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor][sensor.daikin_heat_pump_cop_instant-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'flow_source': 'can',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump COP (instant)',
+      'return_source': 'can',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.daikin_heat_pump_cop_instant',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[sensor][sensor.daikin_heat_pump_eer-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('daikin_heat_pump_control', '01JDAIKINTESTENTRY00000000_heat_pump')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.daikin_heat_pump_eer',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'EER',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'EER',
+    'platform': 'daikin_heat_pump_control',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'eer',
+    'unique_id': '01JDAIKINTESTENTRY00000000_can_eer',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor][sensor.daikin_heat_pump_eer-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'flow_source': 'can',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump EER',
+      'return_source': 'can',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.daikin_heat_pump_eer',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[sensor][sensor.daikin_heat_pump_eer_instant-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('daikin_heat_pump_control', '01JDAIKINTESTENTRY00000000_heat_pump')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.daikin_heat_pump_eer_instant',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'EER (instant)',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'EER (instant)',
+    'platform': 'daikin_heat_pump_control',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'eer_raw',
+    'unique_id': '01JDAIKINTESTENTRY00000000_can_eer_raw',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor][sensor.daikin_heat_pump_eer_instant-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'flow_source': 'can',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump EER (instant)',
+      'return_source': 'can',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.daikin_heat_pump_eer_instant',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_entities[sensor][sensor.daikin_heat_pump_flow_setpoint_tv_delta-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -3160,7 +3395,7 @@
     'state': 'unknown',
   })
 # ---
-# name: test_entities[sensor][sensor.daikin_heat_pump_temperature_spread_raw-entry]
+# name: test_entities[sensor][sensor.daikin_heat_pump_temperature_spread_instant-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3176,7 +3411,7 @@
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
-    'entity_id': 'sensor.daikin_heat_pump_temperature_spread_raw',
+    'entity_id': 'sensor.daikin_heat_pump_temperature_spread_instant',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -3184,7 +3419,7 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Temperature spread (raw)',
+    'object_id_base': 'Temperature spread (instant)',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 1,
@@ -3192,7 +3427,7 @@
     }),
     'original_device_class': <SensorDeviceClass.TEMPERATURE_DELTA: 'temperature_delta'>,
     'original_icon': None,
-    'original_name': 'Temperature spread (raw)',
+    'original_name': 'Temperature spread (instant)',
     'platform': 'daikin_heat_pump_control',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -3202,18 +3437,18 @@
     'unit_of_measurement': <UnitOfTemperature.KELVIN: 'K'>,
   })
 # ---
-# name: test_entities[sensor][sensor.daikin_heat_pump_temperature_spread_raw-state]
+# name: test_entities[sensor][sensor.daikin_heat_pump_temperature_spread_instant-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature_delta',
       'flow_source': 'can',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump Temperature spread (raw)',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump Temperature spread (instant)',
       'return_source': 'can',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.KELVIN: 'K'>,
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.daikin_heat_pump_temperature_spread_raw',
+    'entity_id': 'sensor.daikin_heat_pump_temperature_spread_instant',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
@@ -3280,7 +3515,7 @@
     'state': 'unknown',
   })
 # ---
-# name: test_entities[sensor][sensor.daikin_heat_pump_thermal_power_raw-entry]
+# name: test_entities[sensor][sensor.daikin_heat_pump_thermal_power_instant-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3296,7 +3531,7 @@
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
-    'entity_id': 'sensor.daikin_heat_pump_thermal_power_raw',
+    'entity_id': 'sensor.daikin_heat_pump_thermal_power_instant',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -3304,7 +3539,7 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Thermal power (raw)',
+    'object_id_base': 'Thermal power (instant)',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -3312,7 +3547,7 @@
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
     'original_icon': None,
-    'original_name': 'Thermal power (raw)',
+    'original_name': 'Thermal power (instant)',
     'platform': 'daikin_heat_pump_control',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -3322,18 +3557,18 @@
     'unit_of_measurement': <UnitOfPower.KILO_WATT: 'kW'>,
   })
 # ---
-# name: test_entities[sensor][sensor.daikin_heat_pump_thermal_power_raw-state]
+# name: test_entities[sensor][sensor.daikin_heat_pump_thermal_power_instant-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       'flow_source': 'can',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump Thermal power (raw)',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Daikin Heat Pump Thermal power (instant)',
       'return_source': 'can',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.KILO_WATT: 'kW'>,
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.daikin_heat_pump_thermal_power_raw',
+    'entity_id': 'sensor.daikin_heat_pump_thermal_power_instant',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,

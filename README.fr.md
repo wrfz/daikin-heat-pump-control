@@ -13,7 +13,7 @@ logique tourne dans Home Assistant.
   d'erreur, réglages, compteurs d'énergie) ; les réglages peuvent être écrits (number, select, switch).
 - UART : valeurs du circuit frigorifique (compresseur, ventilateur, détendeur, pressions, surchauffe,
   sous-refroidissement) ; protocole I ou S de l'unité intérieure ou détecté automatiquement ; 14 unités extérieures.
-- Valeurs calculées : puissance thermique, écart, différences, valeurs lissées ; diagnostic de
+- Valeurs calculées : puissance thermique, écart, COP/EER, différences, valeurs lissées ; diagnostic de
   l'installation (vannes, écart, débit) ; dégivrage optimisé ; bouton pour une production d'eau chaude.
 - Panneau « Pompe à chaleur » dans la barre latérale et carte `custom:daikin-heat-pump-card` avec le
   schéma de la pompe à chaleur (clair, sombre, pétrole), animations et toutes les valeurs.
@@ -67,8 +67,9 @@ nœud par hôte, port et clé API.
 
 - **Bus et interrogation** : intervalle d'interrogation (global et par groupe), décalages et limites
   du diagnostic de l'installation, unité extérieure et protocole UART.
-- **Tableau de bord** : panneau dans la barre latérale oui/non, valeurs externes (COP, puissance
-  électrique, température ambiante, …) et les lignes de l'encadré d'informations.
+- **Tableau de bord** : panneau dans la barre latérale oui/non, COP oui/non, valeurs lissées,
+  instantanées ou les deux, valeurs externes (puissance électrique, température ambiante, …) et les
+  lignes de l'encadré d'informations.
 
 ## Tableau de bord
 

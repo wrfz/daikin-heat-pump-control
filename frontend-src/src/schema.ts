@@ -1,7 +1,7 @@
 // The schematic: an SVG layout filled with the values of Home Assistant.
 
 import { composeColor } from "./appearance";
-import { formatValue, kilowatts, numericState, separatorIndex } from "./format";
+import { formatValue, numericState, separatorIndex } from "./format";
 import { localize } from "./localize";
 import { apply, invert, multiply, toRoot, type Matrix } from "./matrix";
 import type { Appearance, DashboardData, HomeAssistant } from "./types";
@@ -13,6 +13,9 @@ import {
   LABEL_FONT_SIZE,
   DIAGNOSIS_OK,
   NO_ERROR,
+  SECOND,
+  SMOOTHED_MARK,
+  SMOOTHED_VALUES,
   VALUES,
   type GroupSpec,
 } from "./values";
@@ -51,6 +54,8 @@ interface Shown {
   entity: HassEntity;
   /** Second value of an info pair, shown in the same row. */
   partner?: { value: string; entity: HassEntity; label: string };
+  /** Smoothed value next to the instant one (info box). */
+  second?: HassEntity;
 }
 
 interface Leader {
@@ -193,6 +198,8 @@ export class Schema {
   private readonly tempVars: Record<string, TempRule>;
   // The refrigerant circuit runs backwards (defrost, cooling) while this holds.
   private readonly reverse: RunRule | undefined;
+  // The heat pump cools: the row of the COP shows the EER.
+  private cooling = false;
 
   constructor(
     source: string,
@@ -447,8 +454,12 @@ export class Schema {
     const reversed =
       this.reverse !== undefined &&
       ruleState(this.reverse, entityState) === "on";
-    const cop = copEntity(entityState, reversed);
-    const stateOf = (id: string) => (id === COP ? cop : entityState(id));
+    this.cooling =
+      entityState("mode_of_operating")?.state === "cooling" &&
+      entityState(EER) !== undefined;
+    const smoothing = data.smoothing ?? "smoothed";
+    const stateOf = (id: string) =>
+      shownState(id, entityState, smoothing, this.cooling);
     for (const group of this.groups)
       this.updateGroup(group, hass, data, stateOf, reversed);
     this.updateRunMap(stateOf);
@@ -492,6 +503,8 @@ export class Schema {
         visible
           .filter((item) => rank(item.value) >= 0)
           .sort((a, b) => rank(a.value) - rank(b.value)),
+      ).map((item) =>
+        item.partner ? item : { ...item, second: stateOf(item.value + SECOND) },
       );
     }
     show(group.element, visible.length > 0);
@@ -502,7 +515,11 @@ export class Schema {
       show(row.text, shown);
       show(row.word, shown);
       show(row.divider, shown);
-      const tag = shown && row.value ? (data.buses?.[row.value] ?? "") : "";
+      const tag =
+        shown && row.value
+          ? (data.buses?.[row.value] ??
+            (row.value.endsWith(SECOND) ? SMOOTHED_MARK : ""))
+          : "";
       if (row.tag) {
         const text = tag.toUpperCase();
         if (row.tag.textContent !== text) row.tag.textContent = text;
@@ -515,7 +532,7 @@ export class Schema {
     group.shift = tagged ? 0 : (group.tagShift ?? 0);
 
     let bottom = group.top;
-    visible.forEach(({ row, value, entity, partner }, index) => {
+    visible.forEach(({ row, value, entity, partner, second }, index) => {
       const y = group.slots[index] ?? num(row.rect, "y");
       setAttr(row.rect, "y", String(y));
       if (row.divider) {
@@ -524,7 +541,10 @@ export class Schema {
         show(row.divider, index > 0 || group.hasLabel);
       }
       if (row.text)
-        this.updateText(group, row, row.text, value, y, hass, entity, partner);
+        this.updateText(group, row, row.text, value, y, hass, entity, {
+          partner,
+          second,
+        });
       if (row.tag)
         setAttr(
           row.tag,
@@ -631,7 +651,7 @@ export class Schema {
     y: number,
     hass: HomeAssistant,
     entity: HassEntity,
-    partner?: Shown["partner"],
+    { partner, second }: Pick<Shown, "partner" | "second"> = {},
   ): void {
     if (group.spec.info && partner) {
       this.updatePair(group, row, text, y, hass, { value, entity }, partner);
@@ -648,9 +668,18 @@ export class Schema {
     }
     // An error of the controller and a finding of the diagnosis show in red.
     state = this.valueState(value, entity, state);
+    if (group.spec.info) {
+      formatted.text += waiting(value, entity);
+      if (second && numericState(entity) !== undefined) {
+        const smoothed = formatValue(hass, second, spec);
+        if (numericState(second) !== undefined)
+          formatted.text = withSmoothed(formatted.text, smoothed.text);
+      }
+    }
+    const label = value === COP && this.cooling ? EER : value;
     const content =
       group.spec.info && !spec.press
-        ? `${localize(this.language, `info.${value}`)} ${formatted.text}`
+        ? `${localize(this.language, `info.${label}`)} ${formatted.text}`
         : spec.press && state !== "action"
           ? `${localize(this.language, `action.${value}`)}: ${formatted.text}`
           : formatted.text;
@@ -939,41 +968,56 @@ type HassEntity = NonNullable<HomeAssistant["states"][string]>;
 /** Shift of a text placed by its middle: half the x-height of Roboto. */
 const MIDDLE_DY = "0.264em";
 
-/** Value ID of the COP the dashboard computes. */
+/** Value IDs of the COP and of the EER, shown in the row of the COP while cooling. */
 const COP = "cop";
-/** Operating modes without a COP: the circuit does not heat the water. */
-const NOT_HEATING = new Set(["defrosting", "cooling", "cooling_hot_water"]);
+const EER = "eer";
 
 /**
- * The COP as an entity of its own: thermal ÷ electric power in kW, unknown
- * while the compressor does not run, the circuit runs backwards or a power is
- * not above zero; none without both powers. It opens the thermal power.
+ * The entity a value ID shows. Values with a smoothed and an instant entity
+ * show the smoothed one, the instant one ("instant") or the instant one with
+ * the smoothed one as `<value>_second` ("both"); the COP is the EER while
+ * cooling.
  */
-export function copEntity(
-  stateOf: (id: string) => HassEntity | undefined,
-  reversed: boolean,
+export function shownState(
+  id: string,
+  entityState: (id: string) => HassEntity | undefined,
+  smoothing: string,
+  cooling: boolean,
 ): HassEntity | undefined {
-  const thermal = stateOf("thermal_power");
-  const electric = stateOf("electric_power");
-  if (!thermal || !electric) return undefined;
-  const flag = stateOf("compressor_running");
-  const running = flag
-    ? flag.state === "on"
-    : (numericState(stateOf("compressor_speed")) ?? 0) > 0;
-  const heat = kilowatts(thermal);
-  const power = kilowatts(electric);
-  const mode = stateOf("mode_of_operating")?.state ?? "";
-  const valid =
-    running &&
-    !reversed &&
-    !NOT_HEATING.has(mode) &&
-    heat !== undefined &&
-    power !== undefined;
-  return {
-    entity_id: thermal.entity_id,
-    state: valid && heat > 0 && power > 0 ? String(heat / power) : "unknown",
-    attributes: {},
-  };
+  const second = id.endsWith(SECOND);
+  let value = second ? id.slice(0, -SECOND.length) : id;
+  if (cooling && value === COP) value = EER;
+  if (!SMOOTHED_VALUES.includes(value))
+    return second ? undefined : entityState(value);
+  const smoothed = entityState(value);
+  const instant = entityState(`${value}_raw`);
+  if (second) return smoothing === "both" && instant ? smoothed : undefined;
+  return smoothing === "smoothed" ? smoothed : (instant ?? smoothed);
+}
+
+/**
+ * The time until the COP (EER) is known again, e.g. " · 8 min", while the
+ * compressor does not run steadily; empty otherwise.
+ */
+export function waiting(
+  value: string,
+  entity: HassEntity,
+  now = Date.now(),
+): string {
+  if (value !== COP && value !== EER) return "";
+  if (entity.state !== "unknown") return "";
+  const at = entity.attributes.valid_at;
+  if (typeof at !== "string") return "";
+  const minutes = Math.ceil((Date.parse(at) - now) / 60000);
+  return Number.isFinite(minutes) && minutes > 0 ? ` · ${minutes} min` : "";
+}
+
+/** The instant value with the smoothed one: "4,2 · ~4,0 kW" (a common unit once). */
+export function withSmoothed(instant: string, smoothed: string): string {
+  const unit = smoothed.match(/ \S+$/)?.[0];
+  const head =
+    unit && instant.endsWith(unit) ? instant.slice(0, -unit.length) : instant;
+  return `${head} · ${SMOOTHED_MARK}${smoothed}`;
 }
 
 /**

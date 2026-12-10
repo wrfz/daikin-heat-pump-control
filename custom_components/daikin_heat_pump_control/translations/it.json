@@ -642,6 +642,44 @@
       "controller_software": {
         "name": "Software del regolatore"
       },
+      "cop": {
+        "name": "COP",
+        "state_attributes": {
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "compressor_off": "Compressore spento",
+              "defrost": "Sbrinamento",
+              "mode": "Modalità senza valore",
+              "mode_change": "Cambio della modalità",
+              "start": "Avvio del compressore",
+              "no_power": "Nessuna potenza"
+            }
+          },
+          "valid_at": {
+            "name": "Valore di nuovo da"
+          }
+        }
+      },
+      "cop_raw": {
+        "name": "COP (istantaneo)",
+        "state_attributes": {
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "compressor_off": "Compressore spento",
+              "defrost": "Sbrinamento",
+              "mode": "Modalità senza valore",
+              "mode_change": "Cambio della modalità",
+              "start": "Avvio del compressore",
+              "no_power": "Nessuna potenza"
+            }
+          },
+          "valid_at": {
+            "name": "Valore di nuovo da"
+          }
+        }
+      },
       "dhw_mixer_position": {
         "name": "Posizione miscelatore ACS"
       },
@@ -653,6 +691,44 @@
       },
       "discharge_superheat": {
         "name": "Surriscaldamento mandata"
+      },
+      "eer": {
+        "name": "EER",
+        "state_attributes": {
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "compressor_off": "Compressore spento",
+              "defrost": "Sbrinamento",
+              "mode": "Modalità senza valore",
+              "mode_change": "Cambio della modalità",
+              "start": "Avvio del compressore",
+              "no_power": "Nessuna potenza"
+            }
+          },
+          "valid_at": {
+            "name": "Valore di nuovo da"
+          }
+        }
+      },
+      "eer_raw": {
+        "name": "EER (istantaneo)",
+        "state_attributes": {
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "compressor_off": "Compressore spento",
+              "defrost": "Sbrinamento",
+              "mode": "Modalità senza valore",
+              "mode_change": "Cambio della modalità",
+              "start": "Avvio del compressore",
+              "no_power": "Nessuna potenza"
+            }
+          },
+          "valid_at": {
+            "name": "Valore di nuovo da"
+          }
+        }
       },
       "ehs_for_ch": {
         "name": "Energia EHS riscaldamento"
@@ -927,7 +1003,7 @@
         "name": "Delta termico"
       },
       "temperature_spread_raw": {
-        "name": "Delta termico (grezzo)"
+        "name": "Delta termico (istantaneo)"
       },
       "tgt_cond_temp": {
         "name": "Temperatura di condensazione target"
@@ -939,7 +1015,7 @@
         "name": "Potenza termica"
       },
       "thermal_power_raw": {
-        "name": "Potenza termica (grezza)"
+        "name": "Potenza termica (istantanea)"
       },
       "tliq": {
         "name": "Temperatura linea liquido"
@@ -1288,13 +1364,15 @@
           "flow_show_other": "Mandata (TV): mostra entrambi i bus",
           "return_show_other": "Ritorno (TR): mostra entrambi i bus",
           "tvbh_show_other": "Mandata riscaldatore (TVBH): mostra entrambi i bus",
-          "show_cop": "Mostra COP"
+          "show_cop": "Mostra COP",
+          "smoothing": "Delta termico, potenza termica e COP"
         },
         "data_description": {
           "info_rows": "Righe del riquadro nell'ordine della selezione.",
           "show_debug_panel": "Mostra il Daikin Debugger con la comunicazione CAN e UART come pagina nella barra laterale (solo amministratori).",
           "show_panel": "Mostra la dashboard della pompa di calore come pagina nella barra laterale.",
-          "show_cop": "Mostra il COP (potenza termica ÷ elettrica) nel riquadro informazioni mentre il compressore è in funzione."
+          "show_cop": "Mostra il COP (potenza termica ÷ elettrica, EER in raffrescamento) nel riquadro informazioni mentre il compressore funziona in modo stabile.",
+          "smoothing": "Quali valori mostra la dashboard: livellati, il valore istantaneo o entrambi (valore istantaneo, livellato con ~)."
         },
         "description": "Valori da altre entità e righe del riquadro informazioni, per il pannello e ogni scheda. La sorgente di mandata e ritorno si imposta in mandata e ritorno.",
         "title": "Dashboard",
@@ -1356,6 +1434,13 @@
         "electric_power": "Potenza elettrica",
         "room_temperature": "Temperatura ambiente",
         "room_setpoint": "Temperatura ambiente impostata"
+      }
+    },
+    "smoothing": {
+      "options": {
+        "smoothed": "Livellato",
+        "instant": "Valore istantaneo",
+        "both": "Entrambi"
       }
     },
     "time_program": {

@@ -1,11 +1,13 @@
 """Values of the water side: one package for both buses.
 
 Everything derived from the flow (Tv), backup heater flow (TvBH) and return
-(Tr) temperatures exists once: spread, thermal power, the differences, the
-highest flow temperature and the system diagnosis. Tv, Tr and TvBH come from
+(Tr) temperatures exists once: spread, thermal power, COP and EER, the
+differences, the highest flow temperature and the system diagnosis. Tv, Tr and TvBH come from
 the bus chosen in the options (CAN or UART), the other inputs from CAN (from
 UART on installations without CAN). A chosen bus without a value gives
-unknown values; there is no fallback to the other bus.
+unknown values; there is no fallback to the other bus. The electric power of
+the COP and the EER comes from the entity chosen in the options, else from
+the estimate of the outdoor unit (UART).
 
 With both buses the options also tell whether the other bus is shown in
 addition (its entities and the second row of the dashboard); the source is
@@ -15,11 +17,18 @@ always shown, so the values are computed from what is visible.
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 import logging
 from typing import TYPE_CHECKING, Any, Final
 
-from homeassistant.core import CALLBACK_TYPE, callback
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfPower
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers.event import (
+    async_track_point_in_utc_time,
+    async_track_state_change_event,
+)
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import PowerConverter
 
 from .const import (
     CONF_FLOW_SHOW_OTHER,
@@ -31,7 +40,8 @@ from .const import (
     Bus,
 )
 from .indoor import WaterSensors, indoor_water_sensors
-from .logic.derived import DERIVED, SMOOTHED, Derived
+from .logic import cop
+from .logic.derived import DERIVED, SMOOTHED, Derived, thermal_power
 from .logic.errors import OK, ErrorDetection, ErrorSettings, known
 from .logic.smoothing import Smoother
 
@@ -64,7 +74,21 @@ INPUTS: Final[dict[str, tuple[str | None, str | None]]] = {
     # positions are commands of the controller: CAN only
     "dhw_mixer_position": ("dhw_mixer_position", None),
     "bypass_valve": ("bypass_valve", None),
+    # the mode of operating of CAN tells a defrost; UART has its own flag
+    "defrost": (None, "defrost_operation"),
 }
+# Inputs a value uses where the bus has them.
+OPTIONAL_INPUTS: Final = frozenset({"defrost"})
+COP_INPUTS: Final = (
+    TV,
+    TR,
+    "flow_rate",
+    "status_kompressor",
+    "mode_of_operating",
+    "defrost",
+)
+# Table key of the estimated electric power of the outdoor unit (UART).
+INVERTER_POWER: Final = "inverter_power"
 
 # Values of the package, the inputs they need and whether they use Tv / Tr.
 DERIVED_KEYS: Final = tuple(derived.key for derived in DERIVED)
@@ -72,14 +96,16 @@ SMOOTHED_KEYS: Final = tuple(SMOOTHED)
 KEYS: Final[tuple[str, ...]] = (
     *DERIVED_KEYS,
     *SMOOTHED_KEYS,
+    *cop.KEYS,
     TV_MAX,
     SYSTEM_DIAGNOSIS,
 )
-DISABLED_BY_DEFAULT: Final = frozenset({"thermal_power_raw", "temperature_spread_raw"})
 
 
 def needs(key: str) -> tuple[str, ...]:
     """Return the inputs of a value of the package."""
+    if key in cop.KEYS:
+        return COP_INPUTS
     if key == TV_MAX:
         return (TV,)
     if key == SYSTEM_DIAGNOSIS:
@@ -89,29 +115,33 @@ def needs(key: str) -> tuple[str, ...]:
     return next(derived.inputs for derived in DERIVED if derived.key == key)
 
 
-def offered(key: str, can: bool, uart_keys: Iterable[str]) -> bool:
+def offered(
+    key: str, can: bool, uart_keys: Iterable[str], electric: bool = False
+) -> bool:
     """Return True when the buses give every input of a value.
 
-    With CAN every value is offered; without it the system diagnosis is not
-    (the valve positions exist on CAN only) and the others need their UART
-    inputs.
+    COP and EER need an electric power (`electric`). With CAN every other
+    value is offered; without it the system diagnosis is not (the valve
+    positions exist on CAN only) and the others need their UART inputs.
     """
+    if key in cop.KEYS and not electric:
+        return False
     if can:
         return True
     if key == SYSTEM_DIAGNOSIS:
         return False
     keys = set(uart_keys)
-    return all(INPUTS[name][1] in keys for name in needs(key))
+    return all(
+        INPUTS[name][1] in keys for name in needs(key) if name not in OPTIONAL_INPUTS
+    )
 
 
-def defaults(can: bool, uart_keys: Iterable[str]) -> dict[str, bool]:
+def defaults(
+    can: bool, uart_keys: Iterable[str], electric: bool = False
+) -> dict[str, bool]:
     """Return the values of the package and whether they are enabled by default."""
     uart_keys = list(uart_keys)
-    return {
-        key: key not in DISABLED_BY_DEFAULT
-        for key in KEYS
-        if offered(key, can, uart_keys)
-    }
+    return {key: True for key in KEYS if offered(key, can, uart_keys, electric)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -221,6 +251,46 @@ def needed_inputs(
     return needed
 
 
+@dataclass(frozen=True, slots=True)
+class Electric:
+    """Source of the electric power of COP and EER.
+
+    An entity chosen in the options, else (`entity_id` None) the estimate of
+    the outdoor unit on UART.
+    """
+
+    entity_id: str | None = None
+
+
+def electric_source(
+    external: object, uart_keys: Iterable[str] | None
+) -> Electric | None:
+    """Return the source of the electric power, None without one."""
+    if isinstance(external, str) and external:
+        return Electric(external)
+    if uart_keys is not None and INVERTER_POWER in uart_keys:
+        return Electric()
+    return None
+
+
+def electric_needs(active: Iterable[str], electric: Electric | None) -> set[str]:
+    """Return the UART keys COP and EER need for the electric power."""
+    if electric is None or electric.entity_id is not None:
+        return set()
+    return {INVERTER_POWER} if set(active) & set(cop.KEYS) else set()
+
+
+def _kilowatts(value: object, unit: object) -> float | None:
+    """Return a power in kW, None without a number or a power unit."""
+    try:
+        number = float(str(value))
+    except ValueError:
+        return None
+    if unit not in PowerConverter.VALID_UNITS:
+        return None
+    return PowerConverter.convert(number, str(unit), UnitOfPower.KILO_WATT)
+
+
 class WaterSide:
     """Compute the values of the water side from the states of the buses."""
 
@@ -234,26 +304,38 @@ class WaterSide:
         sources: Sources,
         active: Iterable[str],
         settings: ErrorSettings | None = None,
+        hass: HomeAssistant | None = None,
+        electric: Electric | None = None,
     ) -> None:
         """Initialize for the active values of the package.
 
         `offered` holds the values the buses can give and whether they are
-        enabled by default.
+        enabled by default; `electric` is the source of the electric power of
+        COP and EER.
         """
         self.entry = entry
+        self.hass = hass
         self.offered = dict(offered)
         self.can = can
         self.uart = uart
         self.sources = sources
+        self.electric = electric
         self.bus = Bus.CAN if can is not None else Bus.UART
         self.active = set(active)
+        self._cop_active = bool(self.active & set(cop.KEYS))
+        self._hold = cop.CopHold()
+        self._cop_attributes: dict[str, dict[str, str]] = {}
+        self._cop_timer: CALLBACK_TYPE | None = None
+        self._cop_timer_at: datetime | None = None
         self._derived: list[Derived] = [
             derived
             for derived in DERIVED
             if derived.key in self.active or derived.smoothed in self.active
         ]
         self._smoothers: dict[str, Smoother] = {
-            key: Smoother() for key in SMOOTHED if key in self.active
+            key: Smoother()
+            for key in (*SMOOTHED, *cop.SMOOTHED_KEYS)
+            if key in self.active
         }
         self._errors = (
             ErrorDetection(settings or ErrorSettings())
@@ -278,13 +360,48 @@ class WaterSide:
         return self._states.get(key)
 
     def attributes(self, key: str) -> dict[str, str]:
-        """Return the buses a value takes Tv, Tr and TvBH from."""
+        """Return the buses a value takes Tv, Tr and TvBH from.
+
+        COP and EER add why they are unknown and when they come again.
+        """
         inputs = needs(key)
         return {
-            attribute: bus.value
-            for name, (_source, _show, attribute) in SOURCED.items()
-            if name in inputs and (bus := self.sources.of(name)) is not None
+            **{
+                attribute: bus.value
+                for name, (_source, _show, attribute) in SOURCED.items()
+                if name in inputs and (bus := self.sources.of(name)) is not None
+            },
+            **self._cop_attributes.get(key, {}),
         }
+
+    @callback
+    def async_start(self) -> CALLBACK_TYPE:
+        """Follow the entity of the electric power; return the stop function."""
+        hass = self.hass
+        electric = self.electric
+        stops: list[CALLBACK_TYPE] = []
+        if (
+            hass is not None
+            and self._cop_active
+            and electric is not None
+            and electric.entity_id is not None
+        ):
+
+            @callback
+            def _changed(_event: Event[Any]) -> None:
+                self.update()
+
+            stops.append(
+                async_track_state_change_event(hass, electric.entity_id, _changed)
+            )
+
+        @callback
+        def _stop() -> None:
+            for stop in stops:
+                stop()
+            self._cancel_cop_timer()
+
+        return _stop
 
     @callback
     def async_add_listener(self, key: str, listener: CALLBACK_TYPE) -> CALLBACK_TYPE:
@@ -327,6 +444,23 @@ class WaterSide:
     def _tv_max(self) -> object:
         return self._coordinator_state(self.sources.flow, TV_MAX)
 
+    def _electric_power(self) -> float | None:
+        """Return the electric power in kW, None while unknown."""
+        electric = self.electric
+        if electric is None:
+            return None
+        if electric.entity_id is None:
+            value = self._coordinator_state(Bus.UART, INVERTER_POWER)
+            if isinstance(value, bool) or not isinstance(value, float | int):
+                return None
+            return float(value)
+        if (
+            self.hass is None
+            or (state := self.hass.states.get(electric.entity_id)) is None
+        ):
+            return None
+        return _kilowatts(state.state, state.attributes.get(ATTR_UNIT_OF_MEASUREMENT))
+
     # ------------------------------------------------------------ update
 
     @callback
@@ -349,12 +483,13 @@ class WaterSide:
                 self._errors.changed(name)
         now_ms = int(dt_util.utcnow().timestamp() * 1000)
         for key, smoother in self._smoothers.items():
-            if smoother.raw is None:
-                if smoother.value is not None:
-                    smoother.reset()
-                    self._set(key, None, changed)
-            elif smoother.update(now_ms / 1000):
-                self._set(key, smoother.value, changed)
+            if key not in cop.SMOOTHED_KEYS:
+                self._smooth(key, smoother, now_ms, changed)
+        if self._cop_active:
+            self._update_cop(inputs, changed)
+        for key, smoother in self._smoothers.items():
+            if key in cop.SMOOTHED_KEYS:
+                self._smooth(key, smoother, now_ms, changed)
         if TV_MAX in self.active:
             self._set(TV_MAX, self._tv_max(), changed)
         self._diagnose(now_ms, changed_inputs | changed, changed)
@@ -363,6 +498,84 @@ class WaterSide:
         for key in changed:
             for listener in list(self._listeners.get(key, ())):
                 listener()
+
+    def _smooth(
+        self, key: str, smoother: Smoother, now_ms: int, changed: set[str]
+    ) -> None:
+        if smoother.raw is None:
+            if smoother.value is not None:
+                smoother.reset()
+                self._set(key, None, changed)
+        elif smoother.update(now_ms / 1000):
+            self._set(key, smoother.value, changed)
+
+    def _update_cop(self, inputs: Mapping[str, object], changed: set[str]) -> None:
+        """Compute COP and EER: known only while the compressor runs steadily."""
+        now = dt_util.utcnow()
+        phase = self._hold.update(
+            running=inputs.get("status_kompressor"),
+            mode=inputs.get("mode_of_operating"),
+            defrost=inputs.get("defrost"),
+            now=now,
+        )
+        values: dict[str, float | None] = dict.fromkeys(cop.RAW_KEYS)
+        reasons: dict[str, cop.Reason | None] = dict.fromkeys(
+            cop.RAW_KEYS, phase.reason
+        )
+        if phase.kind is not None:
+            own = cop.COP_RAW if phase.kind is cop.Kind.HEATING else cop.EER_RAW
+            other = cop.EER_RAW if own == cop.COP_RAW else cop.COP_RAW
+            reasons[other] = cop.Reason.MODE
+            numbers = [inputs.get(name) for name in (TV, TR, "flow_rate")]
+            electric = self._electric_power()
+            value = None
+            if electric is not None and all(
+                isinstance(number, float | int) and not isinstance(number, bool)
+                for number in numbers
+            ):
+                tv, tr, flow = (float(number) for number in numbers)  # type: ignore[arg-type]
+                value = cop.ratio(thermal_power(tv, tr, flow), electric, phase.kind)
+            values[own] = value
+            reasons[own] = cop.Reason.NO_POWER if value is None else None
+        for raw_key in cop.RAW_KEYS:
+            if raw_key in self.active:
+                self._set(raw_key, values[raw_key], changed)
+        for smoothed, raw_key in cop.SMOOTHED_KEYS.items():
+            if (smoother := self._smoothers.get(smoothed)) is not None:
+                smoother.set_raw(values[raw_key])
+            attributes: dict[str, str] = {}
+            if (reason := reasons[raw_key]) is not None:
+                attributes["reason"] = reason.value
+                if phase.valid_at is not None and reason is phase.reason:
+                    attributes["valid_at"] = phase.valid_at.isoformat()
+            for key in (raw_key, smoothed):
+                if key in self.active and self._cop_attributes.get(key) != attributes:
+                    self._cop_attributes[key] = attributes
+                    changed.add(key)
+        self._schedule_cop(phase.valid_at)
+
+    def _schedule_cop(self, at: datetime | None) -> None:
+        """Compute again when the waiting time ends."""
+        if at == self._cop_timer_at:
+            return
+        self._cancel_cop_timer()
+        if at is None or self.hass is None:
+            return
+
+        @callback
+        def _due(_now: datetime) -> None:
+            self._cop_timer = None
+            self._cop_timer_at = None
+            self.update()
+
+        self._cop_timer_at = at
+        self._cop_timer = async_track_point_in_utc_time(self.hass, _due, at)
+
+    def _cancel_cop_timer(self) -> None:
+        if self._cop_timer is not None:
+            self._cop_timer()
+        self._cop_timer = None
+        self._cop_timer_at = None
 
     def _set(self, key: str, value: object, changed: set[str]) -> None:
         if key in self._states and self._states[key] == value:

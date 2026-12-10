@@ -9,7 +9,16 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .const import CONF_EXTERNAL_PREFIX, CONF_INFO_ROWS, CONF_SHOW_COP, DOMAIN, Bus
+from .const import (
+    CONF_EXTERNAL_PREFIX,
+    CONF_INFO_ROWS,
+    CONF_SHOW_COP,
+    CONF_SMOOTHING,
+    DEFAULT_SMOOTHING,
+    DOMAIN,
+    SMOOTHING_OPTIONS,
+    Bus,
+)
 from .entity import bus_unique_id
 from .water import TR, TV, TVBH, WaterDisplay
 
@@ -57,6 +66,17 @@ BUS_VALUES: Final[tuple[BusValue, ...]] = (
         id="temperature_spread", can="temperature_spread", uart="temperature_spread"
     ),
     BusValue(id="thermal_power", can="thermal_power", uart="thermal_power"),
+    # instant values of the smoothed ones and the ratios of the powers
+    BusValue(
+        id="temperature_spread_raw",
+        can="temperature_spread_raw",
+        uart="temperature_spread_raw",
+    ),
+    BusValue(id="thermal_power_raw", can="thermal_power_raw", uart="thermal_power_raw"),
+    BusValue(id="cop", can="cop", uart="cop"),
+    BusValue(id="cop_raw", can="cop_raw", uart="cop_raw"),
+    BusValue(id="eer", can="eer", uart="eer"),
+    BusValue(id="eer_raw", can="eer_raw", uart="eer_raw"),
     # An electric power chosen in the options wins over the estimate.
     BusValue(id="electric_power", uart="inverter_power"),
     BusValue(id="flow_rate", can="flow_rate", uart="flow_rate"),
@@ -132,7 +152,7 @@ INFO_VALUES: Final[tuple[str, ...]] = (
     "room_setpoint",
 )
 
-# The COP the dashboard computes; a row of the info box after the powers.
+# The row of the COP (EER while cooling) in the info box, after the powers.
 COP: Final = "cop"
 POWER_ROWS: Final = ("thermal_power", "electric_power")
 
@@ -162,6 +182,12 @@ def shown_info_rows(options: Mapping[str, Any]) -> list[str]:
     powers = [index for index, row in enumerate(rows) if row in POWER_ROWS]
     at = powers[-1] + 1 if powers else len(rows)
     return [*rows[:at], COP, *rows[at:]]
+
+
+def smoothing(options: Mapping[str, Any]) -> str:
+    """Return which values of spread, thermal power, COP and EER are shown."""
+    value = options.get(CONF_SMOOTHING)
+    return value if value in SMOOTHING_OPTIONS else DEFAULT_SMOOTHING
 
 
 def info_rows_with(rows: list[Any], row: str, after: str) -> list[Any]:

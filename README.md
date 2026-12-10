@@ -13,7 +13,7 @@ logic runs in Home Assistant.
   settings, energy counters); settings can be written (number, select, switch).
 - UART: values of the refrigerant circuit (compressor, fan, expansion valve, pressures, superheat,
   subcooling); protocol I or S from the indoor unit or detected automatically; 14 outdoor units.
-- Computed values: thermal power, spread, deltas, smoothed values; system diagnosis
+- Computed values: thermal power, spread, COP/EER, deltas, smoothed values; system diagnosis
   (valves, spread, flow); optimized defrosting; button for a hot water run.
 - Panel "Heat pump" in the sidebar and card `custom:daikin-heat-pump-card` with the schematic of the
   heat pump (light, dark, petrol), animations and all values.
@@ -67,8 +67,8 @@ API key.
 
 - **Bus and polling**: polling interval (global and per group), offsets and limits of the system
   diagnosis, outdoor unit and UART protocol.
-- **Dashboard**: panel in the sidebar on/off, external values (COP, electric power, room temperature,
-  …) and the rows of the info box.
+- **Dashboard**: panel in the sidebar on/off, COP on/off, smoothed values, instant values or both,
+  external values (electric power, room temperature, …) and the rows of the info box.
 
 ## Dashboard
 

@@ -29,11 +29,12 @@ from .can.table import CAN_VALUES, CanValue, Platform
 from .const import Bus
 from .coordinator import CONTROLLER_SOFTWARE, ERROR_CODE, WRITES_TODAY, CanCoordinator
 from .entity import BridgeEntity, CanEntity, UartEntity, WaterEntity, enum_or_none
+from .logic import cop
 from .logic.errors import OK, Finding
 from .runtime import DaikinConfigEntry
 from .uart.table import Platform as UartPlatform
 from .uart_coordinator import UartCoordinator, uart_entities
-from .water import DISABLED_BY_DEFAULT as WATER_DISABLED_BY_DEFAULT, SYSTEM_DIAGNOSIS
+from .water import SYSTEM_DIAGNOSIS
 
 PARALLEL_UPDATES = 0
 
@@ -265,7 +266,6 @@ def _delta(key: str) -> SensorEntityDescription:
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        entity_registry_enabled_default=key not in WATER_DISABLED_BY_DEFAULT,
     )
 
 
@@ -277,7 +277,16 @@ def _power(key: str) -> SensorEntityDescription:
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=2,
-        entity_registry_enabled_default=key not in WATER_DISABLED_BY_DEFAULT,
+    )
+
+
+def _ratio(key: str) -> SensorEntityDescription:
+    """COP or EER: thermal ÷ electric power, without a unit."""
+    return SensorEntityDescription(
+        key=key,
+        translation_key=key,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
     )
 
 
@@ -316,6 +325,7 @@ WATER_SENSORS: dict[str, SensorEntityDescription] = {
         ),
         _power("thermal_power"),
         _power("thermal_power_raw"),
+        *(_ratio(key) for key in cop.KEYS),
         _delta("temperature_spread"),
         _delta("temperature_spread_raw"),
         _delta("tv_tvbh_delta"),

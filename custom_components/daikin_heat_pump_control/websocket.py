@@ -13,7 +13,7 @@ from .bridge.client import BridgeError
 from .can.protocol import OWN_ID, ReadRequestError, parse_read_request
 from .const import DOMAIN, Bus
 from .coordinator import answer_values
-from .dashboard import dashboard_entities, row_buses, shown_info_rows
+from .dashboard import dashboard_entities, row_buses, shown_info_rows, smoothing
 from .debug import Line, dev_instance
 from .debug_store import (
     MAX_LINES_PAGE,
@@ -92,6 +92,7 @@ def ws_entities(
             "entities": dashboard_entities(hass, entry),
             "info": shown_info_rows(entry.options),
             "buses": row_buses(entry),
+            "smoothing": smoothing(entry.options),
         },
     )
 

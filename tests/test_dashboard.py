@@ -59,7 +59,7 @@ def test_bus_keys_exist() -> None:
     The values of the water side keep the unique ids of CAN (without CAN of
     UART), so they count as keys of both.
     """
-    can_defaults = {**entity_defaults(), **water.defaults(True, ())}
+    can_defaults = {**entity_defaults(), **water.defaults(True, (), electric=True)}
     uart_keys = (
         {value.key for value in UART_VALUES}
         | {c.key for c in COMPUTED}
@@ -72,16 +72,24 @@ def test_bus_keys_exist() -> None:
         assert value.can is None or can_defaults[value.can], value
         assert value.uart is None or value.uart in uart_keys, value
     assert set(INFO_VALUES) <= VALUE_IDS
-    # the electric power comes from the bus or an entity; the COP is computed
-    assert {value.id for value in (*BUS_VALUES, *EXTERNAL_VALUES)} | {
-        "cop"
-    } == VALUE_IDS
+    # the electric power comes from the bus or an entity
+    assert {value.id for value in (*BUS_VALUES, *EXTERNAL_VALUES)} == VALUE_IDS
+
+
+# Values shown in the row of another value: the instant values and the EER
+# (row of the COP while cooling); the smoothed spread next to the instant one
+# has a row of its own.
+OTHER_ROW = {"temperature_spread_raw", "thermal_power_raw", "cop_raw", "eer", "eer_raw"}
+SECOND_ROWS = {"temperature_spread_second"}
 
 
 @pytest.mark.parametrize("layout", LAYOUTS, ids=lambda path: path.name)
 def test_layout_value_ids(layout: Path) -> None:
     """Each layout uses every value ID and no other."""
-    assert _svg_value_ids(layout.read_text(encoding="utf-8")) == VALUE_IDS
+    assert (
+        _svg_value_ids(layout.read_text(encoding="utf-8"))
+        == (VALUE_IDS - OTHER_ROW) | SECOND_ROWS
+    )
 
 
 def test_layouts_present() -> None:
@@ -229,7 +237,9 @@ async def test_entities_can_first(
     assert entities["tr_uart"] == _entity_id(hass, "uart", "tr")
     assert entities["thermal_power"] == _entity_id(hass, "can", "thermal_power")
     assert entities["fan_speed"] == _entity_id(hass, "uart", "fan_speed")
-    assert "cop" not in entities
+    # COP and EER with the estimated electric power of UART
+    assert entities["cop"] == _entity_id(hass, "can", "cop")
+    assert entities["eer_raw"] == _entity_id(hass, "can", "eer_raw")
     # the COP follows the powers
     assert result["info"] == shown_info_rows({})
     assert result["info"][5:8] == ["thermal_power", "electric_power", "cop"]
@@ -319,7 +329,7 @@ async def test_entities_external_and_info(
     )
     result = await _entities(hass, hass_ws_client)
     assert result["entities"]["electric_power"] == "sensor.meter"
-    assert "cop" not in result["entities"]
+    assert result["entities"]["cop"] == "sensor.daikin_heat_pump_cop"
     assert "room_setpoint" not in result["entities"]
     # an entry of version 1.1 gets the new rows (diagnosis, room thermostat);
     # the COP follows the power
@@ -511,6 +521,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
         "show_panel",
         "show_debug_panel",
         "show_cop",
+        "smoothing",
         "external",
         "info_rows",
     ]
@@ -531,6 +542,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
             "show_panel": False,
             "show_debug_panel": True,
             "show_cop": False,
+            "smoothing": "both",
             "external": {"external_electric_power": "sensor.heat_pump_power"},
             "info_rows": ["thermal_power", "error_code"],
         },
@@ -542,6 +554,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
         "show_panel": False,
         "show_debug_panel": True,
         "show_cop": False,
+        "smoothing": "both",
         "external_electric_power": "sensor.heat_pump_power",
         "info_rows": ["thermal_power", "error_code"],
     }
@@ -557,6 +570,7 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
     assert defaults["info_rows"] == ["thermal_power", "error_code"]
     assert defaults["show_panel"] is False
     assert defaults["show_debug_panel"] is True
+    assert defaults["smoothing"] == "both"
     suggested = {
         str(key): (key.description or {}).get("suggested_value")
         for key in result["data_schema"].schema["external"].schema.schema

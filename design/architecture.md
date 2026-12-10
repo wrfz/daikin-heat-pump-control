@@ -270,7 +270,8 @@ testbar.
   vorzeichenbehaftet oder nicht, Teiler, Bereichsprüfung, „kein Wert“-Kennung, Wertetabellen;
   Sonderkodierungen (Leistungen in 0,01 kW, Heizstab-Bits 3/6/9 kW, externer Fühler).
 - Alle 110 Entities der Komponente plus die Zusatz-Entities: berechnete Sensoren (thermische Leistung
-  roh/geglättet, Spreizung roh/geglättet, Tv−TvBH, TvBH−Tr, Vorlauf-Soll−Tv, `tv_max`; am Gerät
+  roh/geglättet, Spreizung roh/geglättet, COP/EER roh/geglättet, Tv−TvBH, TvBH−Tr, Vorlauf-Soll−Tv,
+  `tv_max`; am Gerät
   „Wärmepumpe“, 6.3), Systemzeit und
   -datum, Taste „Warmwasser bereiten“, Schalter „Abtau-Optimierung“.
 - Abfrage: je Entity ein Intervall (Standard 30 s, einzelne kürzer, z. B. Durchfluss 10 s,
@@ -547,8 +548,25 @@ verwendet, wenn eingeschickte Logs sie belegen.
 
 ### 6.3 Gemeinsame Logik
 
-- Glättung (Leistung, Spreizung): gleiches Verhalten wie die Komponenten (Nachführung höchstens alle
-  10 s, auf 0,01 gerundet), neu umgesetzt.
+- Glättung (Leistung, Spreizung, COP, EER): gleiches Verhalten wie die Komponenten (Nachführung
+  höchstens alle 10 s, auf 0,01 gerundet), neu umgesetzt. Roh (Momentanwert, Schlüssel `…_raw`) und
+  geglättet sind beide eigene Entities, beide standardmäßig aktiv; von der Integration deaktivierte
+  Einträge aktiviert sie beim Start (Nutzer-Deaktivierungen bleiben).
+- COP und EER (`logic/cop.py`, Werte der Wasserseite): thermische Leistung (roh, aus Tv, Tr und
+  Durchfluss) ÷ elektrische Leistung in kW; COP beim Heizen und Warmwasser (`heating`, `hot_water`,
+  `heating_hot_water`), EER beim Kühlen (`cooling`, Kälteleistung = −thermische Leistung). Elektrische
+  Leistung: die externe Entity aus den Optionen (Einheit nach HA umgerechnet, Zustandsänderungen
+  rechnen neu), sonst `inverter_power` von UART (wird dafür abgefragt); ohne beide keine
+  COP/EER-Entities. Geglättet = Glättung von roh, beginnt nach jeder unbekannten Phase neu.
+  - Unbekannt mit Attribut `reason`: `compressor_off` (Verdichter aus oder unbekannt), `defrost`
+    (CAN-Betriebszustand `defrosting` oder UART-Abtau-Bit), `mode` (andere Betriebsart, auch für die
+    nicht passende der beiden Kennzahlen), `no_power` (eine Leistung unbekannt oder ≤ 0), und während
+    der Wartezeit `start`, `defrost` bzw. `mode_change` mit `valid_at` (Zeitpunkt, ab dem der Wert
+    kommt).
+  - Wartezeit 10 min (fest) nach jedem Verdichterstart, nach dem Ende eines Abtauens und nach jedem
+    Wechsel der Betriebsart (auch Heizen ↔ Warmwasser, Heizen ↔ Kühlen); sie beginnt, sobald der
+    Zustand wieder gültig ist, ein neues Ereignis startet sie neu. Nach dem Start von HA gilt sie wie
+    nach einem Verdichterstart. Am Ende der Wartezeit rechnet ein Timer neu.
 - Abtauoptimierung: Beim Abtauen stellt die HPSU den Bypass sonst auf einen Teil (etwa 30–50 %),
   dann fließt Wärme aus dem Speicher in die Heizflächen. Im Betriebsmodus „Sommer“ steht der Bypass
   beim Abtauen auf 100 %, das Speicherwasser bleibt im Speicher; das gilt nur, solange T-Frostschutz
@@ -575,7 +593,8 @@ verwendet, wenn eingeschickte Logs sie belegen.
   die Werte der Wasserseite (unten) gibt es nur einmal.
 - Werte der Wasserseite (Gerät „Wärmepumpe“): alles, was aus Tv, Tv<sub>BH</sub> und Tr abgeleitet ist,
   gibt es genau einmal, an einem eigenen Gerät „Wärmepumpe“ (Identifier `<entry_id>_heat_pump`):
-  Spreizung (roh/geglättet), thermische Leistung (roh/geglättet), Tv−Tv<sub>BH</sub>, Tv<sub>BH</sub>−Tr,
+  Spreizung (roh/geglättet), thermische Leistung (roh/geglättet), COP und EER (roh/geglättet, 6.3),
+  Tv−Tv<sub>BH</sub>, Tv<sub>BH</sub>−Tr,
   Vorlauf-Soll−Tv, TV-Maximum (`tv_max`) und die Anlagendiagnose. Am CAN- und UART-Gerät bleiben die
   Messwerte selbst; Unterkühlung, Heißgas-Überhitzung, Drücke und Temperaturen nach Rolle
   (Kältekreis) bleiben am UART-Gerät.
@@ -781,17 +800,25 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
   - Externe Werte (elektrische Leistung, Raum-Ist, Raum-Soll, Heißgas am Kondensator,
     Heizstab-Leistung): Options-Flow, Schritt „Dashboard“, Abschnitt „Werte aus anderen Entities“,
     je Wert ein Entity-Selector (Domain und Geräteklasse eingeschränkt). Reihenfolge des Schritts:
-    Panel, Debug-Panel, „COP anzeigen“, die drei Schalter „beide Busse zeigen“ (nur mit beiden
-    Bussen), Abschnitt „Werte aus anderen Entities“, Info-Box.
+    Panel, Debug-Panel, „COP anzeigen“, Anzeige „Spreizung, thermische Leistung und COP“, die drei
+    Schalter „beide Busse zeigen“ (nur mit beiden Bussen), Abschnitt „Werte aus anderen Entities“,
+    Info-Box.
+  - Anzeige der geglätteten Werte (`smoothing`: `smoothed` Standard, `instant`, `both`; geliefert in
+    `entities` als `smoothing`): gilt für Spreizung, thermische Leistung, COP und EER. `instant`
+    zeigt den Momentanwert (`…_raw`, ohne ihn den geglätteten). `both`: Momentanwert wie bei
+    `instant`, dazu der geglättete mit „~“ – im Kasten Spreizung als zweite Zeile (Wert-ID
+    `temperature_spread_second`, Markierung „~“ in der Tag-Spalte), in einer Zeile der Info-Box
+    dahinter („COP: 3,9 · ~3,7“, „Therm. Leistung: 4,0 · ~4,2 kW“, gemeinsame Einheit einmal). Die
+    zusammengelegte Zeile „Leistung: … / … kW“ zeigt nur einen Wert.
   - Elektrische Leistung: die gewählte externe Entity, sonst die Inverter-Leistung von UART (6.2,
     geschätzt); ohne beide keine.
-  - COP: kein eigener Sensor, das Dashboard rechnet thermische Leistung ÷ elektrische Leistung (beide
-    in kW). Nur bei laufendem Verdichter (`compressor_running` an bzw. `compressor_speed` > 0), nicht
-    bei umgekehrtem Kältekreis (Abtauen, Kühlen) und mit beiden Werten > 0; sonst „---“. Schalter
+  - COP: die Entities `cop`/`cop_raw` der Wasserseite (6.3); beim Kühlen (Betriebszustand `cooling`)
+    zeigt dieselbe Zeile den EER („EER:“, Entities `eer`/`eer_raw`). Unbekannt „---“, in der
+    Wartezeit mit der Restzeit aus `valid_at` („COP: --- · 8 min“, Minuten aufgerundet). Schalter
     „COP anzeigen“ (`show_cop`, Standard an): an steht der COP in der Info-Box fest nach der Leistung
     (nach der letzten gewählten Zeile von thermischer und elektrischer Leistung, ohne beide am Ende);
     in der Auswahl der Info-Box gibt es ihn nicht. Ohne elektrische Leistung keine COP-Zeile. Ein
-    Klick öffnet die thermische Leistung. Ältere Einträge (Minor-Version 4): Option `external_cop`
+    Klick öffnet die gezeigte COP- bzw. EER-Entity. Ältere Einträge (Minor-Version 4): Option `external_cop`
     entfällt; `show_cop` an, wenn der COP unter den Zeilen der Info-Box stand (oder keine Zeilen
     gespeichert waren), sonst aus; `cop` fällt aus den Zeilen. Raum-Ist und Raum-Soll nehmen auch ein Thermostat (`climate`): das
     Dashboard zeigt dann dessen Attribut `current_temperature` bzw. `temperature` (bei `heat_cool`
@@ -826,8 +853,9 @@ Umsetzung (Teil 5):
   | `tv` / `tr` / `tvbh` | `tv` / `tr` / `tvbh`, wenn Quelle CAN | `tv` / `tr` / `tv_bh`, wenn Quelle UART |
   | `tv_uart` / `tr_uart` / `tvbh_uart` | wenn Quelle UART | wenn Quelle CAN; je nur mit „anderen Bus zusätzlich anzeigen“ |
   | `target_supply_temperature` | `target_supply_temperature` | `supply_setpoint` |
-  | `temperature_spread` | Gerät „Wärmepumpe“ (geglättet; die rohe ist standardmäßig aus; Quellen 6.3) | – |
-  | `thermal_power` | Gerät „Wärmepumpe“ (wie bisher geglättet; Quellen 6.3) | – |
+  | `temperature_spread` / `temperature_spread_raw` | Gerät „Wärmepumpe“ (geglättet / Momentanwert; Quellen 6.3) | – |
+  | `thermal_power` / `thermal_power_raw` | Gerät „Wärmepumpe“ (geglättet / Momentanwert; Quellen 6.3) | – |
+  | `cop` / `cop_raw` / `eer` / `eer_raw` | Gerät „Wärmepumpe“ (6.3) | – |
   | `flow_rate` / `circulation_pump` | `flow_rate` / `circulation_pump` | `flow_rate` / `circulation_pump` |
   | `pump_running` | `status_kesselpumpe` | `water_pump` |
   | `compressor_running` | `status_kompressor` | – |
@@ -844,10 +872,11 @@ Umsetzung (Teil 5):
   | `expansion_valve`, `four_way_valve`, `pressure_equalization`, `evaporator_temperature`, `hot_gas_temperature`, `discharge_superheat`, `subcooling`, `fan_speed`, `outdoor_fans`, `compressor_speed` | – | `exv`, `4_way_valve`, `press_eq`, `exch_temp`, `temp_after_compr`, `discharge_superheat`, `subcooling`, `fan_speed`, `outdoor_fans`, `inv_freq` |
   | `condensing_temperature`, `refrigerant_high_pressure`, `evaporating_temperature`, `refrigerant_low_pressure` | – | `condensing_temp`, `refrigerant_high_pressure`, `evaporating_temp`, `refrigerant_low_pressure` (Rollen aus 6.2) |
 
-  Externe Werte: `cop`, `electric_power`, `room_temperature`, `room_setpoint`, `hot_gas_condenser`,
+  Externe Werte: `electric_power`, `room_temperature`, `room_setpoint`, `hot_gas_condenser`,
   `backup_heater_power`. Info-Box zur Auswahl: `error_code`, `system_diagnosis`, `operating_mode`,
-  `mode_of_operating`, `room_thermostat`, `thermal_power`, `electric_power`, `cop`,
-  `room_temperature`, `room_setpoint` (Standard: alle, in dieser Reihenfolge). Eine gespeicherte Auswahl ohne `system_diagnosis` bekommt
+  `mode_of_operating`, `room_thermostat`, `thermal_power`, `electric_power`,
+  `room_temperature`, `room_setpoint` (Standard: alle, in dieser Reihenfolge; `cop` über „COP
+  anzeigen“). Eine gespeicherte Auswahl ohne `system_diagnosis` bekommt
   die Zeile einmal direkt nach `error_code` (sonst an den Anfang; Migration des Eintrags auf
   Version 1.2), ebenso `room_thermostat` nach `mode_of_operating` (Version 1.3). Die Zeile zeigt kurz „Diagnose: OK“ (sonst passt der Wert nicht in den Kasten), ein Befund ist rot wie ein Fehlercode. Passt die HA-Übersetzung eines Zustands nicht in den Kasten, nimmt das
   Dashboard einen eigenen kurzen Text (nur dort, die Entity bleibt): Betriebsart `hot_water` →

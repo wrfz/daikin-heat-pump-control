@@ -26,6 +26,7 @@
     "thermal_power": "Puiss. thermique :",
     "electric_power": "Puiss. électrique :",
     "cop": "COP :",
+    "eer": "EER :",
     "room_temperature": "Pièce :",
     "room_setpoint": "Consigne pièce :",
     "status": "État :",

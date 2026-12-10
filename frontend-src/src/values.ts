@@ -107,6 +107,7 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
   condensing_temperature: CIRCUIT_SIDE,
   refrigerant_high_pressure: CIRCUIT_SIDE,
   temperature_spread: ONE,
+  temperature_spread_second: ONE,
   tv: ONE,
   target_supply_temperature: ONE,
   water_pressure: ONE,
@@ -128,12 +129,28 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
   mode_of_operating: { ...ONE, short: { hot_water: "hot_water" } },
   thermal_power: POWER,
   electric_power: POWER,
-  // computed by the dashboard: "---" while the compressor does not heat
+  // "---" while the compressor does not run steadily
+  // the EER while cooling
   cop: { digits: 1, dashUnknown: true },
   room_temperature: { ...ONE, climate: "current" },
   room_setpoint: { ...ONE, climate: "target" },
   dhw_run: { digits: 0, press: true },
 };
+
+/**
+ * Values with a smoothed entity and an instant one (`<value>_raw`). The
+ * dashboard shows one of them or both (data.smoothing); `<value>_second` is
+ * the smoothed value next to the instant one.
+ */
+export const SMOOTHED_VALUES: readonly string[] = [
+  "temperature_spread",
+  "thermal_power",
+  "cop",
+  "eer",
+];
+export const SECOND = "_second";
+/** Mark of the smoothed value next to the instant one. */
+export const SMOOTHED_MARK = "~";
 
 /** State of the error code without an error. */
 export const NO_ERROR = "no_error";

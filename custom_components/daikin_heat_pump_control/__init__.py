@@ -172,10 +172,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
     has_can = isinstance(can_channel, CanChannel)
     uart_setup = _uart_setup(entry) if isinstance(uart_channel, UartChannel) else None
     water_bus = Bus.CAN if has_can else Bus.UART
+    electric = water.electric_source(
+        entry.options.get(f"{CONF_EXTERNAL_PREFIX}electric_power"),
+        uart_setup.entities if uart_setup is not None else None,
+    )
     water_defaults: dict[str, bool] = {}
     if has_can or uart_setup is not None:
         water_defaults = water.defaults(
-            has_can, uart_setup.entities if uart_setup is not None else ()
+            has_can,
+            uart_setup.entities if uart_setup is not None else (),
+            electric is not None,
         )
     display = water.water_display(
         entry.options,
@@ -195,7 +201,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         if water_defaults
         else set()
     )
-    water_needs = partial(_water_needs, water_active, sources, water_bus)
+    water_needs = partial(_water_needs, water_active, sources, water_bus, electric)
     can = None
     if isinstance(channel := can_channel, CanChannel):
         storage = CanStorage(hass, entry.entry_id)
@@ -250,6 +256,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
             sources=sources,
             active=water_active,
             settings=error_settings(entry.options),
+            hass=hass,
+            electric=electric,
         )
         if can is not None:
             can.water = water_side
@@ -259,6 +267,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         entry.async_on_unload(can.async_start())
     if uart is not None:
         entry.async_on_unload(uart.async_start())
+    if water_side is not None:
+        entry.async_on_unload(water_side.async_start())
     panel = PanelStorage(hass, entry.entry_id)
     await panel.async_load()
     entry.runtime_data = DaikinRuntimeData(
@@ -401,11 +411,19 @@ def _uart_setup(entry: DaikinConfigEntry) -> _UartSetup:
     )
 
 
-def _water_needs(active: set[str], sources: Sources, main: Bus, bus: Bus) -> set[str]:
+def _water_needs(
+    active: set[str],
+    sources: Sources,
+    main: Bus,
+    electric: water.Electric | None,
+    bus: Bus,
+) -> set[str]:
     """Return the keys a bus polls or keeps for the water side."""
     needed = water.needed_inputs(active, sources, bus, main)
     if water.TV_MAX in active and sources.flow is bus:
         needed.add(water.TV_MAX)
+    if bus is Bus.UART:
+        needed |= water.electric_needs(active, electric)
     return needed
 
 

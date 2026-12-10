@@ -642,6 +642,44 @@
       "controller_software": {
         "name": "Logiciel du régulateur"
       },
+      "cop": {
+        "name": "COP",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "compressor_off": "Compresseur arrêté",
+              "defrost": "Dégivrage",
+              "mode": "Mode sans valeur",
+              "mode_change": "Changement de mode",
+              "start": "Démarrage du compresseur",
+              "no_power": "Pas de puissance"
+            }
+          },
+          "valid_at": {
+            "name": "Valeur à nouveau à"
+          }
+        }
+      },
+      "cop_raw": {
+        "name": "COP (instantané)",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "compressor_off": "Compresseur arrêté",
+              "defrost": "Dégivrage",
+              "mode": "Mode sans valeur",
+              "mode_change": "Changement de mode",
+              "start": "Démarrage du compresseur",
+              "no_power": "Pas de puissance"
+            }
+          },
+          "valid_at": {
+            "name": "Valeur à nouveau à"
+          }
+        }
+      },
       "dhw_mixer_position": {
         "name": "Position mélangeur ECS"
       },
@@ -653,6 +691,44 @@
       },
       "discharge_superheat": {
         "name": "Surchauffe au refoulement"
+      },
+      "eer": {
+        "name": "EER",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "compressor_off": "Compresseur arrêté",
+              "defrost": "Dégivrage",
+              "mode": "Mode sans valeur",
+              "mode_change": "Changement de mode",
+              "start": "Démarrage du compresseur",
+              "no_power": "Pas de puissance"
+            }
+          },
+          "valid_at": {
+            "name": "Valeur à nouveau à"
+          }
+        }
+      },
+      "eer_raw": {
+        "name": "EER (instantané)",
+        "state_attributes": {
+          "reason": {
+            "name": "Raison",
+            "state": {
+              "compressor_off": "Compresseur arrêté",
+              "defrost": "Dégivrage",
+              "mode": "Mode sans valeur",
+              "mode_change": "Changement de mode",
+              "start": "Démarrage du compresseur",
+              "no_power": "Pas de puissance"
+            }
+          },
+          "valid_at": {
+            "name": "Valeur à nouveau à"
+          }
+        }
       },
       "ehs_for_ch": {
         "name": "Énergie EHS chauffage"
@@ -927,7 +1003,7 @@
         "name": "Écart de température"
       },
       "temperature_spread_raw": {
-        "name": "Écart de température (brut)"
+        "name": "Écart de température (instantané)"
       },
       "tgt_cond_temp": {
         "name": "Température de condensation cible"
@@ -939,7 +1015,7 @@
         "name": "Puissance thermique"
       },
       "thermal_power_raw": {
-        "name": "Puissance thermique (brute)"
+        "name": "Puissance thermique (instantanée)"
       },
       "tliq": {
         "name": "Température conduite liquide"
@@ -1288,13 +1364,15 @@
           "flow_show_other": "Départ (TV) : afficher les deux bus",
           "return_show_other": "Retour (TR) : afficher les deux bus",
           "tvbh_show_other": "Départ appoint (TVBH) : afficher les deux bus",
-          "show_cop": "Afficher le COP"
+          "show_cop": "Afficher le COP",
+          "smoothing": "Écart, puissance thermique et COP"
         },
         "data_description": {
           "info_rows": "Lignes de l'encadré dans l'ordre de la sélection.",
           "show_debug_panel": "Affiche le Daikin Debugger avec la communication CAN et UART comme page dans la barre latérale (administrateurs uniquement).",
           "show_panel": "Affiche le tableau de bord de la pompe à chaleur comme page dans la barre latérale.",
-          "show_cop": "Affiche le COP (puissance thermique ÷ électrique) dans l'encadré d'informations pendant que le compresseur tourne."
+          "show_cop": "Affiche le COP (puissance thermique ÷ électrique, EER en refroidissement) dans l'encadré d'informations tant que le compresseur tourne de façon stable.",
+          "smoothing": "Les valeurs que le tableau de bord affiche : lissées, la valeur instantanée ou les deux (valeur instantanée, lissée avec ~)."
         },
         "description": "Valeurs d'autres entités et lignes de l'encadré d'informations, pour le panneau et chaque carte. La source du départ et du retour se règle sous départ et retour.",
         "title": "Tableau de bord",
@@ -1356,6 +1434,13 @@
         "electric_power": "Puissance électrique",
         "room_temperature": "Température ambiante",
         "room_setpoint": "Consigne ambiante"
+      }
+    },
+    "smoothing": {
+      "options": {
+        "smoothed": "Lissé",
+        "instant": "Valeur instantanée",
+        "both": "Les deux"
       }
     },
     "time_program": {

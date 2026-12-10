@@ -48,7 +48,17 @@ export const BOXES = [
   {
     id: "Spreizung",
     label: ["spread_label", "spread", "Spreizung"],
-    rows: [["spread_value", "temperature_spread", "-9,9 °C"]],
+    rows: [
+      ["spread_value", "temperature_spread", "-9,9 °C"],
+      // the smoothed value below the instant value, marked with "~"
+      [
+        "spread_second_value",
+        "temperature_spread_second",
+        "-9,9 °C",
+        null,
+        "~",
+      ],
+    ],
     x: 682.61,
     y: 307.61,
     leaders: [

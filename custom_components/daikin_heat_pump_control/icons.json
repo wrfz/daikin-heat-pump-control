@@ -284,6 +284,12 @@
       "controller_software": {
         "default": "mdi:chip"
       },
+      "cop": {
+        "default": "mdi:gauge"
+      },
+      "cop_raw": {
+        "default": "mdi:gauge"
+      },
       "dhw_mixer_position": {
         "default": "mdi:valve"
       },
@@ -295,6 +301,12 @@
       },
       "discharge_superheat": {
         "default": "mdi:thermometer-plus"
+      },
+      "eer": {
+        "default": "mdi:snowflake-thermometer"
+      },
+      "eer_raw": {
+        "default": "mdi:snowflake-thermometer"
       },
       "error_code": {
         "default": "mdi:alert",

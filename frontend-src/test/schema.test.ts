@@ -365,42 +365,108 @@ describe("schema", () => {
     );
   });
 
-  it("computes the COP while the compressor heats", () => {
-    const states = (power: string, compressor = "on", valve = "heating") => [
-      ...STATES.filter(
-        (state) =>
-          !["binary_sensor.compressor", "sensor.valve"].includes(
-            state.entity_id,
-          ),
-      ),
-      entity("sensor.el", power, { unit_of_measurement: "W" }),
-      entity("binary_sensor.compressor", compressor),
-      entity("sensor.valve", valve),
-    ];
-    const text = (list: HassEntity[], entities = ENTITIES) => {
+  it("shows the COP entity, the EER while cooling and the waiting time", () => {
+    const cop = (
+      state: string,
+      attributes: Record<string, unknown> = {},
+      mode = "heating",
+    ) => {
       const schema = new Schema(layoutSource("light"), {}, "de");
       schema.update(
-        mockHass(list, {}, { language: "de" }),
-        dashboard({ ...entities, electric_power: "sensor.el" }, [
-          "thermal_power",
-          "cop",
-        ]),
+        mockHass(
+          [
+            ...STATES,
+            entity("sensor.cop", state, attributes),
+            entity("sensor.eer", "4.1"),
+            entity("sensor.operation", mode),
+          ],
+          {},
+          { language: "de" },
+        ),
+        dashboard(
+          {
+            ...ENTITIES,
+            cop: "sensor.cop",
+            eer: "sensor.eer",
+            mode_of_operating: "sensor.operation",
+          },
+          ["cop"],
+        ),
       );
       return byId(schema, "cop_value_text");
     };
-    const cop = text(states("1200"));
-    expect(cop.textContent).toBe("COP: 3,5");
-    expect(cop.getAttribute("data-entity")).toBe("sensor.power");
-    expect(text(states("1200", "off")).textContent).toBe("COP: ---");
-    expect(text(states("1200", "on", "cooling")).textContent).toBe("COP: ---");
-    expect(text(states("0")).textContent).toBe("COP: ---");
-    // without an electric power there is no COP row
+    const text = cop("3.46");
+    expect(text.textContent).toBe("COP: 3,5");
+    expect(text.getAttribute("data-entity")).toBe("sensor.cop");
+    expect(cop("unknown").textContent).toBe("COP: ---");
+    const at = new Date(Date.now() + 7.5 * 60000).toISOString();
+    expect(cop("unknown", { valid_at: at }).textContent).toBe(
+      "COP: --- · 8 min",
+    );
+    const eer = cop("unknown", {}, "cooling");
+    expect(eer.textContent).toBe("EER: 4,1");
+    expect(eer.getAttribute("data-entity")).toBe("sensor.eer");
+    // without a COP entity there is no row
     const schema = new Schema(layoutSource("light"), {}, "de");
     schema.update(
       mockHass(STATES, {}, { language: "de" }),
       dashboard(ENTITIES, ["thermal_power", "cop"]),
     );
     expect(hidden(byId(schema, "cop_value"))).toBe(true);
+  });
+
+  it("shows the smoothed values, the instant ones or both", () => {
+    const states = [
+      ...STATES,
+      entity("sensor.power_raw", "4.0", { unit_of_measurement: "kW" }),
+      entity("sensor.spread", "3.5", { unit_of_measurement: "K" }),
+      entity("sensor.spread_raw", "3.6", { unit_of_measurement: "K" }),
+      entity("sensor.cop", "3.7"),
+      entity("sensor.cop_raw", "3.9"),
+    ];
+    const entities = {
+      ...ENTITIES,
+      thermal_power_raw: "sensor.power_raw",
+      temperature_spread: "sensor.spread",
+      temperature_spread_raw: "sensor.spread_raw",
+      cop: "sensor.cop",
+      cop_raw: "sensor.cop_raw",
+    };
+    const render = (smoothing: "smoothed" | "instant" | "both") => {
+      const schema = new Schema(layoutSource("light"), {}, "de");
+      schema.update(mockHass(states, {}, { language: "de" }), {
+        ...dashboard(entities, ["thermal_power", "cop"]),
+        smoothing,
+      });
+      return {
+        spread: byId(schema, "spread_value_text").textContent,
+        second: hidden(byId(schema, "spread_second_value"))
+          ? null
+          : byId(schema, "spread_second_value_text").textContent,
+        tag: byId(schema, "spread_second_value_tag")?.textContent,
+        power: byId(schema, "therm_leistung_value_text").textContent,
+        cop: byId(schema, "cop_value_text").textContent,
+      };
+    };
+    expect(render("smoothed")).toMatchObject({
+      spread: "3,5 K",
+      second: null,
+      power: "Therm. Leistung: 4,2 kW",
+      cop: "COP: 3,7",
+    });
+    expect(render("instant")).toMatchObject({
+      spread: "3,6 K",
+      second: null,
+      power: "Therm. Leistung: 4,0 kW",
+      cop: "COP: 3,9",
+    });
+    expect(render("both")).toEqual({
+      spread: "3,6 K",
+      second: "3,5 K",
+      tag: "~",
+      power: "Therm. Leistung: 4,0 · ~4,2 kW",
+      cop: "COP: 3,9 · ~3,7",
+    });
   });
 
   it("drives animations and colours", () => {

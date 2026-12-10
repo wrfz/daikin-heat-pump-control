@@ -13,7 +13,7 @@ gesamte Logik läuft in Home Assistant.
   Einstellungen, Energiezähler); Einstellungen lassen sich schreiben (number, select, switch).
 - UART: Werte des Kältekreises (Verdichter, Lüfter, Expansionsventil, Drücke, Überhitzung,
   Unterkühlung); Protokoll I oder S vom Innengerät oder automatisch erkannt; 14 Außengeräte.
-- Berechnete Werte: thermische Leistung, Spreizung, Differenzen, geglättete Werte; Anlagendiagnose
+- Berechnete Werte: thermische Leistung, Spreizung, COP/EER, Differenzen, geglättete Werte; Anlagendiagnose
   (Ventile, Spreizung, Durchfluss); optimiertes Abtauen; Taste für eine Warmwasserbereitung.
 - Panel „Wärmepumpe“ in der Seitenleiste und Card `custom:daikin-heat-pump-card` mit dem Schema der
   Wärmepumpe (hell, dunkel, petrol), Animationen und allen Werten.
@@ -69,8 +69,8 @@ du auch über Host, Port und API-Schlüssel eingeben.
 
 - **Bus und Abfrage**: Abfrageintervall (global und je Gruppe), Offsets und Grenzwerte der
   Anlagendiagnose, Außengerät und UART-Protokoll.
-- **Dashboard**: Panel in der Seitenleiste an/aus, externe Werte (COP, elektrische Leistung,
-  Raumtemperatur, …) und die Zeilen der Info-Box.
+- **Dashboard**: Panel in der Seitenleiste an/aus, COP an/aus, geglättete Werte, Momentanwerte oder
+  beide, externe Werte (elektrische Leistung, Raumtemperatur, …) und die Zeilen der Info-Box.
 
 ## Dashboard
 
