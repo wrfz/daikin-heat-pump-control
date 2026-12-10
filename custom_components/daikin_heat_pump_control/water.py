@@ -639,12 +639,30 @@ class WaterSide:
             optimized=None if mode_set is None else mode_set == SUMMER,
         )
         logged = log.update(defrosting, now, conditions)
-        day = now.date().isoformat()
-        if not logged and day == self._defrost_day:
-            return
-        self._defrost_day = day
         if logged and self._defrost_storage is not None:
             self._defrost_storage.save(log.data())
+        if logged or now.date().isoformat() != self._defrost_day:
+            self._publish_defrosts(now, changed)
+
+    @callback
+    def defrosts_changed(self) -> None:
+        """Store the log and show it again after it was changed from outside."""
+        log = self._defrosts
+        if log is None:
+            return
+        if self._defrost_storage is not None:
+            self._defrost_storage.save(log.data())
+        changed: set[str] = set()
+        self._publish_defrosts(dt_util.now(), changed)
+        for key in changed:
+            for listener in list(self._listeners.get(key, ())):
+                listener()
+
+    def _publish_defrosts(self, now: datetime, changed: set[str]) -> None:
+        """Set the values of the periods and of the last defrost."""
+        log = self._defrosts
+        assert log is not None
+        self._defrost_day = now.date().isoformat()
         today = now.date()
         for period, key in DEFROST_COUNTS.items():
             if key in self.active:

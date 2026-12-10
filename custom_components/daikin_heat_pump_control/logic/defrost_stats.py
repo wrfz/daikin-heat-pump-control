@@ -6,8 +6,12 @@ keeps the number and the duration per day (for the periods), the totals and
 the last defrosts with their conditions. It is stored, so that it survives a
 restart; a defrost that was running at the restart goes on, one that ended
 meanwhile keeps its count but has no duration.
+
+Defrosts before the log counted itself (`since`) are taken once from the
+recorded states of the operating state (`defrost_intervals`, `add_past`).
 """
 
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Final
@@ -86,6 +90,11 @@ class DefrostLog:
         self.running: dict[str, Any] | None = (
             running if isinstance(running, dict) and "start" in running else None
         )
+        # First time the log counted itself; the recorded states fill the time before.
+        since = data.get("since")
+        self.since: str | None = since if isinstance(since, str) else None
+        # The recorded states were taken.
+        self.imported = data.get("imported") is True
 
     def data(self) -> dict[str, Any]:
         """Return the data to store."""
@@ -95,6 +104,8 @@ class DefrostLog:
             "total_seconds": self.total.seconds,
             "events": self.events,
             "running": self.running,
+            "since": self.since,
+            "imported": self.imported,
         }
 
     def update(
@@ -106,6 +117,8 @@ class DefrostLog:
         """
         if defrosting is None:
             return False
+        if self.since is None:
+            self.since = now.isoformat()
         if defrosting:
             if self.running is not None:
                 return False
@@ -139,6 +152,48 @@ class DefrostLog:
         self.running = None
         return True
 
+    def add_past(
+        self, defrosts: Iterable[tuple[datetime, datetime | None]], today: date
+    ) -> int:
+        """Add defrosts (start, end) from before the log counted itself; return how many.
+
+        Days are the local days of the times. Defrosts at or after `since`
+        are left out: the log has them.
+        """
+        since = datetime.fromisoformat(self.since) if self.since else None
+        added: list[dict[str, Any]] = []
+        for start, end in defrosts:
+            if since is not None and start >= since:
+                continue
+            elapsed = None if end is None else (end - start).total_seconds()
+            duration = (
+                elapsed
+                if elapsed is not None and 0 <= elapsed <= MAX_DURATION.total_seconds()
+                else None
+            )
+            day = start.date().isoformat()
+            count, seconds = self.days.get(day, [0, 0.0])
+            self.days[day] = [int(count) + 1, seconds + (duration or 0.0)]
+            self.total = Totals(
+                self.total.count + 1, self.total.seconds + (duration or 0.0)
+            )
+            added.append(
+                {
+                    "start": start.isoformat(),
+                    "seconds": duration,
+                    "outdoor": None,
+                    "return_temperature": None,
+                    "optimized": None,
+                }
+            )
+        self.events = sorted(
+            [*added, *self.events],
+            key=lambda event: datetime.fromisoformat(event["start"]),
+        )[-KEEP_EVENTS:]
+        self.imported = True
+        self._prune(today)
+        return len(added)
+
     def _prune(self, today: date) -> None:
         oldest = (today - timedelta(days=KEEP_DAYS)).isoformat()
         for day in [day for day in self.days if day < oldest]:
@@ -170,3 +225,28 @@ class DefrostLog:
     def last(self) -> dict[str, Any] | None:
         """Return the last finished defrost."""
         return self.events[-1] if self.events else None
+
+
+def defrost_intervals(
+    states: Iterable[tuple[datetime, str]], defrosting: Collection[str]
+) -> list[tuple[datetime, datetime | None]]:
+    """Return start and end of each defrost in recorded states, oldest first.
+
+    A state in `defrosting` starts a defrost, any other known state ends it;
+    unknown and unavailable change nothing. A defrost still running at the end
+    has no end.
+    """
+    intervals: list[tuple[datetime, datetime | None]] = []
+    start: datetime | None = None
+    for time, state in sorted(states, key=lambda item: item[0]):
+        if state in ("unknown", "unavailable", ""):
+            continue
+        if state in defrosting:
+            if start is None:
+                start = time
+        elif start is not None:
+            intervals.append((start, time))
+            start = None
+    if start is not None:
+        intervals.append((start, None))
+    return intervals

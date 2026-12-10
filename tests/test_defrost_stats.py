@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
+from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.daikin_heat_pump_control.logic.defrost_stats import (
@@ -17,9 +18,12 @@ from custom_components.daikin_heat_pump_control.logic.defrost_stats import (
     TOTAL,
     Conditions,
     DefrostLog,
+    Totals,
+    defrost_intervals,
     season_start,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from helpers import ENTRY_ID, daikin_entry, run_bus, setup_can, state_of
@@ -213,3 +217,118 @@ def test_offered_without_can(uart_keys: list[str]) -> None:
     offered = water.offered("defrost_count", False, uart_keys)
     assert offered is ("defrost_operation" in uart_keys)
     assert water.offered("defrost_count", True, [])
+
+
+def test_defrost_intervals() -> None:
+    """Defrosts from recorded states; unknown and unavailable change nothing."""
+    base = datetime(2026, 12, 1, 8, 0, tzinfo=BERLIN)
+    minute = timedelta(minutes=1)
+    states = [
+        (base, "heating"),
+        (base + minute, "defrosting"),
+        (base + 2 * minute, "unavailable"),
+        (base + 3 * minute, "defrosting"),
+        (base + 5 * minute, "heating"),
+        (base + 9 * minute, "Abtauen"),
+    ]
+    assert defrost_intervals(states, {"defrosting", "Abtauen"}) == [
+        (base + minute, base + 5 * minute),
+        (base + 9 * minute, None),
+    ]
+
+
+def test_add_past() -> None:
+    """Recorded defrosts before the log counted itself are added once."""
+    log = DefrostLog()
+    day = date(2026, 12, 10)
+    log.update(False, _at(day, 9), Conditions())
+    assert log.since == _at(day, 9).isoformat()
+    _defrost(log, day, 10, 5)
+    added = log.add_past(
+        [
+            (_at(day, 3), _at(day, 3, 4)),
+            (_at(day - timedelta(days=2), 3), None),
+            (_at(day, 9, 30), _at(day, 9, 35)),  # after since: counted live
+        ],
+        day,
+    )
+    assert added == 2
+    assert log.imported
+    assert log.totals(TODAY, day) == Totals(2, 540.0)
+    assert log.totals(TOTAL, day).count == 3
+    assert [event["start"] for event in log.events] == [
+        _at(day - timedelta(days=2), 3).isoformat(),
+        _at(day, 3).isoformat(),
+        _at(day, 10).isoformat(),
+    ]
+    assert DefrostLog(log.data()).imported
+
+
+@pytest.fixture
+def mock_recorder_before_hass(async_test_recorder: Any) -> None:
+    """Set up the test recorder before Home Assistant starts."""
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_import_recorded_defrosts(
+    hass: HomeAssistant,
+    can_esp: SimulatedEsp,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """The defrosts in the recorded states of this and the previous component are taken once."""
+    now = dt_util.utcnow()
+    legacy = "sensor.hpsu_can_betriebsart"
+    hass_storage[f"daikin_heat_pump_control.{ENTRY_ID}.migration"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"daikin_heat_pump_control.{ENTRY_ID}.migration",
+        "data": {"captured": {"can": {legacy: "mode_of_operating"}}, "done": True},
+    }
+    entry = daikin_entry(hass, can=can_esp)
+    own = (
+        er.async_get(hass)
+        .async_get_or_create(
+            "sensor",
+            "daikin_heat_pump_control",
+            f"{ENTRY_ID}_can_mode_of_operating",
+            config_entry=entry,
+            suggested_object_id="daikin_can_operating_state",
+        )
+        .entity_id
+    )
+    minute = timedelta(minutes=1)
+    for entity_id, start, states in (
+        (
+            legacy,
+            now - timedelta(days=3),
+            ["Heizen", "Abtauen", "", "", "", "", "Heizen"],
+        ),
+        (own, now - timedelta(days=1), ["heating", "defrosting", "", "", "heating"]),
+        # the previous component ran on: only the time before this one counts
+        (legacy, now - timedelta(days=1) + 10 * minute, ["Abtauen", "", "Heizen"]),
+    ):
+        for offset, state in enumerate(states):
+            if state:
+                freezer.move_to(start + offset * minute)
+                hass.states.async_set(entity_id, state)
+                await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+    freezer.move_to(now)
+    hass.states.async_remove(own)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    log = entry.runtime_data.water.defrosts
+    assert log is not None
+    assert log.imported
+    assert log.total == Totals(2, 5 * 60 + 3 * 60)
+    await run_bus(hass, freezer, 11, step=1)
+    stored = hass_storage[f"daikin_heat_pump_control.{ENTRY_ID}.defrosts"]
+    assert stored["data"]["imported"] is True
+    assert state_of(hass, "sensor.daikin_heat_pump_defrosts") == "2"
+
+    # once only
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert entry.runtime_data.water.defrosts.total.count == 2

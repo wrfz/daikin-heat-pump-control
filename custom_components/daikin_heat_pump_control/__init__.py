@@ -51,6 +51,7 @@ from .coordinator import (
 from .dashboard import COP, info_rows_with
 from .debug import bus_log
 from .debug_store import DebugExportView, DebugImportView, DebugStore
+from .defrost_import import async_import_defrosts
 from .entity import (
     async_register_devices,
     async_update_bridge_device,
@@ -339,6 +340,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         node.async_start()
     entry.async_create_task(
         hass, migration.async_check(), f"{DOMAIN} legacy statistics"
+    )
+    entry.async_create_background_task(
+        hass, async_import_defrosts(hass, entry), f"{DOMAIN} recorded defrosts"
     )
     return True
 

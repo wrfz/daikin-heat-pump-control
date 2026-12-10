@@ -613,7 +613,13 @@ verwendet, wenn eingeschickte Logs sie belegen.
   - Ein Abtauvorgang beginnt mit dem Betriebszustand `defrosting` (CAN), ohne CAN mit dem Abtau-Bit
     von UART (ohne beides keine Statistik). Gezählt am lokalen Tag des Beginns, die Dauer kommt am
     Ende dazu; länger als 30 min gilt als verpasstes Ende (Anzahl ja, Dauer nein). Ein beim Neustart
-    laufender Vorgang läuft weiter. Kein Nachtragen aus der HA-Historie.
+    laufender Vorgang läuft weiter.
+  - Nachtragen (`defrost_import.py`, einmal je Eintrag, Merker `imported` im Store): aus den
+    Zuständen im Recorder die Abtauvorgänge vor dem ersten eigenen Zählen (`since`). Quellen: der
+    eigene CAN-Betriebszustand (ohne CAN das Abtau-Bit von UART) und, für die Zeit vor dessen erstem
+    Zustand, der Betriebszustand der bisherigen CAN-Komponente aus der Zuordnung der
+    Statistik-Übernahme (Texte „defrosting“, „Abtauen“, „Defrosting“, „Sbrinamento“). „unknown“ und
+    „unavailable“ ändern nichts. Von diesen Vorgängen sind nur Anzahl und Dauer bekannt.
   - Gespeichert: je Tag Anzahl und Dauer (400 Tage), Summen gesamt, die letzten 200 Vorgänge mit
     Beginn, Dauer, Außentemperatur am Beginn, Rücklauf am Ende und ob der Modus „Sommer“ war
     (Abtau-Optimierung).
