@@ -8,6 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
 from .bridge.client import BridgeError
 from .can.protocol import OWN_ID, ReadRequestError, parse_read_request
@@ -24,11 +25,13 @@ from .debug_store import (
     StoreError,
 )
 from .device import device_info, master_status
+from .logic.defrost_stats import PERIODS, DefrostLog, season_start
 from .logic.recording_goals import GOALS
 from .panel import APPEARANCE_SCHEMA
 from .recording import MINUTES, RecordingError, Recordings
 from .runtime import DaikinConfigEntry
 from .time_programs import TIME_PROGRAMS
+from .water import DEFROSTS
 
 ERR_NOT_LOADED: Final = "not_loaded"
 # The duration of a recording, or "complete": until hot water, heating and defrost.
@@ -43,6 +46,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe_master)
     websocket_api.async_register_command(hass, ws_claim_master)
     websocket_api.async_register_command(hass, ws_time_programs_subscribe)
+    websocket_api.async_register_command(hass, ws_defrosts_subscribe)
     websocket_api.async_register_command(hass, ws_dashboard_subscribe)
     websocket_api.async_register_command(hass, ws_time_programs_set)
     websocket_api.async_register_command(hass, ws_debug_info)
@@ -130,6 +134,56 @@ def ws_time_programs_subscribe(
         remove_view()
 
     connection.subscriptions[msg["id"]] = _unsubscribe
+    connection.send_result(msg["id"])
+    _state()
+
+
+# Days of the daily bars and defrosts listed in the panel.
+DEFROST_DAYS: Final = 30
+DEFROST_EVENTS: Final = 50
+
+
+def defrost_state(log: DefrostLog) -> dict[str, Any]:
+    """Return the periods, the days and the last defrosts for the panel."""
+    today = dt_util.now().date()
+    return {
+        "periods": {
+            period: {
+                "count": (totals := log.totals(period, today)).count,
+                "seconds": round(totals.seconds),
+            }
+            for period in PERIODS
+        },
+        "season_start": season_start(today).isoformat(),
+        "days": log.daily(today, DEFROST_DAYS),
+        "events": list(reversed(log.events[-DEFROST_EVENTS:])),
+        "running": None if log.running is None else log.running["start"],
+    }
+
+
+@websocket_api.websocket_command(
+    {probatio.Required("type"): f"{DOMAIN}/defrosts/subscribe"}
+)
+@callback
+def ws_defrosts_subscribe(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send the defrost statistics now and on every change."""
+    if (entry := _loaded_entry(hass, connection, msg["id"])) is None:
+        return
+    water = entry.runtime_data.water
+    log = water.defrosts if water is not None else None
+    if water is None or log is None:
+        connection.send_error(msg["id"], "no_defrosts", "No defrost statistics")
+        return
+
+    @callback
+    def _state() -> None:
+        connection.send_event(msg["id"], defrost_state(log))
+
+    connection.subscriptions[msg["id"]] = water.async_add_listener(DEFROSTS, _state)
     connection.send_result(msg["id"])
     _state()
 

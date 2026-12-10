@@ -19,8 +19,12 @@ logica gira in Home Assistant.
   esterne.
 - Valori calcolati: potenza termica, salto termico, COP/EER, differenze, valori livellati; diagnosi
   dell'impianto (valvole, salto termico, portata); sbrinamento ottimizzato; pulsante per una produzione di acqua calda.
+- Statistiche di sbrinamento: numero e tempo degli sbrinamenti oggi, questo mese, negli ultimi 30
+  giorni, nella stagione di riscaldamento (dal 1° luglio) e in totale, e l'ultimo sbrinamento con le
+  sue condizioni.
 - Pannello "Pompa di calore" nella barra laterale e card `custom:daikin-heat-pump-card` con lo schema
-  della pompa di calore (chiaro, scuro, petrolio), animazioni e tutti i valori.
+  della pompa di calore (chiaro, scuro, petrolio), animazioni e tutti i valori; schede per i
+  programmi orari e lo sbrinamento (periodi, sbrinamenti al giorno, ultimi sbrinamenti).
 
 ## Requisiti
 

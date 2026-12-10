@@ -17,8 +17,11 @@ logic runs in Home Assistant.
   subcooling); protocol I or S from the indoor unit or detected automatically; 14 outdoor units.
 - Computed values: thermal power, spread, COP/EER, deltas, smoothed values; system diagnosis
   (valves, spread, flow); optimized defrosting; button for a hot water run.
+- Defrost statistics: number and time of the defrosts today, this month, in the last 30 days, in
+  the heating season (from July 1) and in total, and the last defrost with its conditions.
 - Panel "Heat pump" in the sidebar and card `custom:daikin-heat-pump-card` with the schematic of the
-  heat pump (light, dark, petrol), animations and all values.
+  heat pump (light, dark, petrol), animations and all values; tabs for the time programs and the
+  defrosts (periods, defrosts per day, last defrosts).
 
 ## Requirements
 

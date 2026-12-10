@@ -18,6 +18,7 @@ from homeassistant.const import (
     UnitOfPower,
     UnitOfPressure,
     UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -29,12 +30,12 @@ from .can.table import CAN_VALUES, CanValue, Platform
 from .const import Bus
 from .coordinator import CONTROLLER_SOFTWARE, ERROR_CODE, WRITES_TODAY, CanCoordinator
 from .entity import BridgeEntity, CanEntity, UartEntity, WaterEntity, enum_or_none
-from .logic import cop
+from .logic import cop, defrost_stats
 from .logic.errors import OK, Finding
 from .runtime import DaikinConfigEntry
 from .uart.table import Platform as UartPlatform
 from .uart_coordinator import UartCoordinator, uart_entities
-from .water import SYSTEM_DIAGNOSIS
+from .water import DEFROST_COUNTS, DEFROST_TIMES, LAST_DEFROST, SYSTEM_DIAGNOSIS
 
 PARALLEL_UPDATES = 0
 
@@ -290,6 +291,27 @@ def _ratio(key: str) -> SensorEntityDescription:
     )
 
 
+def _defrost_count(key: str, total: bool) -> SensorEntityDescription:
+    """Number of defrosts; the total feeds the statistics."""
+    return SensorEntityDescription(
+        key=key,
+        translation_key=key,
+        state_class=SensorStateClass.TOTAL_INCREASING if total else None,
+    )
+
+
+def _defrost_time(key: str, total: bool) -> SensorEntityDescription:
+    """Duration of the defrosts in minutes."""
+    return SensorEntityDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        state_class=SensorStateClass.TOTAL_INCREASING if total else None,
+        suggested_display_precision=0,
+    )
+
+
 def _role_pressure(key: str) -> SensorEntityDescription:
     return SensorEntityDescription(
         key=key,
@@ -326,6 +348,19 @@ WATER_SENSORS: dict[str, SensorEntityDescription] = {
         _power("thermal_power"),
         _power("thermal_power_raw"),
         *(_ratio(key) for key in cop.KEYS),
+        *(
+            _defrost_count(key, period == defrost_stats.TOTAL)
+            for period, key in DEFROST_COUNTS.items()
+        ),
+        *(
+            _defrost_time(key, period == defrost_stats.TOTAL)
+            for period, key in DEFROST_TIMES.items()
+        ),
+        SensorEntityDescription(
+            key=LAST_DEFROST,
+            translation_key=LAST_DEFROST,
+            device_class=SensorDeviceClass.TIMESTAMP,
+        ),
         _delta("temperature_spread"),
         _delta("temperature_spread_raw"),
         _delta("tv_tvbh_delta"),
@@ -557,10 +592,10 @@ class WaterSensor(WaterEntity, SensorEntity):
 
     @property
     @override
-    def native_value(self) -> StateType:
+    def native_value(self) -> StateType | datetime:
         """Return the value."""
         state = self.water.state(self.entity_description.key)
-        return state if isinstance(state, float | int | str) else None
+        return state if isinstance(state, float | int | str | datetime) else None
 
     @property
     @override

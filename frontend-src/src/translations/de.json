@@ -15,7 +15,8 @@
     "compressor": "Verdichter",
     "storage": "Speicher",
     "storage_setpoint": "Soll",
-    "backup_heater": "Heizstab"
+    "backup_heater": "Heizstab",
+    "defrost": "Abtauen"
   },
   "info": {
     "error_code": "Fehlercode:",
@@ -43,7 +44,9 @@
     "evaporating_temperature": "Verdampfung",
     "condensing_temperature": "Kondensation",
     "refrigerant_high_pressure": "Hochdruck",
-    "refrigerant_low_pressure": "Niederdruck"
+    "refrigerant_low_pressure": "Niederdruck",
+    "defrost_count_today": "heute",
+    "defrost_count_season": "Saison"
   },
   "state": {
     "unavailable": "n. v.",
@@ -82,7 +85,8 @@
     "save_error": "Die Darstellung konnte nicht gespeichert werden.",
     "all_users": "Die Darstellung des Panels gilt für alle Nutzer.",
     "tab_schema": "Schaubild",
-    "tab_programs": "Zeitprogramme"
+    "tab_programs": "Zeitprogramme",
+    "tab_defrost": "Abtauen"
   },
   "card": {
     "name": "Daikin Wärmepumpe",
@@ -345,5 +349,29 @@
     "incomplete": "Je Zyklus Start und Ende wählen oder beide leer lassen.",
     "error": "Das hat nicht geklappt.",
     "now": "Jetzt (Uhr der RoCon)"
+  },
+  "defrost": {
+    "title_periods": "Abtauvorgänge",
+    "period_today": "Heute",
+    "period_month": "Diesen Monat",
+    "period_days_30": "Letzte 30 Tage",
+    "period_season": "Heizsaison seit {start}",
+    "period_total": "Gesamt",
+    "col_period": "Zeitraum",
+    "col_count": "Anzahl",
+    "col_time": "Zeit",
+    "col_average": "Mittel",
+    "title_days": "Abtauvorgänge je Tag (letzte 30 Tage)",
+    "title_events": "Letzte Abtauvorgänge",
+    "col_start": "Beginn",
+    "col_duration": "Dauer",
+    "col_outdoor": "Außen",
+    "col_return": "Rücklauf am Ende",
+    "col_optimized": "Optimiert",
+    "running": "Abtauen läuft seit {time}",
+    "empty": "Noch kein Abtauvorgang erfasst.",
+    "yes": "ja",
+    "no": "nein",
+    "unavailable": "Keine Abtau-Statistik: die Integration braucht CAN oder das Abtau-Bit des Außengeräts."
   }
 }

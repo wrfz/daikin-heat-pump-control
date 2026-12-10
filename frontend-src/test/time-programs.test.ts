@@ -220,6 +220,7 @@ describe("panel tabs", () => {
     expect([...tabs].map((tab) => tab.textContent?.trim())).toEqual([
       "Schematic",
       "Time programs",
+      "Defrost",
     ]);
     tabs[1]!.click();
     await panel.updateComplete;
@@ -228,5 +229,9 @@ describe("panel tabs", () => {
     expect(localStorage.getItem(TAB_KEY)).toBe("programs");
     // the appearance belongs to the schematic
     expect(shadow.querySelector("ha-icon-button")).toBeNull();
+    tabs[2]!.click();
+    await panel.updateComplete;
+    expect(shadow.querySelector("daikin-defrost")).not.toBeNull();
+    expect(localStorage.getItem(TAB_KEY)).toBe("defrost");
   });
 });

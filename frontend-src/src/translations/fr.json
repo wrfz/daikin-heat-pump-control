@@ -15,7 +15,8 @@
     "compressor": "Compresseur",
     "storage": "Ballon",
     "storage_setpoint": "Consigne",
-    "backup_heater": "Appoint"
+    "backup_heater": "Appoint",
+    "defrost": "Dégivrage"
   },
   "info": {
     "error_code": "Code d'erreur :",
@@ -43,7 +44,9 @@
     "evaporating_temperature": "Évaporation",
     "condensing_temperature": "Condensation",
     "refrigerant_high_pressure": "Haute pression",
-    "refrigerant_low_pressure": "Basse pression"
+    "refrigerant_low_pressure": "Basse pression",
+    "defrost_count_today": "auj.",
+    "defrost_count_season": "saison"
   },
   "state": {
     "unavailable": "N/D",
@@ -82,7 +85,8 @@
     "save_error": "L'apparence n'a pas pu être enregistrée.",
     "all_users": "L'apparence du panneau s'applique à tous les utilisateurs.",
     "tab_schema": "Schéma",
-    "tab_programs": "Programmes horaires"
+    "tab_programs": "Programmes horaires",
+    "tab_defrost": "Dégivrage"
   },
   "card": {
     "name": "Pompe à chaleur Daikin",
@@ -345,5 +349,29 @@
     "incomplete": "Choisir début et fin de chaque plage ou laisser les deux vides.",
     "error": "Cela n'a pas fonctionné.",
     "now": "Maintenant (horloge du RoCon)"
+  },
+  "defrost": {
+    "title_periods": "Dégivrages",
+    "period_today": "Aujourd'hui",
+    "period_month": "Ce mois-ci",
+    "period_days_30": "30 derniers jours",
+    "period_season": "Saison de chauffe depuis le {start}",
+    "period_total": "Total",
+    "col_period": "Période",
+    "col_count": "Nombre",
+    "col_time": "Durée",
+    "col_average": "Moyenne",
+    "title_days": "Dégivrages par jour (30 derniers jours)",
+    "title_events": "Derniers dégivrages",
+    "col_start": "Début",
+    "col_duration": "Durée",
+    "col_outdoor": "Extérieur",
+    "col_return": "Retour à la fin",
+    "col_optimized": "Optimisé",
+    "running": "Dégivrage en cours depuis {time}",
+    "empty": "Aucun dégivrage enregistré.",
+    "yes": "oui",
+    "no": "non",
+    "unavailable": "Pas de statistiques de dégivrage : l'intégration a besoin du CAN ou du signal de dégivrage de l'unité extérieure."
   }
 }

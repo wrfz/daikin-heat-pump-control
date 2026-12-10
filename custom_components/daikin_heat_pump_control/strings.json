@@ -674,6 +674,36 @@
           }
         }
       },
+      "defrost_count": {
+        "name": "Defrosts"
+      },
+      "defrost_count_30_days": {
+        "name": "Defrosts last 30 days"
+      },
+      "defrost_count_month": {
+        "name": "Defrosts this month"
+      },
+      "defrost_count_season": {
+        "name": "Defrosts heating season"
+      },
+      "defrost_count_today": {
+        "name": "Defrosts today"
+      },
+      "defrost_time": {
+        "name": "Defrost time"
+      },
+      "defrost_time_30_days": {
+        "name": "Defrost time last 30 days"
+      },
+      "defrost_time_month": {
+        "name": "Defrost time this month"
+      },
+      "defrost_time_season": {
+        "name": "Defrost time heating season"
+      },
+      "defrost_time_today": {
+        "name": "Defrost time today"
+      },
       "dhw_mixer_position": {
         "name": "Hot water mixer position"
       },
@@ -864,6 +894,23 @@
       },
       "ip_address": {
         "name": "IP address"
+      },
+      "last_defrost": {
+        "name": "Last defrost",
+        "state_attributes": {
+          "duration_min": {
+            "name": "Duration"
+          },
+          "outdoor_temperature": {
+            "name": "Outdoor temperature"
+          },
+          "return_temperature": {
+            "name": "Return at the end"
+          },
+          "optimized": {
+            "name": "Optimized"
+          }
+        }
       },
       "last_restart": {
         "name": "Last restart"

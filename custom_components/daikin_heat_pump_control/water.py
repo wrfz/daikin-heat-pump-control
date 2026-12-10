@@ -2,7 +2,8 @@
 
 Everything derived from the flow (Tv), backup heater flow (TvBH) and return
 (Tr) temperatures exists once: spread, thermal power, COP and EER, the
-differences, the highest flow temperature and the system diagnosis. Tv, Tr and TvBH come from
+differences, the highest flow temperature and the system diagnosis; also the
+count of the defrosts. Tv, Tr and TvBH come from
 the bus chosen in the options (CAN or UART), the other inputs from CAN (from
 UART on installations without CAN). A chosen bus without a value gives
 unknown values; there is no fallback to the other bus. The electric power of
@@ -26,6 +27,7 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
     async_track_state_change_event,
+    async_track_time_change,
 )
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import PowerConverter
@@ -40,7 +42,7 @@ from .const import (
     Bus,
 )
 from .indoor import WaterSensors, indoor_water_sensors
-from .logic import cop
+from .logic import cop, defrost_stats
 from .logic.derived import DERIVED, SMOOTHED, Derived, thermal_power
 from .logic.errors import OK, ErrorDetection, ErrorSettings, known
 from .logic.smoothing import Smoother
@@ -49,6 +51,7 @@ if TYPE_CHECKING:
     from .coordinator import CanCoordinator
     from .debug import LineBuilder
     from .runtime import DaikinConfigEntry
+    from .storage import DefrostStorage
     from .uart_coordinator import UartCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,9 +79,10 @@ INPUTS: Final[dict[str, tuple[str | None, str | None]]] = {
     "bypass_valve": ("bypass_valve", None),
     # the mode of operating of CAN tells a defrost; UART has its own flag
     "defrost": (None, "defrost_operation"),
+    "outdoor": ("temperature_outside", "outdoor_temp"),
 }
 # Inputs a value uses where the bus has them.
-OPTIONAL_INPUTS: Final = frozenset({"defrost"})
+OPTIONAL_INPUTS: Final = frozenset({"defrost", "outdoor"})
 COP_INPUTS: Final = (
     TV,
     TR,
@@ -87,6 +91,29 @@ COP_INPUTS: Final = (
     "mode_of_operating",
     "defrost",
 )
+# Count and duration (min) of the defrosts per period, and the last defrost.
+DEFROST_COUNTS: Final[dict[str, str]] = {
+    defrost_stats.TOTAL: "defrost_count",
+    defrost_stats.TODAY: "defrost_count_today",
+    defrost_stats.MONTH: "defrost_count_month",
+    defrost_stats.DAYS_30: "defrost_count_30_days",
+    defrost_stats.SEASON: "defrost_count_season",
+}
+DEFROST_TIMES: Final[dict[str, str]] = {
+    defrost_stats.TOTAL: "defrost_time",
+    defrost_stats.TODAY: "defrost_time_today",
+    defrost_stats.MONTH: "defrost_time_month",
+    defrost_stats.DAYS_30: "defrost_time_30_days",
+    defrost_stats.SEASON: "defrost_time_season",
+}
+LAST_DEFROST: Final = "last_defrost"
+DEFROST_KEYS: Final = (*DEFROST_COUNTS.values(), *DEFROST_TIMES.values(), LAST_DEFROST)
+DEFROST_INPUTS: Final = ("mode_of_operating", "defrost", TR, "outdoor")
+# Listener key of any change of the defrost log.
+DEFROSTS: Final = "defrosts"
+DEFROSTING: Final = "defrosting"
+SUMMER: Final = "summer"
+
 # Table key of the estimated electric power of the outdoor unit (UART).
 INVERTER_POWER: Final = "inverter_power"
 
@@ -97,6 +124,7 @@ KEYS: Final[tuple[str, ...]] = (
     *DERIVED_KEYS,
     *SMOOTHED_KEYS,
     *cop.KEYS,
+    *DEFROST_KEYS,
     TV_MAX,
     SYSTEM_DIAGNOSIS,
 )
@@ -106,6 +134,8 @@ def needs(key: str) -> tuple[str, ...]:
     """Return the inputs of a value of the package."""
     if key in cop.KEYS:
         return COP_INPUTS
+    if key in DEFROST_KEYS:
+        return DEFROST_INPUTS
     if key == TV_MAX:
         return (TV,)
     if key == SYSTEM_DIAGNOSIS:
@@ -128,6 +158,9 @@ def offered(
         return False
     if can:
         return True
+    if key in DEFROST_KEYS:
+        # without CAN only the flag of the outdoor unit tells a defrost
+        return INPUTS["defrost"][1] in set(uart_keys)
     if key == SYSTEM_DIAGNOSIS:
         return False
     keys = set(uart_keys)
@@ -306,12 +339,13 @@ class WaterSide:
         settings: ErrorSettings | None = None,
         hass: HomeAssistant | None = None,
         electric: Electric | None = None,
+        defrost_storage: DefrostStorage | None = None,
     ) -> None:
         """Initialize for the active values of the package.
 
         `offered` holds the values the buses can give and whether they are
         enabled by default; `electric` is the source of the electric power of
-        COP and EER.
+        COP and EER; `defrost_storage` keeps the log of the defrosts.
         """
         self.entry = entry
         self.hass = hass
@@ -327,6 +361,14 @@ class WaterSide:
         self._cop_attributes: dict[str, dict[str, str]] = {}
         self._cop_timer: CALLBACK_TYPE | None = None
         self._cop_timer_at: datetime | None = None
+        self._defrost_storage = defrost_storage
+        self._defrosts = (
+            defrost_stats.DefrostLog(defrost_storage.data)
+            if defrost_storage is not None and self.active & set(DEFROST_KEYS)
+            else None
+        )
+        self._defrost_day: str | None = None
+        self._defrost_attributes: dict[str, Any] = {}
         self._derived: list[Derived] = [
             derived
             for derived in DERIVED
@@ -364,6 +406,8 @@ class WaterSide:
 
         COP and EER add why they are unknown and when they come again.
         """
+        if key in DEFROST_KEYS:
+            return dict(self._defrost_attributes) if key == LAST_DEFROST else {}
         inputs = needs(key)
         return {
             **{
@@ -373,6 +417,11 @@ class WaterSide:
             },
             **self._cop_attributes.get(key, {}),
         }
+
+    @property
+    def defrosts(self) -> defrost_stats.DefrostLog | None:
+        """Return the log of the defrosts, None while no value of it is enabled."""
+        return self._defrosts
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
@@ -393,6 +442,17 @@ class WaterSide:
 
             stops.append(
                 async_track_state_change_event(hass, electric.entity_id, _changed)
+            )
+
+        if hass is not None and self._defrosts is not None:
+
+            @callback
+            def _new_day(_now: datetime) -> None:
+                self.update()
+
+            # the periods move on at midnight
+            stops.append(
+                async_track_time_change(hass, _new_day, hour=0, minute=0, second=1)
             )
 
         @callback
@@ -487,6 +547,8 @@ class WaterSide:
                 self._smooth(key, smoother, now_ms, changed)
         if self._cop_active:
             self._update_cop(inputs, changed)
+        if self._defrosts is not None:
+            self._update_defrosts(inputs, changed)
         for key, smoother in self._smoothers.items():
             if key in cop.SMOOTHED_KEYS:
                 self._smooth(key, smoother, now_ms, changed)
@@ -553,6 +615,58 @@ class WaterSide:
                     self._cop_attributes[key] = attributes
                     changed.add(key)
         self._schedule_cop(phase.valid_at)
+
+    def _update_defrosts(self, inputs: Mapping[str, object], changed: set[str]) -> None:
+        """Count the defrosts and set the values of the periods."""
+        log = self._defrosts
+        assert log is not None
+        mode = inputs.get("mode_of_operating")
+        flag = inputs.get("defrost")
+        defrosting = (
+            True
+            if mode == DEFROSTING or flag is True
+            else None
+            if mode is None and flag is None
+            else False
+        )
+        now = dt_util.now()
+        outdoor = inputs.get("outdoor")
+        tr = inputs.get(TR)
+        mode_set = self.can.state("operating_mode") if self.can is not None else None
+        conditions = defrost_stats.Conditions(
+            outdoor=float(outdoor) if isinstance(outdoor, float | int) else None,
+            return_temperature=float(tr) if isinstance(tr, float | int) else None,
+            optimized=None if mode_set is None else mode_set == SUMMER,
+        )
+        logged = log.update(defrosting, now, conditions)
+        day = now.date().isoformat()
+        if not logged and day == self._defrost_day:
+            return
+        self._defrost_day = day
+        if logged and self._defrost_storage is not None:
+            self._defrost_storage.save(log.data())
+        today = now.date()
+        for period, key in DEFROST_COUNTS.items():
+            if key in self.active:
+                self._set(key, log.totals(period, today).count, changed)
+        for period, key in DEFROST_TIMES.items():
+            if key in self.active:
+                seconds = log.totals(period, today).seconds
+                self._set(key, round(seconds / 60, 1), changed)
+        last = log.last
+        if LAST_DEFROST in self.active and last is not None:
+            self._set(LAST_DEFROST, datetime.fromisoformat(last["start"]), changed)
+            duration = last.get("seconds")
+            attributes = {
+                "duration_min": None if duration is None else round(duration / 60, 1),
+                "outdoor_temperature": last.get("outdoor"),
+                "return_temperature": last.get("return_temperature"),
+                "optimized": last.get("optimized"),
+            }
+            if attributes != self._defrost_attributes:
+                self._defrost_attributes = attributes
+                changed.add(LAST_DEFROST)
+        changed.add(DEFROSTS)
 
     def _schedule_cop(self, at: datetime | None) -> None:
         """Compute again when the waiting time ends."""

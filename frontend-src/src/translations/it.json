@@ -15,7 +15,8 @@
     "compressor": "Compressore",
     "storage": "Serbatoio",
     "storage_setpoint": "Impostata",
-    "backup_heater": "Resistenza"
+    "backup_heater": "Resistenza",
+    "defrost": "Sbrinamento"
   },
   "info": {
     "error_code": "Codice errore:",
@@ -43,7 +44,9 @@
     "evaporating_temperature": "Evaporazione",
     "condensing_temperature": "Condensazione",
     "refrigerant_high_pressure": "Alta pressione",
-    "refrigerant_low_pressure": "Bassa pressione"
+    "refrigerant_low_pressure": "Bassa pressione",
+    "defrost_count_today": "oggi",
+    "defrost_count_season": "stagione"
   },
   "state": {
     "unavailable": "N/D",
@@ -82,7 +85,8 @@
     "save_error": "Impossibile salvare l'aspetto.",
     "all_users": "L'aspetto del pannello vale per tutti gli utenti.",
     "tab_schema": "Schema",
-    "tab_programs": "Programmi orari"
+    "tab_programs": "Programmi orari",
+    "tab_defrost": "Sbrinamento"
   },
   "card": {
     "name": "Pompa di calore Daikin",
@@ -345,5 +349,29 @@
     "incomplete": "Scegliere inizio e fine di ogni fascia o lasciare entrambi vuoti.",
     "error": "Non ha funzionato.",
     "now": "Adesso (orologio del RoCon)"
+  },
+  "defrost": {
+    "title_periods": "Sbrinamenti",
+    "period_today": "Oggi",
+    "period_month": "Questo mese",
+    "period_days_30": "Ultimi 30 giorni",
+    "period_season": "Stagione di riscaldamento dal {start}",
+    "period_total": "Totale",
+    "col_period": "Periodo",
+    "col_count": "Numero",
+    "col_time": "Tempo",
+    "col_average": "Media",
+    "title_days": "Sbrinamenti al giorno (ultimi 30 giorni)",
+    "title_events": "Ultimi sbrinamenti",
+    "col_start": "Inizio",
+    "col_duration": "Durata",
+    "col_outdoor": "Esterno",
+    "col_return": "Ritorno alla fine",
+    "col_optimized": "Ottimizzato",
+    "running": "Sbrinamento in corso dalle {time}",
+    "empty": "Nessuno sbrinamento registrato.",
+    "yes": "sì",
+    "no": "no",
+    "unavailable": "Nessuna statistica di sbrinamento: l'integrazione richiede il CAN o il flag di sbrinamento dell'unità esterna."
   }
 }

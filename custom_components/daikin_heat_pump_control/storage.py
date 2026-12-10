@@ -138,6 +138,31 @@ class CanStorage:
         }
 
 
+class DefrostStorage:
+    """The log of the defrosts (logic/defrost_stats.py)."""
+
+    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+        """Initialize the storage of a config entry."""
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.defrosts"
+        )
+        self.data: dict[str, Any] = {}
+
+    async def async_load(self) -> None:
+        """Load the stored log."""
+        data = await self._store.async_load()
+        self.data = data if isinstance(data, dict) else {}
+
+    def save(self, data: dict[str, Any]) -> None:
+        """Store the log after a short delay."""
+        self.data = data
+        self._store.async_delay_save(lambda: self.data, SAVE_DELAY)
+
+    async def async_remove(self) -> None:
+        """Remove the stored log."""
+        await self._store.async_remove()
+
+
 class _PanelData(TypedDict):
     config: dict[str, Any]
 

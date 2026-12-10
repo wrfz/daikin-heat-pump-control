@@ -15,7 +15,8 @@
     "compressor": "Compressor",
     "storage": "Tank",
     "storage_setpoint": "Setpoint",
-    "backup_heater": "Backup heater"
+    "backup_heater": "Backup heater",
+    "defrost": "Defrost"
   },
   "info": {
     "error_code": "Error code:",
@@ -43,7 +44,9 @@
     "evaporating_temperature": "Evaporating",
     "condensing_temperature": "Condensing",
     "refrigerant_high_pressure": "High pressure",
-    "refrigerant_low_pressure": "Low pressure"
+    "refrigerant_low_pressure": "Low pressure",
+    "defrost_count_today": "today",
+    "defrost_count_season": "season"
   },
   "state": {
     "unavailable": "N/A",
@@ -82,7 +85,8 @@
     "save_error": "The appearance could not be saved.",
     "all_users": "The appearance of the panel applies to all users.",
     "tab_schema": "Schematic",
-    "tab_programs": "Time programs"
+    "tab_programs": "Time programs",
+    "tab_defrost": "Defrost"
   },
   "card": {
     "name": "Daikin heat pump",
@@ -345,5 +349,29 @@
     "incomplete": "Choose start and end of each cycle or leave both empty.",
     "error": "That did not work.",
     "now": "Now (clock of the RoCon)"
+  },
+  "defrost": {
+    "title_periods": "Defrosts",
+    "period_today": "Today",
+    "period_month": "This month",
+    "period_days_30": "Last 30 days",
+    "period_season": "Heating season since {start}",
+    "period_total": "Total",
+    "col_period": "Period",
+    "col_count": "Defrosts",
+    "col_time": "Time",
+    "col_average": "Average",
+    "title_days": "Defrosts per day (last 30 days)",
+    "title_events": "Last defrosts",
+    "col_start": "Start",
+    "col_duration": "Duration",
+    "col_outdoor": "Outside",
+    "col_return": "Return at the end",
+    "col_optimized": "Optimized",
+    "running": "Defrost running since {time}",
+    "empty": "No defrost recorded yet.",
+    "yes": "yes",
+    "no": "no",
+    "unavailable": "No defrost statistics: the integration needs CAN or the defrost flag of the outdoor unit."
   }
 }

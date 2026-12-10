@@ -608,6 +608,25 @@ verwendet, wenn eingeschickte Logs sie belegen.
     Änderung des Nutzers: steht der Modus auf „Sommer“ und ist ein Modus gemerkt, stellt die
     Optimierung ihn zurück, sobald nicht mehr abgetaut wird (während des Abtauens erst an dessen
     Ende); jeder andere Modus verwirft den gemerkten.
+- Abtau-Statistik (`logic/defrost_stats.py`, Werte der Wasserseite, Store
+  `daikin_heat_pump_control.<entry_id>.defrosts`):
+  - Ein Abtauvorgang beginnt mit dem Betriebszustand `defrosting` (CAN), ohne CAN mit dem Abtau-Bit
+    von UART (ohne beides keine Statistik). Gezählt am lokalen Tag des Beginns, die Dauer kommt am
+    Ende dazu; länger als 30 min gilt als verpasstes Ende (Anzahl ja, Dauer nein). Ein beim Neustart
+    laufender Vorgang läuft weiter. Kein Nachtragen aus der HA-Historie.
+  - Gespeichert: je Tag Anzahl und Dauer (400 Tage), Summen gesamt, die letzten 200 Vorgänge mit
+    Beginn, Dauer, Außentemperatur am Beginn, Rücklauf am Ende und ob der Modus „Sommer“ war
+    (Abtau-Optimierung).
+  - Zeiträume: heute, dieser Monat, letzte 30 Tage (gleitend), Heizsaison ab 1. Juli, gesamt.
+    Entities je Zeitraum: Anzahl (`defrost_count[_today|_month|_30_days|_season]`) und Zeit in min
+    (`defrost_time…`); die Gesamtwerte `total_increasing` (Statistik), die Zeiträume ohne
+    `state_class`. Dazu `last_defrost` (Zeitstempel des Beginns, Attribute Dauer, Außentemperatur,
+    Rücklauf am Ende, optimiert). Um Mitternacht rechnet ein Timer die Zeiträume neu.
+  - WebSocket `defrosts/subscribe`: Zeiträume (Anzahl, Sekunden), Beginn der Heizsaison, die letzten
+    30 Tage, die letzten 50 Vorgänge, laufender Vorgang; bei jeder Änderung.
+  - Dashboard: Kasten „Abtauen“ unter „Lüfter“ mit Wortspalte „heute“ und „Saison“ (Wert-IDs
+    `defrost_count_today`, `defrost_count_season`). Panel: Reiter „Abtauen“ mit Tabelle der
+    Zeiträume (Anzahl, Zeit, Mittel), Balken je Tag (30 Tage) und Tabelle der letzten Vorgänge.
 - Warmwasser bereiten: T-WW-Soll 1 auf 70 °C, nach der Bestätigung den alten Wert zurück.
 - Wenn CAN und UART beide laufen, bleiben die Messwerte beider Busse getrennt erhalten (wie heute);
   die Werte der Wasserseite (unten) gibt es nur einmal.
@@ -1446,8 +1465,8 @@ compact V4 durch Mitschneiden des Bedienteils belegt (Menüs öffnen, je ein Pro
 - WebSocket: `time_programs/subscribe` (alle Programme mit Woche, gelesen ja/nein, vorhanden ja/nein,
   Abweichung der RoCon-Uhr; bei jeder Änderung; optional `program`: das sichtbare Programm) und
   `time_programs/set` (wie die Aktion).
-- Panel: Reiter „Schaubild“ und „Zeitprogramme“ unter der Kopfleiste (gewählter Reiter im Browser
-  gemerkt); die Card bekommt keinen Reiter.
+- Panel: Reiter „Schaubild“, „Zeitprogramme“ und „Abtauen“ (6.3) unter der Kopfleiste (gewählter
+  Reiter im Browser gemerkt); die Card bekommt keinen Reiter.
   - Oben die Programme als Auswahl (nur vorhandene).
   - Wochenraster: je Tag eine Zeile Mo–So, waagerecht 0–24 Uhr, die belegten Zyklen als Balken mit
     Zeiten (kurze Zyklen nur im Tooltip); „heute“ nach dem Datum der RoCon hervorgehoben, roter Strich

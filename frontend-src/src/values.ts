@@ -60,6 +60,7 @@ export const GROUPS: readonly GroupSpec[] = [
   { id: "Speicher", ...BOX },
   { id: "Speicher-Soll", ...BOX },
   { id: "buh", ...BOX },
+  { id: "Abtauen", ...BOX },
   { id: "dhw_run", ...BOX, fontSize: 46 },
   { id: "DHW-Valve", fontSize: 40 },
   { id: "BPV-Valve", fontSize: 40 },
@@ -135,6 +136,8 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
   room_temperature: { ...ONE, climate: "current" },
   room_setpoint: { ...ONE, climate: "target" },
   dhw_run: { digits: 0, press: true },
+  defrost_count_today: WHOLE,
+  defrost_count_season: WHOLE,
 };
 
 /**

@@ -18,8 +18,11 @@ gesamte Logik läuft in Home Assistant.
   Unterkühlung); Protokoll I oder S vom Innengerät oder automatisch erkannt; 14 Außengeräte.
 - Berechnete Werte: thermische Leistung, Spreizung, COP/EER, Differenzen, geglättete Werte; Anlagendiagnose
   (Ventile, Spreizung, Durchfluss); optimiertes Abtauen; Taste für eine Warmwasserbereitung.
+- Abtau-Statistik: Anzahl und Zeit der Abtauvorgänge heute, diesen Monat, in den letzten 30 Tagen,
+  in der Heizsaison (ab 1. Juli) und gesamt, dazu das letzte Abtauen mit seinen Bedingungen.
 - Panel „Wärmepumpe“ in der Seitenleiste und Card `custom:daikin-heat-pump-card` mit dem Schema der
-  Wärmepumpe (hell, dunkel, petrol), Animationen und allen Werten.
+  Wärmepumpe (hell, dunkel, petrol), Animationen und allen Werten; Reiter für die Zeitprogramme und
+  das Abtauen (Zeiträume, Abtauvorgänge je Tag, letzte Abtauvorgänge).
 
 ## Voraussetzungen
 

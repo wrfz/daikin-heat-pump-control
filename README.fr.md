@@ -18,8 +18,12 @@ logique tourne dans Home Assistant.
   sous-refroidissement) ; protocole I ou S de l'unité intérieure ou détecté automatiquement ; 14 unités extérieures.
 - Valeurs calculées : puissance thermique, écart, COP/EER, différences, valeurs lissées ; diagnostic de
   l'installation (vannes, écart, débit) ; dégivrage optimisé ; bouton pour une production d'eau chaude.
+- Statistiques de dégivrage : nombre et durée des dégivrages aujourd'hui, ce mois-ci, sur les 30
+  derniers jours, sur la saison de chauffe (depuis le 1er juillet) et au total, et le dernier
+  dégivrage avec ses conditions.
 - Panneau « Pompe à chaleur » dans la barre latérale et carte `custom:daikin-heat-pump-card` avec le
-  schéma de la pompe à chaleur (clair, sombre, pétrole), animations et toutes les valeurs.
+  schéma de la pompe à chaleur (clair, sombre, pétrole), animations et toutes les valeurs ; onglets
+  pour les programmes horaires et le dégivrage (périodes, dégivrages par jour, derniers dégivrages).
 
 ## Prérequis
 

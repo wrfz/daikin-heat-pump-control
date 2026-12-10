@@ -674,6 +674,36 @@
           }
         }
       },
+      "defrost_count": {
+        "name": "Dégivrages"
+      },
+      "defrost_count_30_days": {
+        "name": "Dégivrages 30 derniers jours"
+      },
+      "defrost_count_month": {
+        "name": "Dégivrages ce mois-ci"
+      },
+      "defrost_count_season": {
+        "name": "Dégivrages saison de chauffe"
+      },
+      "defrost_count_today": {
+        "name": "Dégivrages aujourd'hui"
+      },
+      "defrost_time": {
+        "name": "Durée de dégivrage"
+      },
+      "defrost_time_30_days": {
+        "name": "Durée de dégivrage 30 derniers jours"
+      },
+      "defrost_time_month": {
+        "name": "Durée de dégivrage ce mois-ci"
+      },
+      "defrost_time_season": {
+        "name": "Durée de dégivrage saison de chauffe"
+      },
+      "defrost_time_today": {
+        "name": "Durée de dégivrage aujourd'hui"
+      },
       "dhw_mixer_position": {
         "name": "Position mélangeur ECS"
       },
@@ -864,6 +894,23 @@
       },
       "ip_address": {
         "name": "Adresse IP"
+      },
+      "last_defrost": {
+        "name": "Dernier dégivrage",
+        "state_attributes": {
+          "duration_min": {
+            "name": "Durée"
+          },
+          "outdoor_temperature": {
+            "name": "Température extérieure"
+          },
+          "return_temperature": {
+            "name": "Retour à la fin"
+          },
+          "optimized": {
+            "name": "Optimisé"
+          }
+        }
       },
       "last_restart": {
         "name": "Dernier redémarrage"

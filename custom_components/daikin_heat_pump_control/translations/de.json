@@ -674,6 +674,36 @@
           }
         }
       },
+      "defrost_count": {
+        "name": "Abtauvorgänge"
+      },
+      "defrost_count_30_days": {
+        "name": "Abtauvorgänge letzte 30 Tage"
+      },
+      "defrost_count_month": {
+        "name": "Abtauvorgänge diesen Monat"
+      },
+      "defrost_count_season": {
+        "name": "Abtauvorgänge Heizsaison"
+      },
+      "defrost_count_today": {
+        "name": "Abtauvorgänge heute"
+      },
+      "defrost_time": {
+        "name": "Abtauzeit"
+      },
+      "defrost_time_30_days": {
+        "name": "Abtauzeit letzte 30 Tage"
+      },
+      "defrost_time_month": {
+        "name": "Abtauzeit diesen Monat"
+      },
+      "defrost_time_season": {
+        "name": "Abtauzeit Heizsaison"
+      },
+      "defrost_time_today": {
+        "name": "Abtauzeit heute"
+      },
       "dhw_mixer_position": {
         "name": "WW-Mischerposition"
       },
@@ -864,6 +894,23 @@
       },
       "ip_address": {
         "name": "IP-Adresse"
+      },
+      "last_defrost": {
+        "name": "Letztes Abtauen",
+        "state_attributes": {
+          "duration_min": {
+            "name": "Dauer"
+          },
+          "outdoor_temperature": {
+            "name": "Außentemperatur"
+          },
+          "return_temperature": {
+            "name": "Rücklauf am Ende"
+          },
+          "optimized": {
+            "name": "Optimiert"
+          }
+        }
       },
       "last_restart": {
         "name": "Letzter Neustart"

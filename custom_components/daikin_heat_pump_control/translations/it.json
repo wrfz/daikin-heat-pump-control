@@ -674,6 +674,36 @@
           }
         }
       },
+      "defrost_count": {
+        "name": "Sbrinamenti"
+      },
+      "defrost_count_30_days": {
+        "name": "Sbrinamenti ultimi 30 giorni"
+      },
+      "defrost_count_month": {
+        "name": "Sbrinamenti questo mese"
+      },
+      "defrost_count_season": {
+        "name": "Sbrinamenti stagione di riscaldamento"
+      },
+      "defrost_count_today": {
+        "name": "Sbrinamenti oggi"
+      },
+      "defrost_time": {
+        "name": "Tempo di sbrinamento"
+      },
+      "defrost_time_30_days": {
+        "name": "Tempo di sbrinamento ultimi 30 giorni"
+      },
+      "defrost_time_month": {
+        "name": "Tempo di sbrinamento questo mese"
+      },
+      "defrost_time_season": {
+        "name": "Tempo di sbrinamento stagione di riscaldamento"
+      },
+      "defrost_time_today": {
+        "name": "Tempo di sbrinamento oggi"
+      },
       "dhw_mixer_position": {
         "name": "Posizione miscelatore ACS"
       },
@@ -864,6 +894,23 @@
       },
       "ip_address": {
         "name": "Indirizzo IP"
+      },
+      "last_defrost": {
+        "name": "Ultimo sbrinamento",
+        "state_attributes": {
+          "duration_min": {
+            "name": "Durata"
+          },
+          "outdoor_temperature": {
+            "name": "Temperatura esterna"
+          },
+          "return_temperature": {
+            "name": "Ritorno alla fine"
+          },
+          "optimized": {
+            "name": "Ottimizzato"
+          }
+        }
       },
       "last_restart": {
         "name": "Ultimo riavvio"

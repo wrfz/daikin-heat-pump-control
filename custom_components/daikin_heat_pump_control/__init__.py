@@ -70,7 +70,13 @@ from .panel import async_register_panel, async_setup_frontend
 from .recording import RESTART, Recordings, RecordingView
 from .runtime import DaikinConfigEntry, DaikinRuntimeData
 from .services import async_setup_services
-from .storage import CanStorage, MigrationStorage, PanelStorage, SurveyStorage
+from .storage import (
+    CanStorage,
+    DefrostStorage,
+    MigrationStorage,
+    PanelStorage,
+    SurveyStorage,
+)
 from .uart.protocol import Protocol
 from .uart.table import OutdoorUnit, outdoor_unit
 from .uart_coordinator import UartCoordinator, resolve_protocol, uart_entities
@@ -256,6 +262,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
         )
     water_side = None
     if water_defaults:
+        defrost_storage = DefrostStorage(hass, entry.entry_id)
+        await defrost_storage.async_load()
         water_side = WaterSide(
             entry,
             offered=water_defaults,
@@ -266,6 +274,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
             settings=error_settings(entry.options),
             hass=hass,
             electric=electric,
+            defrost_storage=defrost_storage,
         )
         if can is not None:
             can.water = water_side
@@ -593,6 +602,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> N
     await PanelStorage(hass, entry.entry_id).async_remove()
     await MigrationStorage(hass, entry.entry_id).async_remove()
     await SurveyStorage(hass, entry.entry_id).async_remove()
+    await DefrostStorage(hass, entry.entry_id).async_remove()
     await Recordings(hass, entry).async_remove()
     await DebugStore(hass, entry).async_remove()
 

@@ -290,6 +290,36 @@
       "cop_raw": {
         "default": "mdi:gauge"
       },
+      "defrost_count": {
+        "default": "mdi:snowflake-melt"
+      },
+      "defrost_count_30_days": {
+        "default": "mdi:snowflake-melt"
+      },
+      "defrost_count_month": {
+        "default": "mdi:snowflake-melt"
+      },
+      "defrost_count_season": {
+        "default": "mdi:snowflake-melt"
+      },
+      "defrost_count_today": {
+        "default": "mdi:snowflake-melt"
+      },
+      "defrost_time": {
+        "default": "mdi:timer-outline"
+      },
+      "defrost_time_30_days": {
+        "default": "mdi:timer-outline"
+      },
+      "defrost_time_month": {
+        "default": "mdi:timer-outline"
+      },
+      "defrost_time_season": {
+        "default": "mdi:timer-outline"
+      },
+      "defrost_time_today": {
+        "default": "mdi:timer-outline"
+      },
       "dhw_mixer_position": {
         "default": "mdi:valve"
       },
@@ -364,6 +394,9 @@
       },
       "ip_address": {
         "default": "mdi:ip-network"
+      },
+      "last_defrost": {
+        "default": "mdi:snowflake-melt"
       },
       "mode_of_operating": {
         "default": "mdi:sun-snowflake-variant",

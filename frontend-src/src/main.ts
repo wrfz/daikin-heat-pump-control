@@ -6,6 +6,7 @@ import { DaikinHeatPumpCardEditor } from "./editor";
 import { DaikinDebuggerCanSend } from "./can-send";
 import { DaikinDebuggerCharts } from "./charts";
 import { DaikinDebuggerPanel } from "./debugger";
+import { DaikinDefrost } from "./defrost";
 import { DaikinDebuggerRecordings } from "./recordings";
 import { DaikinRegisterArea } from "./registers";
 import { bundleLanguage, localize } from "./localize";
@@ -22,6 +23,7 @@ define(CARD_TYPE, DaikinHeatPumpCard);
 define(EDITOR_TYPE, DaikinHeatPumpCardEditor);
 define("daikin-heat-pump-panel", DaikinHeatPumpPanel);
 define("daikin-time-programs", DaikinTimePrograms);
+define("daikin-defrost", DaikinDefrost);
 define("daikin-debugger-panel", DaikinDebuggerPanel);
 define("daikin-debugger-recordings", DaikinDebuggerRecordings);
 define("daikin-debugger-can-send", DaikinDebuggerCanSend);
@@ -61,5 +63,6 @@ declare global {
     "daikin-debugger-recordings": DaikinDebuggerRecordings;
     "daikin-debugger-can-send": DaikinDebuggerCanSend;
     "daikin-debugger-charts": DaikinDebuggerCharts;
+    "daikin-defrost": DaikinDefrost;
   }
 }
