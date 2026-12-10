@@ -1,0 +1,53 @@
+name: New device
+description: Your indoor or outdoor unit is not in the list.
+labels: [device]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A device is added from its type plate and a recording, not from documents or other
+        projects. Please attach the photos and the recording; no further analysis is needed.
+  - type: input
+    id: indoor
+    attributes:
+      label: Indoor unit (type plate)
+      placeholder: "141532 or EHSX08P50DA3"
+    validations:
+      required: true
+  - type: input
+    id: outdoor
+    attributes:
+      label: Outdoor unit (type plate)
+      placeholder: "RRLQ006CAV3"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the integration
+      placeholder: "2026.12.13"
+    validations:
+      required: true
+  - type: textarea
+    id: plates
+    attributes:
+      label: Photos of the type plates
+      description: |
+        The type plates of the indoor and the outdoor unit (not the stickers inside the unit).
+        Before uploading, make the serial number and any QR code or barcode unreadable; the
+        model is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording
+      description: |
+        Turn on *Debug panel in the sidebar* in the options (Dashboard), open the Daikin Debugger
+        and start a recording with the goals "30 min heating", "Hot water run" and "Defrost".
+        The instance must be the master. Attach the downloaded file.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Optional. Anything that looks wrong, in a few sentences.

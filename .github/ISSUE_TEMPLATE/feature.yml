@@ -1,0 +1,35 @@
+name: Feature request
+description: Something the integration does not do yet.
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe what you want to do, not how it should be built. A few sentences in your own
+        words are enough. Please do not add implementation proposals or text written by AI tools.
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you want to do?
+      description: One to three sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why do you need it?
+      description: Your use case, e.g. "I shift the hot water times between summer and winter".
+    validations:
+      required: true
+  - type: textarea
+    id: known
+    attributes:
+      label: What you already know
+      description: |
+        Optional. Facts you have checked on your own system, e.g. a register and the answer you
+        get with `send_raw_can`, or what the RoCon display shows.
+  - type: input
+    id: devices
+    attributes:
+      label: Indoor and outdoor unit
+      placeholder: "EHSX08P50DA3 / ERGA06EAV3"

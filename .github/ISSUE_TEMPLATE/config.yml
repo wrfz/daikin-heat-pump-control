@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How to write an issue
+    url: https://github.com/wrfz/daikin-heat-pump-control/blob/main/CONTRIBUTING.md
+    about: Short, in your own words, no fix proposals. Please read this first.

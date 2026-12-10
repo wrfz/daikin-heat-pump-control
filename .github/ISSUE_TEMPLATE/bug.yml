@@ -1,0 +1,60 @@
+name: Bug
+description: Something does not work or shows a wrong value.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem in your own words, short and simple. A few sentences are enough.
+        Please do not add proposals on how to fix it in the code, and do not paste text written
+        by AI tools. Such issues may be closed.
+  - type: input
+    id: version
+    attributes:
+      label: Version of the integration
+      placeholder: "2026.12.13"
+    validations:
+      required: true
+  - type: input
+    id: bridge
+    attributes:
+      label: Version of the bridge firmware
+      placeholder: "2.2.0"
+  - type: input
+    id: indoor
+    attributes:
+      label: Indoor unit (type plate)
+      placeholder: "141532 or EHSX08P50DA3"
+  - type: input
+    id: outdoor
+    attributes:
+      label: Outdoor unit (type plate)
+      placeholder: "RRLQ006CAV3"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: One to three sentences. Name the entity if it is about a value.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: One to three sentences. For a wrong value, where do you see the right one (RoCon display, meter)?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      description: Optional. Only the steps, no analysis.
+  - type: textarea
+    id: files
+    attributes:
+      label: Diagnostics, screenshots
+      description: |
+        Optional. Attach the file from *Download diagnostics* on the integration, screenshots or
+        a recording from the Daikin Debugger. Not needed: excerpts of the source code.
+        Before uploading, remove what you do not want to make public, e.g. serial numbers,
+        names, addresses or the names of your network.
