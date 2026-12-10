@@ -29,7 +29,7 @@
   "requirements": [
     "aioesphomeapi>=46.25.0"
   ],
-  "version": "2026.12.14",
+  "version": "2026.12.15",
   "zeroconf": [
     {
       "type": "_esphomelib._tcp.local.",
