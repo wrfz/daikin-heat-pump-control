@@ -30,6 +30,8 @@ class BusValue:
     id: str
     can: str | None = None
     uart: str | None = None
+    # UART is preferred over CAN.
+    uart_first: bool = False
     # A second line of the value `second_to`: the UART reading, shown only
     # while `second_to` comes from CAN, so that a value is never shown twice.
     second_to: str | None = None
@@ -97,7 +99,14 @@ BUS_VALUES: Final[tuple[BusValue, ...]] = (
         fallback="pump_running",
     ),
     BusValue(id="pump_running", can="status_kesselpumpe", uart="water_pump"),
-    BusValue(id="compressor_running", can="status_kompressor"),
+    # The speed of the outdoor unit (> 0 = running) is preferred: the status of
+    # the controller does not follow the compressor on every indoor unit.
+    BusValue(
+        id="compressor_running",
+        can="status_kompressor",
+        uart="inv_freq",
+        uart_first=True,
+    ),
     BusValue(id="water_pressure", can="water_pressure"),
     BusValue(id="hot_water_temperature", can="tdhw1", uart="dhw_temp"),
     BusValue(
@@ -292,6 +301,8 @@ def dashboard_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str
         if value.second_to is not None:
             if value.second_to in from_can and value.uart in uart:
                 entities[value.id] = uart[value.uart]
+        elif value.uart_first and value.uart is not None and value.uart in uart:
+            entities[value.id] = uart[value.uart]
         elif value.can is not None and value.can in can:
             entities[value.id] = can[value.can]
             from_can.add(value.id)

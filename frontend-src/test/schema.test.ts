@@ -523,6 +523,28 @@ describe("schema", () => {
     }
   });
 
+  it("runs the compressor by its speed", () => {
+    for (const [state, expected] of [
+      ["0.0", "off"],
+      ["2400.0", "on"],
+      ["unavailable", "unknown"],
+    ] as const) {
+      const schema = new Schema(layoutSource("light"), {}, "de");
+      schema.update(
+        mockHass(
+          [...STATES, entity("sensor.speed", state)],
+          {},
+          {
+            language: "de",
+          },
+        ),
+        dashboard({ ...ENTITIES, compressor_running: "sensor.speed" }, []),
+      );
+      for (const id of ["compressor-symbol", "gas-flow", "fw-bridge"])
+        expect(byId(schema, id).getAttribute("data-state"), id).toBe(expected);
+    }
+  });
+
   it("shows the hot water button as the last info row", () => {
     const show = (state: string) => {
       const schema = new Schema(layoutSource("light"), {}, "de");

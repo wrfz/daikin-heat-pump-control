@@ -2808,7 +2808,7 @@ var N = { framed: !0 }, wt = [
 	let n = t(e.id)?.state;
 	if (n === void 0 || n === "unknown" || n === "unavailable") return "unknown";
 	let r = Array.isArray(e.value) ? e.value : [e.value];
-	return (e.mode === "gt0" ? parseFloat(n) > 0 : e.mode === "ge" ? parseFloat(n) >= parseFloat(String(r[0])) : e.mode === "eq" ? r.includes(n) : n === "on") ? "on" : "off";
+	return (e.mode === "gt0" ? parseFloat(n) > 0 : e.mode === "ge" ? parseFloat(n) >= parseFloat(String(r[0])) : e.mode === "eq" ? r.includes(n) : n === "on" || parseFloat(n) > 0) ? "on" : "off";
 }, Bt = (e) => (e.match(/-?[\d.]+/g) ?? []).map(Number), Vt = class {
 	constructor(e, t, n) {
 		this.language = n, this.groups = [], this.cooling = !1;

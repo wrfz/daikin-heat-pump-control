@@ -903,7 +903,7 @@ Umsetzung (Teil 5):
   | `cop` / `cop_raw` / `eer` / `eer_raw` | Gerät „Wärmepumpe“ (6.3) | – |
   | `flow_rate` / `circulation_pump` | `flow_rate` / `circulation_pump` | `flow_rate` / `circulation_pump` |
   | `pump_running` | `status_kesselpumpe` | `water_pump` |
-  | `compressor_running` | `status_kompressor` | – |
+  | `compressor_running` | `status_kompressor`, nur ohne UART | `inv_freq` (> 0 = läuft), hat Vorrang |
   | `water_pressure` | `water_pressure` | – |
   | `hot_water_temperature` | `tdhw1` | `dhw_temp` |
   | `hot_water_setpoint` | `target_hot_water_temperature_1` | `dhw_setpoint` |
@@ -1598,7 +1598,7 @@ Tests und Frontend-Build.
 | UART ohne Antwort | nach 3 Fehlschlägen nur noch alle 10 min, Werte `unavailable`, einmal Warnung |
 | Options-Flow „Bus und Abfrage“ | Abschnitte Geräte (Innen- und Außengerät, nur Auswahl) / Abfrageintervalle (CAN) / Anlagendiagnose (Offsets und Grenzen) / Protokoll (UART; Beschreibung beginnt mit „Nur zur Fehlersuche“) / Mehrere Home-Assistant-Instanzen (alle außer Geräte zugeklappt; Namen einheitlich „Thema (Bus)“); Außengeräte beschriftet mit Baureihe, Kältemittel, kW und Netzanschluss (230 V / 3×400 V), sortiert nach Baureihe; Aufbau der Modellbezeichnung als Hilfetext. Kein Baum, kein Raster (gibt der Flow nicht her) |
 | Dashboard-Konfiguration | zentral im Options-Flow (externe Werte, Info-Box); Card-Editor nur Darstellung |
-| Wert-IDs Dashboard | nach Bedeutung ohne Bus (`tv`, `cop`); CAN vor UART, fest; deaktivierte Entity zählt als fehlend |
+| Wert-IDs Dashboard | nach Bedeutung ohne Bus (`tv`, `cop`); CAN vor UART, fest; Ausnahme `compressor_running`: Verdichterdrehzahl (UART) vor dem Status der Regelung (CAN), der nicht bei jedem Innengerät dem Verdichter folgt; deaktivierte Entity zählt als fehlend |
 | TV/TVBH/TR im Dashboard | wie bisher beide Werte: CAN oben, UART in der zweiten Zeile (nur wenn oben CAN steht) |
 | Panel | `daikin-heat-pump`, Titel in der Systemsprache, Darstellung im Store für alle Nutzer, Zahnrad nur Admins |
 | Options-Flow | Menü „Bus und Abfrage“ / „Vor- und Rücklauf (CAN/UART)“ (nur mit beiden Bussen) / „Dashboard“, jeder Punkt speichert für sich |

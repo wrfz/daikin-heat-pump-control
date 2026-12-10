@@ -168,6 +168,7 @@ const parseRule = (svg: Element, name: string): RunRule | undefined => {
 };
 
 // "on" when the rule holds, "off" when not, "unknown" without a known state.
+// Mode "on" also holds for a number above 0 (a speed instead of a status).
 const ruleState = (
   rule: RunRule,
   stateOf: (id: string) => { state: string } | undefined,
@@ -183,7 +184,7 @@ const ruleState = (
         ? parseFloat(state) >= parseFloat(String(values[0]))
         : rule.mode === "eq"
           ? values.includes(state)
-          : state === "on";
+          : state === "on" || parseFloat(state) > 0;
   return hit ? "on" : "off";
 };
 

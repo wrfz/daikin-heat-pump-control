@@ -243,6 +243,8 @@ async def test_entities_can_first(
     # COP and EER with the estimated electric power of UART
     assert entities["cop"] == _entity_id(hass, "can", "cop")
     assert entities["eer_raw"] == _entity_id(hass, "can", "eer_raw")
+    # the compressor runs by the speed of UART, not by the status of CAN
+    assert entities["compressor_running"] == _entity_id(hass, "uart", "inv_freq")
     # the COP follows the powers
     assert result["info"] == shown_info_rows({})
     assert result["info"][5:8] == ["thermal_power", "electric_power", "cop"]
@@ -337,6 +339,12 @@ async def test_entities_external_and_info(
     assert result["entities"]["backup_heater_power"] == "sensor.heater_meter"
     assert result["entities"]["cop"] == "sensor.daikin_heat_pump_cop"
     assert "room_setpoint" not in result["entities"]
+    # without UART the compressor runs by the status of CAN
+    assert result["entities"]["compressor_running"] == er.async_get(
+        hass
+    ).async_get_entity_id(
+        "binary_sensor", "daikin_heat_pump_control", f"{ENTRY_ID}_can_status_kompressor"
+    )
     # an entry of version 1.1 gets the new rows (diagnosis, room thermostat);
     # the COP follows the power
     assert result["info"] == [
