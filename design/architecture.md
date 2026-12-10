@@ -579,8 +579,15 @@ verwendet, wenn eingeschickte Logs sie belegen.
     kommt).
   - Wartezeit 10 min (fest) nach jedem Verdichterstart, nach dem Ende eines Abtauens und nach jedem
     Wechsel der Betriebsart (auch Heizen ↔ Warmwasser, Heizen ↔ Kühlen); sie beginnt, sobald der
-    Zustand wieder gültig ist, ein neues Ereignis startet sie neu. Nach dem Start von HA gilt sie wie
-    nach einem Verdichterstart. Am Ende der Wartezeit rechnet ein Timer neu.
+    Zustand wieder gültig ist, ein neues Ereignis startet sie neu. Am Ende der Wartezeit rechnet ein
+    Timer neu.
+  - Lücke: Sind Verdichter oder Betriebsart unbekannt (Neustart von HA, Neuladen, Verbindung zur
+    Bridge weg), ist der Wert unbekannt ohne `reason`, die Wartezeit läuft weiter. Läuft der
+    Verdichter danach in derselben Betriebsart, kommt der Wert ohne neue Wartezeit; dauert die Lücke
+    länger als 5 min, gilt sie als Verdichterstopp. Der Stand (Betriebsart, Grund, Ende der Wartezeit,
+    zuletzt gesehen) steht im Store `daikin_heat_pump_control.<entry_id>.cop`: nach jeder Änderung der
+    Wartezeit, beim Beenden von HA und beim Entladen des Eintrags mit dem aktuellen Zeitpunkt. Ohne
+    gültigen Stand gilt der Start von HA wie ein Verdichterstart.
 - Abtauoptimierung: Beim Abtauen stellt die HPSU den Bypass sonst auf einen Teil (etwa 30–50 %),
   dann fließt Wärme aus dem Speicher in die Heizflächen. Im Betriebsmodus „Sommer“ steht der Bypass
   beim Abtauen auf 100 %, das Speicherwasser bleibt im Speicher; das gilt nur, solange T-Frostschutz

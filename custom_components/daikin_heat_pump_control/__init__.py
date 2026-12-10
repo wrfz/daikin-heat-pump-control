@@ -73,6 +73,7 @@ from .runtime import DaikinConfigEntry, DaikinRuntimeData
 from .services import async_setup_services
 from .storage import (
     CanStorage,
+    CopStorage,
     DefrostStorage,
     MigrationStorage,
     PanelStorage,
@@ -265,6 +266,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
     if water_defaults:
         defrost_storage = DefrostStorage(hass, entry.entry_id)
         await defrost_storage.async_load()
+        cop_storage = CopStorage(hass, entry.entry_id)
+        await cop_storage.async_load()
         water_side = WaterSide(
             entry,
             offered=water_defaults,
@@ -276,6 +279,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
             hass=hass,
             electric=electric,
             defrost_storage=defrost_storage,
+            cop_storage=cop_storage,
         )
         if can is not None:
             can.water = water_side
@@ -597,6 +601,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> b
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         await _async_stop_nodes(entry.runtime_data.nodes)
+        if (water_side := entry.runtime_data.water) is not None:
+            await water_side.async_save_cop()
     return unloaded
 
 
@@ -607,6 +613,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> N
     await MigrationStorage(hass, entry.entry_id).async_remove()
     await SurveyStorage(hass, entry.entry_id).async_remove()
     await DefrostStorage(hass, entry.entry_id).async_remove()
+    await CopStorage(hass, entry.entry_id).async_remove()
     await Recordings(hass, entry).async_remove()
     await DebugStore(hass, entry).async_remove()
 

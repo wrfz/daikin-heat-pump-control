@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from .coordinator import CanCoordinator
     from .debug import LineBuilder
     from .runtime import DaikinConfigEntry
-    from .storage import DefrostStorage
+    from .storage import CopStorage, DefrostStorage
     from .uart_coordinator import UartCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -340,12 +340,14 @@ class WaterSide:
         hass: HomeAssistant | None = None,
         electric: Electric | None = None,
         defrost_storage: DefrostStorage | None = None,
+        cop_storage: CopStorage | None = None,
     ) -> None:
         """Initialize for the active values of the package.
 
         `offered` holds the values the buses can give and whether they are
         enabled by default; `electric` is the source of the electric power of
-        COP and EER; `defrost_storage` keeps the log of the defrosts.
+        COP and EER; `defrost_storage` keeps the log of the defrosts,
+        `cop_storage` the wait of COP and EER over a restart.
         """
         self.entry = entry
         self.hass = hass
@@ -357,7 +359,11 @@ class WaterSide:
         self.bus = Bus.CAN if can is not None else Bus.UART
         self.active = set(active)
         self._cop_active = bool(self.active & set(cop.KEYS))
-        self._hold = cop.CopHold()
+        self._cop_storage = cop_storage
+        self._hold = cop.CopHold(cop_storage.data if cop_storage else None)
+        self._hold_key = self._hold.key()
+        if cop_storage is not None:
+            cop_storage.follow(self._hold.stored)
         self._cop_attributes: dict[str, dict[str, str]] = {}
         self._cop_timer: CALLBACK_TYPE | None = None
         self._cop_timer_at: datetime | None = None
@@ -422,6 +428,11 @@ class WaterSide:
     def defrosts(self) -> defrost_stats.DefrostLog | None:
         """Return the log of the defrosts, None while no value of it is enabled."""
         return self._defrosts
+
+    async def async_save_cop(self) -> None:
+        """Store the wait of COP and EER now (before an unload)."""
+        if self._cop_storage is not None:
+            await self._cop_storage.async_save()
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
@@ -580,6 +591,9 @@ class WaterSide:
             defrost=inputs.get("defrost"),
             now=now,
         )
+        if self._cop_storage is not None and self._hold.key() != self._hold_key:
+            self._hold_key = self._hold.key()
+            self._cop_storage.changed()
         values: dict[str, float | None] = dict.fromkeys(cop.RAW_KEYS)
         reasons: dict[str, cop.Reason | None] = dict.fromkeys(
             cop.RAW_KEYS, phase.reason

@@ -1,6 +1,7 @@
-"""Stored state: CAN writes and defrost switch, panel, migration and UART survey."""
+"""Stored state: CAN writes and defrost switch, COP wait, panel, migration and UART survey."""
 
 from collections import Counter
+from collections.abc import Callable
 from datetime import date, datetime
 from typing import Any, Final, TypedDict, cast
 
@@ -160,6 +161,47 @@ class DefrostStorage:
 
     async def async_remove(self) -> None:
         """Remove the stored log."""
+        await self._store.async_remove()
+
+
+class CopStorage:
+    """The wait of COP and EER after a start (logic/cop.py), kept over a restart.
+
+    Written after a change of the wait and, with the current time, when Home
+    Assistant stops or the entry is unloaded.
+    """
+
+    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+        """Initialize the storage of a config entry."""
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.cop"
+        )
+        self.data: dict[str, Any] | None = None
+        self._state: Callable[[], dict[str, Any] | None] = lambda: self.data
+
+    async def async_load(self) -> None:
+        """Load the stored state."""
+        data = await self._store.async_load()
+        hold = data.get("hold") if isinstance(data, dict) else None
+        self.data = hold if isinstance(hold, dict) else None
+
+    def follow(self, state: Callable[[], dict[str, Any] | None]) -> None:
+        """Take the state to store from `state` when writing."""
+        self._state = state
+
+    def changed(self) -> None:
+        """Store the state after a short delay."""
+        self._store.async_delay_save(self._data, SAVE_DELAY)
+
+    async def async_save(self) -> None:
+        """Store the current state now."""
+        await self._store.async_save(self._data())
+
+    def _data(self) -> dict[str, Any]:
+        return {"hold": self._state()}
+
+    async def async_remove(self) -> None:
+        """Remove the stored state."""
         await self._store.async_remove()
 
 
