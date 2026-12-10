@@ -734,6 +734,37 @@ describe("schema", () => {
         Number(hot.getAttribute("x")) + Number(hot.getAttribute("width"));
       expect(right).toBeCloseTo(full("hot_gas_condenser_value"));
       expect(Number(hot.getAttribute("x"))).toBeGreaterThan(0);
+
+      // whole numbers stay in the fitted box on later updates; the label
+      // stays in its middle
+      const defrost = new Schema(layoutSource("light"), {}, "de");
+      const counts = [
+        entity("sensor.today", "0"),
+        entity("sensor.season", "182"),
+      ];
+      const data = dashboard(
+        {
+          defrost_count_today: "sensor.today",
+          defrost_count_season: "sensor.season",
+        },
+        [],
+      );
+      for (let i = 0; i < 2; i++)
+        defrost.update(mockHass(counts, {}, { language: "de" }), data);
+      const box = byId(defrost, "defrost_today_value");
+      const left = Number(box.getAttribute("x"));
+      const boxWidth = Number(box.getAttribute("width"));
+      expect(boxWidth).toBeLessThan(full("defrost_today_value"));
+      for (const id of ["defrost_today_value", "defrost_season_value"]) {
+        const text = byId(defrost, `${id}_text`);
+        const x = Number(text.getAttribute("x"));
+        const length = (text.textContent ?? "").length * 10;
+        expect(x + length, id).toBeLessThanOrEqual(left + boxWidth);
+      }
+      const label = [...byId(defrost, "Abtauen").querySelectorAll("text")].find(
+        (t) => t.textContent === "Abtauen",
+      )!;
+      expect(Number(label.getAttribute("x"))).toBe(left + boxWidth / 2);
     } finally {
       proto.getComputedTextLength = original;
     }

@@ -90,9 +90,13 @@ interface Group {
   /** Left edge and width of the box in the layout. */
   left: number;
   width: number;
-  /** Texts the width was last fitted to. */
-  fitted?: string;
+  /** Texts the width was last fitted to and the fitted geometry. */
+  fit?: { texts: string; left: number; width: number; separator: string };
   hasLabel: boolean;
+  /** Text of the label row, centred in the box. */
+  labelText?: SVGTextElement;
+  /** Rect of the label row while the box has no frame. */
+  labelRect?: Element;
   leaders: SVGPathElement[];
   bottomLeaders: Leader[];
 }
@@ -352,8 +356,12 @@ export class Schema {
         `label.${label.getAttribute("data-label") ?? ""}`,
       );
       element.appendChild(text);
+      group.labelText = text;
       if (group.frame) label.remove();
-      else this.boxStyle(label, fill);
+      else {
+        this.boxStyle(label, fill);
+        group.labelRect = label;
+      }
     }
     rowRects.forEach((rect, index) => {
       const row: Row = {
@@ -587,6 +595,8 @@ export class Schema {
    * A box with a word column takes the width of what it shows: the widest
    * visible word, the gap and the widest visible value, in the language of the
    * user. Without text measurement the box keeps the width of the layout.
+   * The geometry is applied on every update: the texts are placed anew each
+   * time.
    */
   private fitWords(group: Group, visible: Shown[]): void {
     if (group.words === undefined || group.wordGap === undefined) return;
@@ -594,7 +604,47 @@ export class Schema {
     const texts = JSON.stringify(
       visible.map(({ row }) => [row.word?.textContent, row.text?.textContent]),
     );
-    if (group.fitted === texts) return;
+    if (group.fit?.texts !== texts) {
+      const fit = this.measureWords(group, visible);
+      if (!fit) return;
+      group.fit = { texts, ...fit };
+    }
+    const { left, width, separator } = group.fit;
+    const margin = group.words - group.left;
+    if (group.frame) {
+      setAttr(group.frame, "x", String(left));
+      setAttr(group.frame, "width", String(width));
+    }
+    if (group.labelRect) {
+      setAttr(group.labelRect, "x", String(left));
+      setAttr(group.labelRect, "width", String(width));
+    }
+    if (group.labelText)
+      setAttr(group.labelText, "x", String(left + width / 2));
+    for (const row of group.rows) {
+      setAttr(row.rect, "x", String(left));
+      setAttr(row.rect, "width", String(width));
+      if (row.divider) {
+        setAttr(row.divider, "x1", String(left));
+        setAttr(row.divider, "x2", String(left + width));
+      }
+      if (row.word) setAttr(row.word, "x", String(left + margin));
+      if (!row.text) continue;
+      const parts = [...row.text.children];
+      if (parts.length === 2) {
+        for (const part of parts) setAttr(part, "x", separator);
+      } else {
+        setAttr(row.text, "x", separator);
+      }
+    }
+  }
+
+  /** Left edge, width and value column of a word box; undefined without measurement. */
+  private measureWords(
+    group: Group,
+    visible: Shown[],
+  ): { left: number; width: number; separator: string } | undefined {
+    if (group.words === undefined || group.wordGap === undefined) return;
     const measure = (element: Element | null | undefined): number => {
       const text = element as SVGTextContentElement | null | undefined;
       return typeof text?.getComputedTextLength === "function"
@@ -615,33 +665,17 @@ export class Schema {
       }
     }
     if (word === 0) return;
-    group.fitted = texts;
     const margin = group.words - group.left;
+    // never narrower than the label
     const width = Math.ceil(
-      margin + word + group.wordGap + head + tail + margin,
+      Math.max(
+        margin + word + group.wordGap + head + tail + margin,
+        margin + measure(group.labelText) + margin,
+      ),
     );
     const left = group.left + (group.anchorRight ? group.width - width : 0);
     const separator = String(left + margin + word + group.wordGap + head);
-    if (group.frame) {
-      setAttr(group.frame, "x", String(left));
-      setAttr(group.frame, "width", String(width));
-    }
-    for (const row of group.rows) {
-      setAttr(row.rect, "x", String(left));
-      setAttr(row.rect, "width", String(width));
-      if (row.divider) {
-        setAttr(row.divider, "x1", String(left));
-        setAttr(row.divider, "x2", String(left + width));
-      }
-      if (row.word) setAttr(row.word, "x", String(left + margin));
-      if (!row.text) continue;
-      const parts = [...row.text.children];
-      if (parts.length === 2) {
-        for (const part of parts) setAttr(part, "x", separator);
-      } else {
-        setAttr(row.text, "x", separator);
-      }
-    }
+    return { left, width, separator };
   }
 
   private updateText(

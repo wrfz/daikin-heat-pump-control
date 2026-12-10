@@ -2882,7 +2882,7 @@ var N = { framed: !0 }, wt = [
 		}
 		if (r) {
 			let e = this.createText(r, 35);
-			e.setAttribute("fill", this.style.label ?? "#808080"), e.setAttribute("x", String(I(r, "x") + I(r, "width") / 2)), e.setAttribute("y", String(I(r, "y") + I(r, "height") / 2 + 3)), e.setAttribute("text-anchor", "middle"), e.textContent = k(this.language, `label.${r.getAttribute("data-label") ?? ""}`), t.appendChild(e), c.frame ? r.remove() : this.boxStyle(r, s);
+			e.setAttribute("fill", this.style.label ?? "#808080"), e.setAttribute("x", String(I(r, "x") + I(r, "width") / 2)), e.setAttribute("y", String(I(r, "y") + I(r, "height") / 2 + 3)), e.setAttribute("text-anchor", "middle"), e.textContent = k(this.language, `label.${r.getAttribute("data-label") ?? ""}`), t.appendChild(e), c.labelText = e, c.frame ? r.remove() : (this.boxStyle(r, s), c.labelRect = r);
 		}
 		return i.forEach((n, i) => {
 			let a = {
@@ -2993,26 +2993,41 @@ var N = { framed: !0 }, wt = [
 	fitWords(e, t) {
 		if (e.words === void 0 || e.wordGap === void 0) return;
 		let n = JSON.stringify(t.map(({ row: e }) => [e.word?.textContent, e.text?.textContent]));
-		if (e.fitted === n) return;
-		let r = (e) => {
+		if (e.fit?.texts !== n) {
+			let r = this.measureWords(e, t);
+			if (!r) return;
+			e.fit = {
+				texts: n,
+				...r
+			};
+		}
+		let { left: r, width: i, separator: a } = e.fit, o = e.words - e.left;
+		e.frame && (L(e.frame, "x", String(r)), L(e.frame, "width", String(i))), e.labelRect && (L(e.labelRect, "x", String(r)), L(e.labelRect, "width", String(i))), e.labelText && L(e.labelText, "x", String(r + i / 2));
+		for (let t of e.rows) {
+			if (L(t.rect, "x", String(r)), L(t.rect, "width", String(i)), t.divider && (L(t.divider, "x1", String(r)), L(t.divider, "x2", String(r + i))), t.word && L(t.word, "x", String(r + o)), !t.text) continue;
+			let e = [...t.text.children];
+			if (e.length === 2) for (let t of e) L(t, "x", a);
+			else L(t.text, "x", a);
+		}
+	}
+	measureWords(e, t) {
+		if (e.words === void 0 || e.wordGap === void 0) return;
+		let n = (e) => {
 			let t = e;
 			return typeof t?.getComputedTextLength == "function" ? t.getComputedTextLength() : 0;
-		}, i = 0, a = 0, o = 0;
+		}, r = 0, i = 0, a = 0;
 		for (let { row: e } of t) {
-			i = Math.max(i, r(e.word));
+			r = Math.max(r, n(e.word));
 			let t = e.text?.children ?? [];
-			t.length === 2 ? (a = Math.max(a, r(t[0])), o = Math.max(o, r(t[1]))) : o = Math.max(o, r(e.text));
+			t.length === 2 ? (i = Math.max(i, n(t[0])), a = Math.max(a, n(t[1]))) : a = Math.max(a, n(e.text));
 		}
-		if (i === 0) return;
-		e.fitted = n;
-		let s = e.words - e.left, c = Math.ceil(s + i + e.wordGap + a + o + s), l = e.left + (e.anchorRight ? e.width - c : 0), u = String(l + s + i + e.wordGap + a);
-		e.frame && (L(e.frame, "x", String(l)), L(e.frame, "width", String(c)));
-		for (let t of e.rows) {
-			if (L(t.rect, "x", String(l)), L(t.rect, "width", String(c)), t.divider && (L(t.divider, "x1", String(l)), L(t.divider, "x2", String(l + c))), t.word && L(t.word, "x", String(l + s)), !t.text) continue;
-			let e = [...t.text.children];
-			if (e.length === 2) for (let t of e) L(t, "x", u);
-			else L(t.text, "x", u);
-		}
+		if (r === 0) return;
+		let o = e.words - e.left, s = Math.ceil(Math.max(o + r + e.wordGap + i + a + o, o + n(e.labelText) + o)), c = e.left + (e.anchorRight ? e.width - s : 0);
+		return {
+			left: c,
+			width: s,
+			separator: String(c + o + r + e.wordGap + i)
+		};
 	}
 	updateText(e, t, n, r, i, a, o, { partner: s, second: c } = {}) {
 		if (e.spec.info && s) {
