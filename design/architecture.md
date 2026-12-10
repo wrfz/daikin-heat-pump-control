@@ -268,8 +268,9 @@ testbar.
   1 lesen, 2 Antwort); Antwortende 0x180 (Regler), 0x300, 0x500; RoCon-Bedienteil 0x10A.
 - Register kurz (Byte 2) oder lang (`FA` + 16 Bit in Byte 3–4); Daten 1 oder 2 Byte an einem Offset,
   vorzeichenbehaftet oder nicht, Teiler, Bereichsprüfung, „kein Wert“-Kennung, Wertetabellen;
-  Sonderkodierungen (Leistungen in 0,01 kW, Heizstab-Bits 3/6/9 kW, externer Fühler).
-- Alle 110 Entities der Komponente plus die Zusatz-Entities: berechnete Sensoren (thermische Leistung
+  Sonderkodierungen (Leistungen in 0,01 kW, externer Fühler).
+- Alle 110 Entities der Komponente außer „Heizstäbe“ (`electric_heater`, `FA 0A 20`, siehe unten)
+  plus die Zusatz-Entities: berechnete Sensoren (thermische Leistung
   roh/geglättet, Spreizung roh/geglättet, COP/EER roh/geglättet, Tv−TvBH, TvBH−Tr, Vorlauf-Soll−Tv,
   `tv_max`; am Gerät
   „Wärmepumpe“, 6.3), Systemzeit und
@@ -277,9 +278,16 @@ testbar.
 - Heizstab-Leistung `backup_heater_power` (`31 00 FA C0 F9`, Antwort von 0x180, Byte 5–6 als u16 in
   W, angezeigt in kW mit einer Stelle, `0x8000` = kein Wert; Standardintervall): die Leistung, die die
   RoCon dem Heizstab nach ihren Einstellungen zuschreibt (Info-Menü „EHS“; [Leistung WW],
-  [Leistung EHS Stufe 1/2]), kein Messwert. Von Hand über „Heizstäbe“ (`electric_heater`) geschaltete
-  Stufen sind nicht enthalten (bei einer Anlage beobachtet). Antworten an andere Teilnehmer
+  [Leistung EHS Stufe 1/2]), kein Messwert. Von Hand an der RoCon geschaltete Heizstab-Stufen sind
+  nicht enthalten (bei einer Anlage beobachtet). Antworten an andere Teilnehmer
   (`22 0A FA C0 F9 …`) kommen über das Mithören an.
+- **„Heizstäbe“ (`electric_heater`, `FA 0A 20`) gibt es bewusst nicht** (Entscheidung 10.12.2026),
+  weder lesend noch schreibend. Das Setzen der Heizstab-Stufen im Heizbetrieb führt zu einer
+  Fehlfunktion: an der eigenen Anlage stoppte die Umwälzpumpe, Durchfluss 0, Fehler E9004
+  (Durchfluss), Verdichter aus; die Pumpe lief erst nach dem Zurücksetzen wieder an. Andere
+  CAN-Projekte sperren das Schreiben im Heizbetrieb aus demselben Grund. Ein Eintrag aus älteren
+  Versionen wird beim Start aus der Registry entfernt (`REMOVED_CAN_ENTITIES` in `__init__.py`).
+  Nicht wieder einbauen.
 - Abfrage: je Entity ein Intervall (Standard 30 s, einzelne kürzer, z. B. Durchfluss 10 s,
   Betriebsmodus 5 s; Gruppen Abschnitt 4), immer nur eine offene Anfrage, Busruhe wie in Abschnitt 3, verloren
   nach 3 s, das am längsten überfällige zuerst; `tv` mit `tv_max` intern alle 2 s. Fällig ist ein

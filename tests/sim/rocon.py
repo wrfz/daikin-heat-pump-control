@@ -102,7 +102,6 @@ REGISTERS: list[tuple[int, tuple[int, ...], bytes]] = [
     (C, _long(0x06, 0x69), b"\x01\x2c"),  # backup heater stage 1 3 kW
     (C, _long(0x06, 0x6A), b"\x02\x58"),  # backup heater stage 2 6 kW
     (C, _long(0x06, 0x6B), b"\x03\x84"),  # bivalent power 9 kW
-    (C, _long(0x0A, 0x20), b"\x0d\x00"),  # electric heater 6 kW
     (C, _long(0xC0, 0xF8), b"\x00\x03"),  # utility mode: Smart Grid normal
     (C, _long(0x06, 0x6E), b"\x02\x08"),  # max. heating 52 °C
     (C, _long(0x06, 0x6F), b"\x00\x00"),  # HT/NT function deactivated

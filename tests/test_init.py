@@ -398,3 +398,17 @@ async def test_entities_enabled_by_default_later(
     assert uart is not None
     assert "outdoor_fans" in uart._polled
     assert "inv_prim_current" not in uart._polled
+
+
+async def test_backup_heater_stages_removed(
+    hass: HomeAssistant, can_esp: SimulatedEsp
+) -> None:
+    """The select of the backup heater stages is removed from the registry."""
+    registry = er.async_get(hass)
+    entry = daikin_entry(hass, can=can_esp)
+    stale = registry.async_get_or_create(
+        "select", DOMAIN, f"{ENTRY_ID}_can_electric_heater", config_entry=entry
+    ).entity_id
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert registry.async_get(stale) is None

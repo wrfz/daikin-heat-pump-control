@@ -105,15 +105,6 @@ async def _ready(
             "summer",
         ),
         (
-            SELECT_DOMAIN,
-            SERVICE_SELECT_OPTION,
-            "select.daikin_can_electric_heater",
-            {ATTR_OPTION: "9"},
-            (0xFA, 0x0A, 0x20),
-            b"\x0f\x00",
-            "9",
-        ),
-        (
             SWITCH_DOMAIN,
             SERVICE_TURN_ON,
             "switch.daikin_can_1x_hot_water",

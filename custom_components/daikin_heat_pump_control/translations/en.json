@@ -342,15 +342,6 @@
           "very_good": "Very good"
         }
       },
-      "electric_heater": {
-        "name": "Electric heater",
-        "state": {
-          "3": "3 kW",
-          "6": "6 kW",
-          "9": "9 kW",
-          "off": "Off"
-        }
-      },
       "function_ehs": {
         "name": "Backup heater function",
         "state": {

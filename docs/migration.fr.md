@@ -62,3 +62,7 @@ nouvelles.
 
 Tes tableaux de bord, automatisations, scripts, entrées et le tableau de bord énergie utilisent encore
 les anciens identifiants d'entité. Bascule-les vers les nouvelles entités `daikin_*`.
+
+La sélection **Résistance électrique** de l'ancien composant CAN n'existe plus : activer les
+étages de l'appoint électrique pendant le chauffage arrête le circulateur et la RoCon signale un
+défaut de débit (E9004). Retire-la de tes automatisations.

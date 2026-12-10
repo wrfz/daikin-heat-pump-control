@@ -87,11 +87,7 @@ def test_reference_frames() -> None:
 
 
 def test_special_decoders() -> None:
-    """Heater stages are bits of byte 5; the sensor flag is byte 6 == 5."""
-    assert _decode("electric_heater", "D200FA0A200100") == "off"
-    assert _decode("electric_heater", "D200FA0A200900") == "3"
-    assert _decode("electric_heater", "D200FA0A200D00") == "6"
-    assert _decode("electric_heater", "D200FA0A200F00") == "9"
+    """The sensor flag is byte 6 == 5."""
     assert _decode("external_temp_sensor", "D200FA09610005") is True
     assert _decode("external_temp_sensor", "D200FA09610001") is False
 
@@ -131,7 +127,7 @@ def test_software_parts() -> None:
 def test_table() -> None:
     """Keys and registers are unique, options are valid translation keys."""
     keys = [value.key for value in CAN_VALUES]
-    assert len(keys) == len(set(keys)) == 114
+    assert len(keys) == len(set(keys)) == 113
     registers = [(value.responder, value.register.address) for value in CAN_VALUES]
     assert len(registers) == len(set(registers))
     for value in CAN_VALUES:

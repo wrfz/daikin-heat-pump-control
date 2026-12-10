@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass
 from functools import partial
 import logging
+from typing import Final
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant, callback
@@ -80,6 +81,11 @@ from .websocket import async_setup_websocket
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+# CAN entities no longer offered; their registry entries are removed. Switching
+# the backup heater stages ("electric_heater", FA 0A 20) while heating stops
+# the circulation pump and the controller reports a flow error (E9004).
+REMOVED_CAN_ENTITIES: Final = ((Platform.SELECT, "electric_heater"),)
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -217,6 +223,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
             defaults.pop(key, None)
             for platform in (Platform.SENSOR, Platform.BINARY_SENSOR):
                 _async_remove_entity(hass, entry, platform, key)
+        for platform, key in REMOVED_CAN_ENTITIES:
+            _async_remove_entity(hass, entry, platform, key)
         defaults.update(dict.fromkeys(hidden[Bus.CAN], False))
         can = CanCoordinator(
             hass,

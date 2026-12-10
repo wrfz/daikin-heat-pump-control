@@ -12,7 +12,7 @@ gesamte Logik läuft in Home Assistant.
 - CAN: rund 110 Werte der RoCon (Temperaturen, Durchfluss, Druck, Betriebsart, Fehlercode,
   Einstellungen, Energiezähler); Einstellungen lassen sich schreiben (number, select, switch). Die
   Heizstab-Leistung ist die Leistung, die die RoCon dem Heizstab nach ihren Einstellungen zuschreibt,
-  kein Messwert; von Hand über „Heizstäbe“ geschaltete Stufen sind nicht enthalten. Für die Energie
+  kein Messwert; von Hand an der RoCon geschaltete Stufen sind nicht enthalten. Für die Energie
   den Helfer „Integral“ verwenden.
 - UART: Werte des Kältekreises (Verdichter, Lüfter, Expansionsventil, Drücke, Überhitzung,
   Unterkühlung); Protokoll I oder S vom Innengerät oder automatisch erkannt; 14 Außengeräte.

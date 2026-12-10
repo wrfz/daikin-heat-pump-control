@@ -69,7 +69,6 @@ class Decoder(StrEnum):
     """How the value is taken from the data bytes."""
 
     VALUE = "value"
-    HEATER_STAGES = "heater_stages"
     SENSOR_CONFIGURED = "sensor_configured"
     # The two data bytes as printable ASCII, spaces removed (e.g. `20 47` -> "G").
     ASCII = "ascii"
@@ -135,10 +134,6 @@ class CanValue:
         return keys
 
     def _number(self, data: bytes) -> tuple[int, float]:
-        if self.decoder is Decoder.HEATER_STAGES:
-            byte = data[self.offset]
-            stages = sum(1 for bit in (0x08, 0x04, 0x02) if byte & bit)
-            return byte, 3.0 * stages
         raw = raw_value(data, self.offset, self.size)
         value = signed16(raw) if self.signed and self.size == 2 else raw
         return raw, round(value / self.divider, 6)
@@ -247,15 +242,6 @@ class CanValue:
         data = bytearray(self.command)
         data[0] = (data[0] & 0xF0) | Kind.WRITE
         data[1] = 0x00
-        if self.decoder is Decoder.HEATER_STAGES:
-            assert isinstance(state, str)
-            kilowatts = self.option_value(state)
-            byte = 0x01
-            for threshold, bit in ((3, 0x08), (6, 0x04), (9, 0x02)):
-                if kilowatts >= threshold:
-                    byte |= bit
-            data[self.offset] = byte
-            return bytes(data)
         raw = self._raw_of(state)
         limit = 1 << (8 * self.size)
         lowest, highest = (-(limit // 2), limit // 2) if self.signed else (0, limit)
@@ -637,7 +623,7 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
     ),
     # Power the controller gives the backup heater from its settings (power
     # hot water, backup heater stages), sent in W; not measured. Stages
-    # switched by hand ("electric_heater") are not part of it.
+    # switched by hand on the controller are not part of it.
     _measurement(
         "backup_heater_power",
         "31 00 FA C0 F9",
@@ -908,13 +894,6 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
             ("power_ehs_2", "31 00 FA 06 6A", 1),
             ("power_biv", "31 00 FA 06 6B", 3),
         )
-    ),
-    _select(
-        "electric_heater",
-        "31 00 FA 0A 20",
-        [(0, "off"), (3, "3"), (6, "6"), (9, "9")],
-        offset=5,
-        decoder=Decoder.HEATER_STAGES,
     ),
     CanValue(
         key="ext",

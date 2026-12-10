@@ -92,7 +92,7 @@ Besonderheiten:
 Sonderkodierungen:
 - `power_dhw`, `power_ehs_1`, `power_ehs_2`, `power_biv` (1235-1323): Lesen `u16 / 100` kW,
   Schreiben `kW × 100` in Byte 5-6.
-- `electric_heater` Select (1324-1353): Lesen Bits 3, 2, 1 von Byte 5 je +3 kW (0/3/6/9). Schreiben
+- `electric_heater` Select (1324-1353; in der Integration bewusst nicht übernommen, Design 6.1): Lesen Bits 3, 2, 1 von Byte 5 je +3 kW (0/3/6/9). Schreiben
   Byte 5 = `0x01` plus Bit 3 ab 3, Bit 2 ab 6, Bit 1 ab 9.
 - `external_temp_sensor` (1161-1171): an, wenn `Byte 6 == 0x05`.
 

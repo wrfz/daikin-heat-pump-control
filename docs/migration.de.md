@@ -63,3 +63,7 @@ neuen kopiert.
 
 Deine Dashboards, Automationen, Skripte, Helfer und das Energie-Dashboard verwenden noch die
 bisherigen Entity-IDs. Stelle sie auf die neuen `daikin_*`-Entities um.
+
+Die Auswahl **Heizstäbe** der bisherigen CAN-Komponente gibt es nicht mehr: Das Schalten der
+Heizstab-Stufen im Heizbetrieb stoppt die Umwälzpumpe, und die RoCon meldet einen
+Durchflussfehler (E9004). Entferne sie aus deinen Automationen.

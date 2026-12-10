@@ -60,3 +60,7 @@ confirm. The hourly statistics of the previous entities are copied to the new on
 
 Your dashboards, automations, scripts, helpers and the energy dashboard still use the previous
 entity ids. Switch them to the new `daikin_*` entities.
+
+The select **Electric heater** of the previous CAN component has no counterpart: switching the
+backup heater stages while heating stops the circulation pump and the RoCon reports a flow error
+(E9004). Remove it from your automations.

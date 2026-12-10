@@ -52,7 +52,8 @@ async def test_values_read(
     assert _state(hass, "select.daikin_can_antifreeze_temperature") == "off"
     assert _state(hass, "select.daikin_can_heating_limit_day") == "20"
     assert _state(hass, "select.daikin_can_heating_limit_night") == "off"
-    assert _state(hass, "select.daikin_can_electric_heater") == "6"
+    # switching the backup heater stages stops the pump while heating: no entity
+    assert hass.states.get("select.daikin_can_electric_heater") is None
     assert _state(hass, "number.daikin_can_room_setpoint_1") == "21.5"
     assert _state(hass, "number.daikin_can_heating_curve") == "0.55"
     assert _state(hass, "number.daikin_can_hot_water_power") == "3.0"

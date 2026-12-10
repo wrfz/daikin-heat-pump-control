@@ -60,3 +60,7 @@ e conferma. Le statistiche orarie delle tue entità precedenti vengono copiate i
 
 Le tue dashboard, automazioni, script, helper e la dashboard energia usano ancora gli ID delle entità
 precedenti. Passali alle nuove entità `daikin_*`.
+
+La selezione **Resistenze elettriche** del precedente componente CAN non esiste più: attivare gli
+stadi della resistenza durante il riscaldamento ferma la pompa di circolazione e la RoCon segnala un
+errore di portata (E9004). Toglila dalle tue automazioni.

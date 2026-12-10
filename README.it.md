@@ -12,7 +12,7 @@ logica gira in Home Assistant.
 - CAN: circa 110 valori della RoCon (temperature, portata, pressione, modalità di funzionamento,
   codice di errore, impostazioni, contatori di energia); le impostazioni si possono scrivere (number,
   select, switch). La potenza della resistenza è la potenza che la RoCon attribuisce alla resistenza
-  in base alle sue impostazioni, non una misura; gli stadi attivati a mano ("Resistenze elettriche")
+  in base alle sue impostazioni, non una misura; gli stadi attivati a mano sulla RoCon
   non sono inclusi. Per l'energia usare l'helper "Integrale".
 - UART: valori del circuito frigorifero (compressore, ventilatore, valvola di espansione, pressioni,
   surriscaldamento, sottoraffreddamento); protocollo I o S dall'unità interna o riconosciuto automaticamente; 14 unità

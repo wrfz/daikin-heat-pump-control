@@ -12,7 +12,7 @@ logic runs in Home Assistant.
 - CAN: about 110 values of the RoCon (temperatures, flow, pressure, operating mode, error code,
   settings, energy counters); settings can be written (number, select, switch). The backup heater
   power is the power the RoCon gives the heater from its settings, not a measurement; heater stages
-  switched by hand ("Electric heater") are not part of it. For its energy use the helper "Integral".
+  switched by hand on the RoCon are not part of it. For its energy use the helper "Integral".
 - UART: values of the refrigerant circuit (compressor, fan, expansion valve, pressures, superheat,
   subcooling); protocol I or S from the indoor unit or detected automatically; 14 outdoor units.
 - Computed values: thermal power, spread, COP/EER, deltas, smoothed values; system diagnosis

@@ -149,12 +149,6 @@
             'last_answer': None,
             'lost': 0,
           }),
-          'electric_heater': dict({
-            'answers': 0,
-            'interval_ms': 30000,
-            'last_answer': None,
-            'lost': 0,
-          }),
           'energy_cooling': dict({
             'answers': 0,
             'interval_ms': 30000,

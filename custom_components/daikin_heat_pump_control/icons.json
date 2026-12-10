@@ -172,9 +172,6 @@
       "building_insulation": {
         "default": "mdi:home-thermometer-outline"
       },
-      "electric_heater": {
-        "default": "mdi:induction"
-      },
       "function_ehs": {
         "default": "mdi:heating-coil"
       },
