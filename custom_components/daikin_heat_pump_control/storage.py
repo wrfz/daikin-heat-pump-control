@@ -17,6 +17,8 @@ SAVE_DELAY: Final = 10.0
 class _StoredData(TypedDict):
     # The defrost switch as the user set it, None while never set.
     defrost_switch: bool | None
+    # Operating mode the defrost optimization returns to, None: none.
+    defrost_saved_mode: str | None
     writes: list[list[str]]
 
 
@@ -36,6 +38,7 @@ class CanStorage:
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.time_programs"
         )
         self.defrost_switch: bool | None = None
+        self.defrost_saved_mode: str | None = None
         self._writes: list[tuple[datetime, str]] = []
         self.time_programs: dict[str, Any] = {}
 
@@ -53,6 +56,8 @@ class CanStorage:
         else:
             # Earlier versions kept off also when it was never set.
             self.defrost_switch = True if stored.get("optimized_defrosting") else None
+        saved = stored.get("defrost_saved_mode")
+        self.defrost_saved_mode = saved if isinstance(saved, str) else None
         self._writes = [
             (time, str(item[1]))
             for item in data.get("writes", [])
@@ -65,6 +70,7 @@ class CanStorage:
     def _data(self) -> _StoredData:
         return {
             "defrost_switch": self.defrost_switch,
+            "defrost_saved_mode": self.defrost_saved_mode,
             "writes": [[time.isoformat(), key] for time, key in self._writes],
         }
 
@@ -91,6 +97,13 @@ class CanStorage:
         """Store the state of the defrost switch as the user set it."""
         if on != self.defrost_switch:
             self.defrost_switch = on
+            self._save()
+
+    def set_defrost_saved_mode(self, mode: str) -> None:
+        """Store the mode the defrost optimization returns to (standby: none)."""
+        stored = None if mode == "standby" else mode
+        if stored != self.defrost_saved_mode:
+            self.defrost_saved_mode = stored
             self._save()
 
     def set_time_programs(self, programs: dict[str, Any]) -> None:

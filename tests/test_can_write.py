@@ -665,6 +665,69 @@ async def test_defrost_switch_restored(
     assert diagnostics["defrost_saved_mode"] == "standby"
 
 
+@pytest.mark.parametrize(
+    ("state", "after_start", "after_end"),
+    [
+        # restarted during the defrost: its end returns to the stored mode
+        (b"\x00\x03", "summer", "lowering"),
+        # the defrost ended while Home Assistant was stopped
+        (b"\x00\x01", "lowering", "lowering"),
+    ],
+)
+async def test_defrost_mode_after_restart(
+    hass: HomeAssistant,
+    can_esp: SimulatedEsp,
+    heat_pump: HeatPump,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+    state: bytes,
+    after_start: str,
+    after_end: str,
+) -> None:
+    """The mode before the optimization is stored and restored after a restart."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "defrost_switch": True,
+            "defrost_saved_mode": "lowering",
+            "writes": [],
+        },
+    }
+    heat_pump.set_can(C, MODE_REGISTER, b"\x05\x00")  # summer, set by the optimizer
+    heat_pump.set_can(C, STATE_REGISTER, state)
+    entry = await _ready(hass, can_esp, freezer, options={"interval_state": 2})
+    await run_bus(hass, freezer, 10)
+    assert state_of(hass, OPERATING_MODE) == after_start
+    heat_pump.set_can(C, STATE_REGISTER, b"\x00\x01")  # heating
+    await run_bus(hass, freezer, 35)
+    assert state_of(hass, OPERATING_MODE) == after_end
+    assert entry.runtime_data.can.diagnostics()["defrost_saved_mode"] == "standby"
+
+
+async def test_defrost_mode_stored(
+    hass: HomeAssistant,
+    can_esp: SimulatedEsp,
+    heat_pump: HeatPump,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """The mode before the optimization is stored while the defrost runs."""
+    await _ready(hass, can_esp, freezer, options={"interval_state": 2})
+    await call_with_bus(
+        hass,
+        freezer,
+        _call(hass, SWITCH_DOMAIN, SERVICE_TURN_ON, entity_id=OPTIMIZED_DEFROSTING),
+    )
+    heat_pump.set_can(C, STATE_REGISTER, b"\x00\x03")  # defrosting
+    await run_bus(hass, freezer, 35)
+    assert hass_storage[STORAGE_KEY]["data"]["defrost_saved_mode"] == "heating"
+    heat_pump.set_can(C, STATE_REGISTER, b"\x00\x01")  # heating
+    await run_bus(hass, freezer, 35)
+    assert hass_storage[STORAGE_KEY]["data"]["defrost_saved_mode"] is None
+
+
 # ---------------------------------------------------------- hot water run
 
 

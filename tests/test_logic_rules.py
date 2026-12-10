@@ -211,11 +211,9 @@ def test_defrost_not_touched() -> None:
     assert (
         optimizer.operating_state_changed("defrosting", "hot_water", "summer") is None
     )
-    # Defrost -> heating in summer without remembered mode: standby, as before.
-    assert (
-        optimizer.operating_state_changed("defrosting", "heating", "summer")
-        == "standby"
-    )
+    # Defrost -> heating in summer without remembered mode: never standby.
+    assert optimizer.operating_state_changed("defrosting", "heating", "summer") is None
+    assert optimizer.operating_state_changed("defrosting", "standby", "summer") is None
     # No change while the mode is not summer.
     assert optimizer.operating_state_changed("defrosting", "heating", "heating") is None
     # Unknown previous state.
@@ -232,3 +230,49 @@ def test_user_mode_change_forgets_saved_mode() -> None:
     assert optimizer.saved == "heating"
     optimizer.operating_mode_changed("standby", "heating")
     assert optimizer.saved == "standby"
+
+
+def test_saved_mode_is_stored() -> None:
+    """Each change of the remembered mode is handed on for storing."""
+    stored: list[str] = []
+    optimizer = DefrostOptimizer(on_saved=stored.append)
+    optimizer.operating_state_changed("heating", "defrosting", "lowering")
+    optimizer.operating_state_changed("defrosting", "heating", "summer")
+    assert stored == ["lowering", "standby"]
+    # only heating-like modes are taken from the storage
+    assert DefrostOptimizer("summer").saved == "standby"
+    assert DefrostOptimizer("automatic_2").saved == "automatic_2"
+
+
+@pytest.mark.parametrize(
+    ("saved", "mode", "state", "restored", "kept"),
+    [
+        # defrost ended while the values were not read: back to the mode
+        ("heating", "summer", "heating", "heating", "standby"),
+        ("lowering", "summer", "standby", "lowering", "standby"),
+        # still defrosting: the end of the defrost restores the mode
+        ("heating", "summer", "defrosting", None, "heating"),
+        # the user picked another mode meanwhile: the stored one is stale
+        ("heating", "heating", "heating", None, "standby"),
+        # summer of the user: nothing to restore
+        ("standby", "summer", "heating", None, "standby"),
+    ],
+)
+def test_resume_after_restart(
+    saved: str, mode: str, state: str, restored: str | None, kept: str
+) -> None:
+    """The first mode and state after the start finish a running optimization."""
+    optimizer = DefrostOptimizer(saved)
+    assert optimizer.resume(mode, state) == restored
+    assert optimizer.saved == kept
+    assert optimizer.resumed
+
+
+def test_resume_then_defrost_end() -> None:
+    """A restart during the defrost returns to the stored mode at its end."""
+    optimizer = DefrostOptimizer("automatic_1")
+    assert optimizer.resume("summer", "defrosting") is None
+    assert (
+        optimizer.operating_state_changed("defrosting", "heating", "summer")
+        == "automatic_1"
+    )

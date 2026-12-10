@@ -587,8 +587,9 @@ verwendet, wenn eingeschickte Logs sie belegen.
   „Aus“ ist.
   - Ablauf: Bei Abtauen aus Heizen/Warmwasser in heizähnlichem Modus (Heizen, Absenken, Auto 1/2) auf
     „Sommer“ stellen und den Modus merken; nach dem Abtauen (→ Heizen, → Warmwasser, → Standby) den
-    gemerkten Modus zurückstellen. Auf „Sommer“ stellt die Optimierung nur, wenn T-Frostschutz „Aus“
-    ist (Attribut `active` am Schalter); das Zurückstellen läuft immer.
+    gemerkten Modus zurückstellen. Ohne gemerkten Modus stellt sie nichts zurück, nie „Bereitschaft“.
+    Auf „Sommer“ stellt die Optimierung nur, wenn T-Frostschutz „Aus“ ist (Attribut `active` am
+    Schalter); das Zurückstellen läuft immer.
   - T-Frostschutz ändert die Integration nie selbst. Ist der Schalter an und T-Frostschutz nicht
     „Aus“, gibt es eine Reparatur-Meldung (`defrost_antifreeze`). „Beheben“ erklärt, was die
     Optimierung tut (Sommer → Bypass 100 %, die Speicherwärme bleibt im Speicher) und warum sie gerade
@@ -601,7 +602,12 @@ verwendet, wenn eingeschickte Logs sie belegen.
     und alle anderen gewählten Innengeräte haben keine Optimierung und keinen Schalter (eine
     vorhandene Entity wird entfernt); ohne gewähltes Innengerät gibt es den Schalter, Standard aus.
   - Der Schalter übersteht Neustarts, solange der Nutzer ihn gestellt hat; sonst gilt der Standard.
-    Der gemerkte Modus übersteht keinen Neustart.
+  - Der gemerkte Modus steht im Store (`defrost_saved_mode` in `daikin_heat_pump_control.<entry_id>`),
+    denn die RoCon meldet nach einem Neustart nur das „Sommer“ der Optimierung. Die ersten Werte von
+    Modus und Betriebszustand nach dem Start oder nach einem Verbindungsverlust gelten nicht als
+    Änderung des Nutzers: steht der Modus auf „Sommer“ und ist ein Modus gemerkt, stellt die
+    Optimierung ihn zurück, sobald nicht mehr abgetaut wird (während des Abtauens erst an dessen
+    Ende); jeder andere Modus verwirft den gemerkten.
 - Warmwasser bereiten: T-WW-Soll 1 auf 70 °C, nach der Bestätigung den alten Wert zurück.
 - Wenn CAN und UART beide laufen, bleiben die Messwerte beider Busse getrennt erhalten (wie heute);
   die Werte der Wasserseite (unten) gibt es nur einmal.

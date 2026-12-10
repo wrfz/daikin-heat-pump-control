@@ -260,7 +260,11 @@ class CanCoordinator:
         # values the indoor unit does not report: no entity
         self.omitted = omitted
         self._system_time = SYSTEM_TIME in active
-        self._defrost = DefrostOptimizer() if OPTIMIZED_DEFROSTING in active else None
+        self._defrost = (
+            DefrostOptimizer(storage.defrost_saved_mode, storage.set_defrost_saved_mode)
+            if OPTIMIZED_DEFROSTING in active
+            else None
+        )
         self._states: dict[str, CanState] = {}
         self._raw: dict[str, int] = {}
         self._updated: dict[str, int] = {}
@@ -402,6 +406,9 @@ class CanCoordinator:
         self._updated.clear()
         if self._tv_window is not None:
             self._tv_window.reset()
+        if self._defrost is not None:
+            # the first values after reconnecting are not changes of the user
+            self._defrost.resumed = False
 
     @callback
     def _handle_result(self, result: CanExchangeResult) -> None:
@@ -544,6 +551,21 @@ class CanCoordinator:
         assert defrost is not None
         operating_state = self._states.get(OPERATING_STATE)
         mode = self._states.get(OPERATING_MODE)
+        if key not in (OPERATING_MODE, OPERATING_STATE):
+            return
+        if not defrost.resumed:
+            # the first values after the start: finish an optimization that
+            # was running when Home Assistant stopped
+            if mode is None or operating_state is None:
+                return
+            restored = defrost.resume(_text(mode), _text(operating_state))
+            if restored is not None:
+                _LOGGER.info(
+                    "Optimized defrosting: mode summer after the start, back to %s",
+                    restored,
+                )
+                self._write_in_background(OPERATING_MODE, restored)
+            return
         if key == OPERATING_MODE:
             defrost.operating_mode_changed(_text(state), _text(operating_state))
         elif key == OPERATING_STATE and self.optimized_defrosting:
