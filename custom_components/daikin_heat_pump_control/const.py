@@ -149,7 +149,7 @@ PANEL_ELEMENT: Final = "daikin-heat-pump-panel"
 DEBUG_PANEL_URL_PATH: Final = "daikin-debugger"
 DEBUG_PANEL_ICON: Final = "mdi:bug"
 DEBUG_PANEL_ELEMENT: Final = "daikin-debugger-panel"
-DEBUG_PANEL_TITLE: Final = "Daikin Debugger"
+DEBUG_PANEL_TITLE: Final = "Debugger"
 FRONTEND_URL: Final = f"/{DOMAIN}/frontend"
 FRONTEND_MODULE: Final = "daikin-heat-pump.js"
 

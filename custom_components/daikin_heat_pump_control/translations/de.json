@@ -1410,7 +1410,7 @@
         },
         "data_description": {
           "info_rows": "Zeilen der Info-Box in der Reihenfolge der Auswahl.",
-          "show_debug_panel": "Zeigt den Daikin Debugger mit der CAN- und UART-Kommunikation als Seite in der Seitenleiste (nur für Administratoren).",
+          "show_debug_panel": "Zeigt den Debugger mit der CAN- und UART-Kommunikation als Seite in der Seitenleiste (nur für Administratoren).",
           "show_panel": "Zeigt das Dashboard der Wärmepumpe als Seite in der Seitenleiste.",
           "show_cop": "Zeigt den COP (thermische ÷ elektrische Leistung, beim Kühlen den EER) in der Info-Box, solange der Verdichter gleichmäßig läuft.",
           "smoothing": "Welche Werte das Dashboard zeigt: geglättet, den Momentanwert oder beide (Momentanwert, geglättet mit ~)."

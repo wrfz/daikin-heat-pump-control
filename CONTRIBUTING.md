@@ -9,7 +9,7 @@ Thanks for reporting! A short, clear issue helps most.
   no lists of tests.
 - **No text written by AI tools.** Long generated reports are hard to read and often contain guesses.
   Such issues may be closed with a request to describe the problem briefly.
-- **Facts from your system are welcome**: values from the RoCon display, a meter, diagnostics, screenshots, recordings from the Daikin Debugger
+- **Facts from your system are welcome**: values from the RoCon display, a meter, diagnostics, screenshots, recordings from the debugger
   ([how to record](docs/debugger.md)).
 - **New devices** are added from photos of the type plates and a recording, not from documents or
   other projects.

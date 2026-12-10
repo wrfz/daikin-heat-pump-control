@@ -492,7 +492,7 @@ async def test_debug_panel(hass: HomeAssistant, can_esp: SimulatedEsp) -> None:
     """The debug panel is for admins and follows the entry."""
     entry = await _setup(hass, can=can_esp, options={"show_debug_panel": True})
     panel = hass.data[DATA_PANELS][DEBUG_PANEL]
-    assert panel.sidebar_title == "Daikin Debugger"
+    assert panel.sidebar_title == "Debugger"
     assert panel.sidebar_icon == "mdi:bug"
     assert panel.require_admin is True
     assert panel.config["_panel_custom"]["name"] == "daikin-debugger-panel"

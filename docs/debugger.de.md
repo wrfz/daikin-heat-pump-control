@@ -1,8 +1,8 @@
 [English](debugger.md) | **Deutsch** | [Italiano](debugger.it.md) | [Français](debugger.fr.md)
 
-# Daikin Debugger: ein Log für ein Issue aufzeichnen
+# Debugger: ein Log für ein Issue aufzeichnen
 
-Der Daikin Debugger zeigt, was die Integration über CAN und UART an die Wärmepumpe sendet und von
+Der Debugger von Daikin Heat Pump Control zeigt, was die Integration über CAN und UART an die Wärmepumpe sendet und von
 ihr empfängt. Für ein Issue auf GitHub hilft eine **Aufzeichnung** am meisten: eine Datei mit allen
 Nachrichten über einige Stunden, mit Heizen, Warmwasser und Abtauen.
 
@@ -12,11 +12,11 @@ Nachrichten über einige Stunden, mit Heizen, Warmwasser und Abtauen.
 2. **Dashboard** wählen.
 3. **Debug Panel in der Seitenleiste** einschalten und speichern.
 
-In der Seitenleiste gibt es jetzt den Eintrag **Daikin Debugger** (nur für Administratoren).
+In der Seitenleiste gibt es jetzt den Eintrag **Debugger** (nur für Administratoren).
 
 ## 2. Die Seite im Überblick
 
-![Daikin Debugger](images/debugger/de-overview.png)
+![Debugger](images/debugger/de-overview.png)
 
 - Oben: was die Seite zeigt (Live-Daten) und Knöpfe zum Exportieren oder Importieren.
 - Darunter: der Zeitraum und die Reiter **Kennlinien** und **Log** mit den Nachrichten der

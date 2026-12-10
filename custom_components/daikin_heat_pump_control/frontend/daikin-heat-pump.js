@@ -5519,7 +5519,7 @@ var q = class extends w {
           .hass=${this.hass}
           .narrow=${this.narrow}
         ></ha-menu-button>
-        <div class="title">Daikin Debugger</div>
+        <div class="title">Debugger</div>
       </div>
       <div class="page">
         ${this.notLoaded ? y`<p class="note">${this.t("not_loaded")}</p>` : x}

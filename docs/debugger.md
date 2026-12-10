@@ -1,8 +1,8 @@
 **English** | [Deutsch](debugger.de.md) | [Italiano](debugger.it.md) | [Français](debugger.fr.md)
 
-# Daikin Debugger: record a log for an issue
+# Debugger: record a log for an issue
 
-The Daikin Debugger shows what the integration sends to and receives from the heat pump over CAN
+The debugger of Daikin Heat Pump Control shows what the integration sends to and receives from the heat pump over CAN
 and UART. For an issue on GitHub, a **recording** helps the most: one file with all messages over a
 few hours, including heating, hot water and defrost.
 
@@ -12,11 +12,11 @@ few hours, including heating, hot water and defrost.
 2. Choose **Dashboard**.
 3. Switch on **Debug panel in the sidebar** and save.
 
-The sidebar now has the entry **Daikin Debugger** (administrators only).
+The sidebar now has the entry **Debugger** (administrators only).
 
 ## 2. The page at a glance
 
-![Daikin Debugger](images/debugger/en-overview.png)
+![Debugger](images/debugger/en-overview.png)
 
 - At the top: what the page shows (live data) and buttons to export or import data.
 - Below: the time span and the tabs **Charts** and **Log** with the messages of the heat pump.

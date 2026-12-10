@@ -1,8 +1,8 @@
 [English](debugger.md) | [Deutsch](debugger.de.md) | **Italiano** | [Français](debugger.fr.md)
 
-# Daikin Debugger: registrare un log per una issue
+# Debugger: registrare un log per una issue
 
-Il Daikin Debugger mostra cosa l'integrazione invia alla pompa di calore e riceve da essa tramite
+Il debugger di Daikin Heat Pump Control mostra cosa l'integrazione invia alla pompa di calore e riceve da essa tramite
 CAN e UART. Per una issue su GitHub la cosa più utile è una **registrazione**: un file con tutti i
 messaggi di alcune ore, con riscaldamento, acqua calda e sbrinamento.
 
@@ -12,11 +12,11 @@ messaggi di alcune ore, con riscaldamento, acqua calda e sbrinamento.
 2. Scegliere **Dashboard**.
 3. Attivare **Pannello di debug nella barra laterale** e salvare.
 
-Nella barra laterale compare la voce **Daikin Debugger** (solo amministratori).
+Nella barra laterale compare la voce **Debugger** (solo amministratori).
 
 ## 2. La pagina in breve
 
-![Daikin Debugger](images/debugger/it-overview.png)
+![Debugger](images/debugger/it-overview.png)
 
 - In alto: cosa mostra la pagina (dati in tempo reale) e i pulsanti per esportare o importare.
 - Sotto: l'intervallo di tempo e le schede **Curve** e **Log** con i messaggi della pompa di calore.

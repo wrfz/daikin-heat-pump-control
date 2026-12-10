@@ -98,8 +98,8 @@ icon (admins).
   (I or S) in the options under *Protocol (UART)*.
 - **Diagnostics**: *Download diagnostics* on the integration contains the state of the bridges, the
   last frames and the values.
-- **Log for an issue**: record one with the Daikin Debugger and attach it, see
-  [Daikin Debugger](docs/debugger.md).
+- **Log for an issue**: record one with the debugger and attach it, see
+  [Debugger](docs/debugger.md).
 
 ## Development
 

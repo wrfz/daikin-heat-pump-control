@@ -1410,7 +1410,7 @@
         },
         "data_description": {
           "info_rows": "Righe del riquadro nell'ordine della selezione.",
-          "show_debug_panel": "Mostra il Daikin Debugger con la comunicazione CAN e UART come pagina nella barra laterale (solo amministratori).",
+          "show_debug_panel": "Mostra il debugger con la comunicazione CAN e UART come pagina nella barra laterale (solo amministratori).",
           "show_panel": "Mostra la dashboard della pompa di calore come pagina nella barra laterale.",
           "show_cop": "Mostra il COP (potenza termica ÷ elettrica, EER in raffrescamento) nel riquadro informazioni mentre il compressore funziona in modo stabile.",
           "smoothing": "Quali valori mostra la dashboard: livellati, il valore istantaneo o entrambi (valore istantaneo, livellato con ~)."

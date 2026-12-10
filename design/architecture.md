@@ -1028,7 +1028,7 @@ Nutzers, als Log und als Kennlinien.
 
 - Option `show_debug_panel` im Schritt „Dashboard“ des Options-Flows, direkt unter `show_panel`,
   Standard aus. Ist sie an, registriert die Integration ein zweites Panel: URL `daikin-debugger`,
-  Titel „Daikin Debugger“ (in allen Sprachen), Icon `mdi:bug`, `require_admin=True`, und führt den
+  Titel „Debugger“ (in allen Sprachen), Icon `mdi:bug`, `require_admin=True`, und führt den
   Datenbestand (10.4).
 - Die Log-Zeilen entstehen in der Integration: sie bekommt jeden CAN-Frame (gesendet und empfangen)
   und jedes UART-Stück mit ESP-Zeitstempel und dekodiert sie selbst. Die Bridge bleibt unverändert.

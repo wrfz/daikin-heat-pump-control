@@ -1410,7 +1410,7 @@
         },
         "data_description": {
           "info_rows": "Lignes de l'encadré dans l'ordre de la sélection.",
-          "show_debug_panel": "Affiche le Daikin Debugger avec la communication CAN et UART comme page dans la barre latérale (administrateurs uniquement).",
+          "show_debug_panel": "Affiche le debugger avec la communication CAN et UART comme page dans la barre latérale (administrateurs uniquement).",
           "show_panel": "Affiche le tableau de bord de la pompe à chaleur comme page dans la barre latérale.",
           "show_cop": "Affiche le COP (puissance thermique ÷ électrique, EER en refroidissement) dans l'encadré d'informations tant que le compresseur tourne de façon stable.",
           "smoothing": "Les valeurs que le tableau de bord affiche : lissées, la valeur instantanée ou les deux (valeur instantanée, lissée avec ~)."

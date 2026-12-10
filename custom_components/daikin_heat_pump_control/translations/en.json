@@ -1410,7 +1410,7 @@
         },
         "data_description": {
           "info_rows": "Rows of the info box in the order of the selection.",
-          "show_debug_panel": "Shows the Daikin Debugger with the CAN and UART communication as a page in the sidebar (administrators only).",
+          "show_debug_panel": "Shows the debugger with the CAN and UART communication as a page in the sidebar (administrators only).",
           "show_panel": "Shows the heat pump dashboard as a page in the sidebar.",
           "show_cop": "Shows the COP (thermal ÷ electric power, EER while cooling) in the info box while the compressor runs steadily.",
           "smoothing": "Which values the dashboard shows: smoothed, the instant value or both (instant value, smoothed with ~)."

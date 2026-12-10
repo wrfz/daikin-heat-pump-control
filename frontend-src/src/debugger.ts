@@ -1118,7 +1118,7 @@ export class DaikinDebuggerPanel extends LitElement {
           .hass=${this.hass}
           .narrow=${this.narrow}
         ></ha-menu-button>
-        <div class="title">Daikin Debugger</div>
+        <div class="title">Debugger</div>
       </div>
       <div class="page">
         ${this.notLoaded ? html`<p class="note">${this.t("not_loaded")}</p>` : nothing}

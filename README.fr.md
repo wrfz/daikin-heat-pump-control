@@ -101,8 +101,8 @@ panneau, avec l'icône d'engrenage (administrateurs).
   protocole (I ou S) dans les options sous *Protocole (UART)*.
 - **Diagnostic** : *Télécharger le diagnostic* sur l'intégration contient l'état des bridges, les
   dernières trames et les valeurs.
-- **Journal pour une issue** : l'enregistrer avec le Daikin Debugger et le joindre, voir
-  [Daikin Debugger](docs/debugger.fr.md).
+- **Journal pour une issue** : l'enregistrer avec le debugger et le joindre, voir
+  [Debugger](docs/debugger.fr.md).
 
 ## Développement
 

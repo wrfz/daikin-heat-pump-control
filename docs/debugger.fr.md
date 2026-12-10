@@ -1,8 +1,8 @@
 [English](debugger.md) | [Deutsch](debugger.de.md) | [Italiano](debugger.it.md) | **Français**
 
-# Daikin Debugger : enregistrer un journal pour une issue
+# Debugger : enregistrer un journal pour une issue
 
-Le Daikin Debugger montre ce que l'intégration envoie à la pompe à chaleur et reçoit d'elle par CAN
+Le debugger de Daikin Heat Pump Control montre ce que l'intégration envoie à la pompe à chaleur et reçoit d'elle par CAN
 et UART. Pour une issue sur GitHub, le plus utile est un **enregistrement** : un fichier avec tous
 les messages sur quelques heures, avec chauffage, eau chaude et dégivrage.
 
@@ -12,11 +12,11 @@ les messages sur quelques heures, avec chauffage, eau chaude et dégivrage.
 2. Choisir **Tableau de bord**.
 3. Activer **Panneau de débogage dans la barre latérale** et enregistrer.
 
-La barre latérale contient maintenant l'entrée **Daikin Debugger** (administrateurs uniquement).
+La barre latérale contient maintenant l'entrée **Debugger** (administrateurs uniquement).
 
 ## 2. La page en bref
 
-![Daikin Debugger](images/debugger/fr-overview.png)
+![Debugger](images/debugger/fr-overview.png)
 
 - En haut : ce que montre la page (données en direct) et les boutons pour exporter ou importer.
 - En dessous : la période et les onglets **Courbes** et **Journal** avec les messages de la pompe à
