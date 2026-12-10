@@ -587,6 +587,9 @@
           "heating": "Heating"
         }
       },
+      "backup_heater_power": {
+        "name": "Backup heater power"
+      },
       "bivalence_temperature": {
         "name": "Bivalence temperature"
       },

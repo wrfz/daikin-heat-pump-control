@@ -587,6 +587,9 @@
           "heating": "Heizen"
         }
       },
+      "backup_heater_power": {
+        "name": "Heizstab-Leistung"
+      },
       "bivalence_temperature": {
         "name": "Bivalenztemperatur"
       },

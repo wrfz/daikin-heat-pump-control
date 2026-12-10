@@ -587,6 +587,9 @@
           "heating": "Chauffage"
         }
       },
+      "backup_heater_power": {
+        "name": "Puissance de l'appoint électrique"
+      },
       "bivalence_temperature": {
         "name": "Température de bivalence"
       },

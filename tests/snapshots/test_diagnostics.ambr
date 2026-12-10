@@ -35,6 +35,12 @@
             'last_answer': None,
             'lost': 0,
           }),
+          'backup_heater_power': dict({
+            'answers': 0,
+            'interval_ms': 30000,
+            'last_answer': None,
+            'lost': 0,
+          }),
           'bivalence_function': dict({
             'answers': 0,
             'interval_ms': 30000,

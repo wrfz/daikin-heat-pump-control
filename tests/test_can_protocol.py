@@ -131,7 +131,7 @@ def test_software_parts() -> None:
 def test_table() -> None:
     """Keys and registers are unique, options are valid translation keys."""
     keys = [value.key for value in CAN_VALUES]
-    assert len(keys) == len(set(keys)) == 113
+    assert len(keys) == len(set(keys)) == 114
     registers = [(value.responder, value.register.address) for value in CAN_VALUES]
     assert len(registers) == len(set(registers))
     for value in CAN_VALUES:

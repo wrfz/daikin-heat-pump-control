@@ -96,6 +96,8 @@ BUS_VALUES: Final[tuple[BusValue, ...]] = (
         can="target_hot_water_temperature_1",
         uart="dhw_setpoint",
     ),
+    # An entity chosen in the options wins over the value of the controller.
+    BusValue(id="backup_heater_power", can="backup_heater_power"),
     BusValue(id="dhw_mixer_position", can="dhw_mixer_position"),
     BusValue(id="bypass_valve", can="bypass_valve"),
     BusValue(id="error_code", can="error_code"),

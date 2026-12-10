@@ -635,6 +635,19 @@ CAN_VALUES: Final[tuple[CanValue, ...]] = (
         divider=10.0,
         valid_range=(0, 90),
     ),
+    # Power the controller gives the backup heater from its settings (power
+    # hot water, backup heater stages), sent in W; not measured. Stages
+    # switched by hand ("electric_heater") are not part of it.
+    _measurement(
+        "backup_heater_power",
+        "31 00 FA C0 F9",
+        unit=KILOWATT,
+        device_class=POWER,
+        size=2,
+        divider=1000.0,
+        precision=1,
+        no_value=NO_VALUE,
+    ),
     _counter("ehs_for_ch", "31 00 FA 09 20", KILOWATT_HOUR, ENERGY),
     _counter("qch", "31 00 FA 06 A7", KILOWATT_HOUR, ENERGY),
     _counter("qboh", "31 00 FA 09 1C", KILOWATT_HOUR, ENERGY),

@@ -587,6 +587,9 @@
           "heating": "Riscaldamento"
         }
       },
+      "backup_heater_power": {
+        "name": "Potenza resistenza"
+      },
       "bivalence_temperature": {
         "name": "Temperatura di bivalenza"
       },

@@ -235,6 +235,9 @@
           "heating": "mdi:fire"
         }
       },
+      "backup_heater_power": {
+        "default": "mdi:heating-coil"
+      },
       "bridge_version": {
         "default": "mdi:chip"
       },

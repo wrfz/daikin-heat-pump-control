@@ -98,6 +98,7 @@ REGISTERS: list[tuple[int, tuple[int, ...], bytes]] = [
     (C, _long(0x06, 0xD2), b"\x00\x01"),  # backup heater function optional
     (C, _long(0x06, 0x6C), b"\x00\x01"),  # heating support on
     (C, _long(0x06, 0x68), b"\x01\x2c"),  # hot water power 3 kW
+    (C, _long(0xC0, 0xF9), b"\x0b\xb8"),  # backup heater power 3000 W
     (C, _long(0x06, 0x69), b"\x01\x2c"),  # backup heater stage 1 3 kW
     (C, _long(0x06, 0x6A), b"\x02\x58"),  # backup heater stage 2 6 kW
     (C, _long(0x06, 0x6B), b"\x03\x84"),  # bivalent power 9 kW

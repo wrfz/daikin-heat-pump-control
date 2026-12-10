@@ -274,6 +274,12 @@ testbar.
   `tv_max`; am Gerät
   „Wärmepumpe“, 6.3), Systemzeit und
   -datum, Taste „Warmwasser bereiten“, Schalter „Abtau-Optimierung“.
+- Heizstab-Leistung `backup_heater_power` (`31 00 FA C0 F9`, Antwort von 0x180, Byte 5–6 als u16 in
+  W, angezeigt in kW mit einer Stelle, `0x8000` = kein Wert; Standardintervall): die Leistung, die die
+  RoCon dem Heizstab nach ihren Einstellungen zuschreibt (Info-Menü „EHS“; [Leistung WW],
+  [Leistung EHS Stufe 1/2]), kein Messwert. Von Hand über „Heizstäbe“ (`electric_heater`) geschaltete
+  Stufen sind nicht enthalten (bei einer Anlage beobachtet). Antworten an andere Teilnehmer
+  (`22 0A FA C0 F9 …`) kommen über das Mithören an.
 - Abfrage: je Entity ein Intervall (Standard 30 s, einzelne kürzer, z. B. Durchfluss 10 s,
   Betriebsmodus 5 s; Gruppen Abschnitt 4), immer nur eine offene Anfrage, Busruhe wie in Abschnitt 3, verloren
   nach 3 s, das am längsten überfällige zuerst; `tv` mit `tv_max` intern alle 2 s. Fällig ist ein
@@ -798,7 +804,7 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
     damit beim Umstellen der Quelle klar bleibt, welcher Bus oben steht und gerechnet wird. Ist die Entity der Quelle deaktiviert, bleibt die erste Zeile leer (Reparatur-
     Meldung, 6.3).
   - Externe Werte (elektrische Leistung, Raum-Ist, Raum-Soll, Heißgas am Kondensator,
-    Heizstab-Leistung): Options-Flow, Schritt „Dashboard“, Abschnitt „Werte aus anderen Entities“,
+    Heizstab-Leistung; eine gewählte Entity hat Vorrang vor `backup_heater_power` von CAN): Options-Flow, Schritt „Dashboard“, Abschnitt „Werte aus anderen Entities“,
     je Wert ein Entity-Selector (Domain und Geräteklasse eingeschränkt). Reihenfolge des Schritts:
     Panel, Debug-Panel, „COP anzeigen“, Anzeige „Spreizung, thermische Leistung und COP“, die drei
     Schalter „beide Busse zeigen“ (nur mit beiden Bussen), Abschnitt „Werte aus anderen Entities“,
@@ -863,6 +869,7 @@ Umsetzung (Teil 5):
   | `hot_water_temperature` | `tdhw1` | `dhw_temp` |
   | `hot_water_setpoint` | `target_hot_water_temperature_1` | `dhw_setpoint` |
   | `dhw_mixer_position` / `bypass_valve` | `dhw_mixer_position` / `bypass_valve` | – |
+  | `backup_heater_power` | `backup_heater_power` (externe Entity hat Vorrang) | – |
   | `error_code` / `operating_mode` | `error_code` / `operating_mode` | – |
   | `system_diagnosis` | Gerät „Wärmepumpe“ (Anlagendiagnose, Quellen 6.3) | – |
   | `room_thermostat` | `room_therm` (Einstellung Raumthermostat) | – |

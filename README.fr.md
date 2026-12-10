@@ -11,6 +11,9 @@ logique tourne dans Home Assistant.
 
 - CAN : environ 110 valeurs de la RoCon (températures, débit, pression, mode de fonctionnement, code
   d'erreur, réglages, compteurs d'énergie) ; les réglages peuvent être écrits (number, select, switch).
+  La puissance de l'appoint électrique est celle que la RoCon attribue à l'appoint selon ses réglages,
+  pas une mesure ; les étages activés à la main (« Résistance électrique ») n'y figurent pas. Pour
+  l'énergie, utiliser l'assistant « Intégrale ».
 - UART : valeurs du circuit frigorifique (compresseur, ventilateur, détendeur, pressions, surchauffe,
   sous-refroidissement) ; protocole I ou S de l'unité intérieure ou détecté automatiquement ; 14 unités extérieures.
 - Valeurs calculées : puissance thermique, écart, COP/EER, différences, valeurs lissées ; diagnostic de

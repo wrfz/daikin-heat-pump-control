@@ -23,7 +23,7 @@ from helpers import (
     wait_for_state,
 )
 from sim.esp import SimulatedEsp
-from sim.heat_pump import HeatPump
+from sim.heat_pump import HeatPump, SimCanFrame
 
 TV = "sensor.daikin_can_tv"
 TV_REGISTER = (0xFA, 0xC0, 0xFC)
@@ -153,6 +153,33 @@ async def test_panel_change_is_heard(
     await _run_bus(hass, freezer, 0.4)
     assert _state(hass, OPERATING_MODE) == "summer"
     assert _requested(can_esp, (0xFA, 0x01, 0x12)) == requests
+
+
+async def test_backup_heater_power(
+    hass: HomeAssistant,
+    can_esp: SimulatedEsp,
+    heat_pump: HeatPump,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The controller sends the power of the backup heater in W, shown in kW."""
+    register = (0xFA, 0xC0, 0xF9)
+    power = "sensor.daikin_can_backup_heater_power"
+    await _setup(hass, can_esp)
+    await _run_bus(hass, freezer, FULL_POLL)
+    assert _state(hass, power) == "3.0"
+    # an answer to another participant arrives without a request
+    assert can_esp.can is not None
+    requests = _requested(can_esp, register)
+    can_esp.can.inject(
+        SimCanFrame(can_id=0x180, data=bytes.fromhex("22 0A FA C0 F9 00 00"))
+    )
+    await _run_bus(hass, freezer, 0.4)
+    assert _state(hass, power) == "0.0"
+    assert _requested(can_esp, register) == requests
+    # a controller without the value
+    heat_pump.set_can(0x180, register, b"\x80\x00")
+    await _run_bus(hass, freezer, 32)
+    assert _state(hass, power) == STATE_UNKNOWN
 
 
 async def test_unanswered_register_does_not_block(

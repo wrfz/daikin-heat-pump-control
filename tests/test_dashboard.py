@@ -237,6 +237,9 @@ async def test_entities_can_first(
     assert entities["tr_uart"] == _entity_id(hass, "uart", "tr")
     assert entities["thermal_power"] == _entity_id(hass, "can", "thermal_power")
     assert entities["fan_speed"] == _entity_id(hass, "uart", "fan_speed")
+    assert entities["backup_heater_power"] == _entity_id(
+        hass, "can", "backup_heater_power"
+    )
     # COP and EER with the estimated electric power of UART
     assert entities["cop"] == _entity_id(hass, "can", "cop")
     assert entities["eer_raw"] == _entity_id(hass, "can", "eer_raw")
@@ -323,12 +326,15 @@ async def test_entities_external_and_info(
         can=can_esp,
         options={
             "external_electric_power": "sensor.meter",
+            "external_backup_heater_power": "sensor.heater_meter",
             "external_room_setpoint": "",
             "info_rows": ["thermal_power", "cop", "error_code"],
         },
     )
     result = await _entities(hass, hass_ws_client)
     assert result["entities"]["electric_power"] == "sensor.meter"
+    # a measured power wins over the value of the controller
+    assert result["entities"]["backup_heater_power"] == "sensor.heater_meter"
     assert result["entities"]["cop"] == "sensor.daikin_heat_pump_cop"
     assert "room_setpoint" not in result["entities"]
     # an entry of version 1.1 gets the new rows (diagnosis, room thermostat);
