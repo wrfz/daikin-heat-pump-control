@@ -269,6 +269,7 @@ def test_profiles() -> None:
         "ERGA06EAV3",
         "ERGA08EAV3H",
         "ERGA08DAV3",
+        "ERLQ016CAV3",
         "RRLQ008BAV3",
     ):
         unit = OUTDOOR_UNIT_PROFILES[model]
@@ -314,6 +315,9 @@ def test_profiles() -> None:
         "Rotex (R410A) · 14 kW · 230 V · RDLQ014AA6V3"
     )
     assert outdoor_unit("ERGA04EAV3").refrigerant is Refrigerant.R32
+    assert OUTDOOR_UNIT_PROFILES["ERLQ016CAV3"].label == (
+        "Daikin Altherma LT (R410A) · 16 kW · 230 V · ERLQ016CAV3"
+    )
 
 
 def test_entities_per_profile() -> None:
@@ -366,6 +370,7 @@ def test_indoor_protocol() -> None:
     """Only indoor units with logs have a protocol."""
     assert indoor_protocol("141532") == "i"
     assert indoor_protocol("EHSX16P50BB") == "i"
+    assert indoor_protocol("EHSXB016P50A") == "i"
     assert indoor_protocol("141575-01") == "i"
     assert indoor_protocol("141533") == "i"
     assert indoor_protocol("141574-01") == "i"
@@ -433,6 +438,7 @@ def test_outdoor_pipes() -> None:
         ("ERGA08EAV3", 1.61),
         ("RRLQ011CAW1", 4.85),  # 7.0 A per phase * √3 * 400 V
         ("ERLQ016CAW1", 4.85),
+        ("ERLQ016CAV3", 1.61),
     ],
 )
 def test_inverter_power(model: str, power: float) -> None:

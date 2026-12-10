@@ -12,7 +12,7 @@ logic runs in Home Assistant.
 - CAN: about 110 values of the RoCon (temperatures, flow, pressure, operating mode, error code,
   settings, energy counters); settings can be written (number, select, switch).
 - UART: values of the refrigerant circuit (compressor, fan, expansion valve, pressures, superheat,
-  subcooling); protocol I or S from the indoor unit or detected automatically; 13 outdoor units.
+  subcooling); protocol I or S from the indoor unit or detected automatically; 14 outdoor units.
 - Computed values: thermal power, spread, deltas, smoothed values; system diagnosis
   (valves, spread, flow); optimized defrosting; button for a hot water run.
 - Panel "Heat pump" in the sidebar and card `custom:daikin-heat-pump-card` with the schematic of the

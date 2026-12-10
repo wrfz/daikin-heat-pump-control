@@ -644,6 +644,7 @@ async def test_options_polling_intervals(
         "RHSX08P50D",
         "EHSX08P50DA3",
         "EHSX16P50BB",
+        "EHSXB016P50A",
     ]
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],

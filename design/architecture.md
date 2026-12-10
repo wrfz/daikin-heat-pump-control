@@ -179,7 +179,7 @@ Config-Flow (ein Eintrag):
      die Bridge-Firmware meldet (Abschnitt 9).
 3. Je Bus: kein Fund → Bus aus; genau ein Fund → vorausgewählt; mehrere → Auswahl. Der Nutzer kann
    einen Bus abwählen. Ein Knoten mit beiden Bussen wird für beide vorausgewählt.
-4. UART: Außengerät wählen (13 Modelle, bestimmt Lüfterfaktor, Kältemittel R32/R410A, Lage von
+4. UART: Außengerät wählen (14 Modelle, bestimmt Lüfterfaktor, Kältemittel R32/R410A, Lage von
    Kältemitteldruck und Sättigungstemperatur) und, wenn in der Liste, das Innengerät (6.2.1). Das
    Protokoll wird hier nicht gefragt (6.2).
 
@@ -473,7 +473,7 @@ verwendet, wenn eingeschickte Logs sie belegen.
     (`RHSX08P50D`, `EHSX16P50BB`); beschriftet mit Marke, Generation, Ausführung, Speicher und
     Schlüssel. Aufgenommen werden nur Geräte, deren Typenschild vorliegt; Generationen laut den
     Rotex-Handbüchern. Je Gerät optional das UART-Protokoll (`i`/`s`), sobald Logs des Geräts es
-    belegen (heute I: `141532`, `141533`, `141574-01`, `141575-01`, `EHSX16P50BB`); es bestimmt das
+    belegen (heute I: `141532`, `141533`, `141574-01`, `141575-01`, `EHSX16P50BB`, `EHSXB016P50A`); es bestimmt das
     Protokoll (6.2). Je Gerät, ob es die Abtauoptimierung hat (HPSU compact V4/V5; siehe
     Abtauoptimierung). Je Gerät optional der Schritt von T-WW-Soll 1–3, sobald ein Log des Geräts
     einen feineren Wert zeigt (heute `RHSX08P50D`: 0,5 °C); ohne Angabe 1 °C (siehe Plattformen).

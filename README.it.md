@@ -13,7 +13,7 @@ logica gira in Home Assistant.
   codice di errore, impostazioni, contatori di energia); le impostazioni si possono scrivere (number,
   select, switch).
 - UART: valori del circuito frigorifero (compressore, ventilatore, valvola di espansione, pressioni,
-  surriscaldamento, sottoraffreddamento); protocollo I o S dall'unità interna o riconosciuto automaticamente; 13 unità
+  surriscaldamento, sottoraffreddamento); protocollo I o S dall'unità interna o riconosciuto automaticamente; 14 unità
   esterne.
 - Valori calcolati: potenza termica, salto termico, differenze, valori livellati; diagnosi
   dell'impianto (valvole, salto termico, portata); sbrinamento ottimizzato; pulsante per una produzione di acqua calda.

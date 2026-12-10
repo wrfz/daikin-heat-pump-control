@@ -153,6 +153,14 @@ INDOOR_UNITS: Final[tuple[IndoorUnit, ...]] = (
         tank_litres=477,
         protocol="i",
     ),
+    IndoorUnit(
+        model="EHSXB016P50A",
+        brand="Daikin",
+        type="16 kW",
+        generation="Altherma",
+        tank_litres=477,
+        protocol="i",
+    ),
 )
 
 INDOOR_UNITS_BY_MODEL: Final[dict[str, IndoorUnit]] = {

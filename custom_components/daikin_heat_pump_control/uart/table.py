@@ -828,6 +828,13 @@ OUTDOOR_UNIT_PROFILES: Final[dict[str, OutdoorUnit]] = {
             fan_factor=100.0,
             pressure_side=PressureSide.LOW,
         ),
+        # Single phase variant of the ERLQ016CAW1, no recording yet.
+        _unit(
+            "ERLQ016CAV3",
+            _UNCONFIRMED,
+            series=ALTHERMA_LT,
+            fan_factor=100.0,
+        ),
         *(
             _unit(model, _ERGA_E, series=ALTHERMA_3_R, refrigerant=Refrigerant.R32)
             for model in ("ERGA04EAV3", "ERGA06EAV3", "ERGA08EAV3H")
