@@ -55,6 +55,8 @@ body:
       label: Diagnostics, screenshots
       description: |
         Optional. Attach the file from *Download diagnostics* on the integration, screenshots or
-        a recording from the Daikin Debugger. Not needed: excerpts of the source code.
+        a recording from the Daikin Debugger
+        ([how to record](https://github.com/wrfz/daikin-heat-pump-control/blob/main/docs/debugger.md)).
+        Not needed: excerpts of the source code.
         Before uploading, remove what you do not want to make public, e.g. serial numbers,
         names, addresses or the names of your network.

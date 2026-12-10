@@ -98,6 +98,8 @@ Zahnrad (Admins).
   Protokoll (I oder S) in den Optionen unter *Protokoll (UART)*.
 - **Diagnose**: *Diagnose herunterladen* an der Integration enthält den Zustand der Bridges, die
   letzten Frames und die Werte.
+- **Log für ein Issue**: mit dem Daikin Debugger aufzeichnen und anhängen, siehe
+  [Daikin Debugger](docs/debugger.de.md).
 
 ## Entwicklung
 

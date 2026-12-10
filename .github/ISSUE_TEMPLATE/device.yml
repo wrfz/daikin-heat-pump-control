@@ -43,9 +43,8 @@ body:
     attributes:
       label: Recording
       description: |
-        Turn on *Debug panel in the sidebar* in the options (Dashboard), open the Daikin Debugger
-        and start a recording with the goals "30 min heating", "Hot water run" and "Defrost".
-        The instance must be the master. Attach the downloaded file.
+        Record 24 h with the Daikin Debugger and attach the downloaded file. How:
+        [Daikin Debugger](https://github.com/wrfz/daikin-heat-pump-control/blob/main/docs/debugger.md).
   - type: textarea
     id: notes
     attributes:

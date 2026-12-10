@@ -98,6 +98,8 @@ l'icona dell'ingranaggio (amministratori).
   protocollo (I o S) nelle opzioni in *Protocollo (UART)*.
 - **Diagnostica**: *Scarica diagnostica* sull'integrazione contiene lo stato dei bridge, gli ultimi
   frame e i valori.
+- **Log per una issue**: registrarlo con il Daikin Debugger e allegarlo, vedi
+  [Daikin Debugger](docs/debugger.it.md).
 
 ## Sviluppo
 
