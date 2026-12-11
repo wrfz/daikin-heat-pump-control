@@ -503,7 +503,8 @@ svg[data-bg="off"] #background{display:none}
 @keyframes blink{0%,100%{stroke-opacity:.2}50%{stroke-opacity:1}}
 .bub{transform-box:fill-box;transform-origin:center;animation:bub 14.7s linear infinite;fill-opacity:0}
 @keyframes bub{0%{transform:translateX(0) scale(1);fill-opacity:0}8%{fill-opacity:.9}100%{transform:translateX(-98px) scale(5.333);fill-opacity:0}}
-[data-state="off"] *,[data-state="unknown"] *{animation-play-state:paused}
+/* important: later rules with the animation shorthand would set it back to running */
+[data-state="off"] *,[data-state="unknown"] *{animation-play-state:paused !important}
 /* animations: false in the card config freezes everything */
 svg[data-animations="off"] *{animation-play-state:paused !important}
 
