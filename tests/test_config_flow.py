@@ -567,6 +567,8 @@ async def test_options_protocol_from_indoor_unit(
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    # the options reload the entry: wait for it before the test ends
+    await hass.async_block_till_done()
     assert entry.options["uart_protocol"] == "auto"
 
 
@@ -606,6 +608,8 @@ async def test_options_polling_intervals(
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    # the options reload the entry: wait for it before the test ends
+    await hass.async_block_till_done()
     assert entry.options == {
         "scan_interval": 60,
         "interval_setting": 300,
@@ -672,6 +676,8 @@ async def test_options_drop_type_plate_texts(
         {"polling": {}, "error_checks": {}, "instances": {}, "devices": {}},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    # the options reload the entry: wait for it before the test ends
+    await hass.async_block_till_done()
     assert "indoor_model" not in entry.options
     assert "outdoor_model" not in entry.options
 
@@ -713,6 +719,8 @@ async def test_options_keep_units_no_longer_listed(
         {"uart": {}, "instances": {}, "devices": {"indoor_unit": "999999"}},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    # the options reload the entry: wait for it before the test ends
+    await hass.async_block_till_done()
     assert entry.options["indoor_unit"] == "999999"
     assert entry.options["outdoor_unit"] == "XXLQ099ZZV3"
 

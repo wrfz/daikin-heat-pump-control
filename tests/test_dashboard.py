@@ -620,6 +620,8 @@ async def test_options_bus_keeps_dashboard(
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    # the options reload the entry: wait for it before the test ends
+    await hass.async_block_till_done()
     assert entry.options["external_electric_power"] == "sensor.meter"
     assert entry.options["show_panel"] is False
     assert entry.options["scan_interval"] == 20
