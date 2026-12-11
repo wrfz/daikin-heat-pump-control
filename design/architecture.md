@@ -854,16 +854,15 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
   - Externe Werte (elektrische Leistung, Raum-Ist, Raum-Soll, Heißgas am Kondensator,
     Heizstab-Leistung; eine gewählte Entity hat Vorrang vor `backup_heater_power` von CAN): Options-Flow, Schritt „Dashboard“, Abschnitt „Werte aus anderen Entities“,
     je Wert ein Entity-Selector (Domain und Geräteklasse eingeschränkt). Reihenfolge des Schritts:
-    Panel, Debug-Panel, „COP anzeigen“, Anzeige „Spreizung, thermische Leistung und COP“, die drei
+    Panel, Debug-Panel, „COP anzeigen“, die drei
     Schalter „beide Busse zeigen“ (nur mit beiden Bussen), Abschnitt „Werte aus anderen Entities“,
     Info-Box.
-  - Anzeige der geglätteten Werte (`smoothing`: `smoothed` Standard, `instant`, `both`; geliefert in
-    `entities` als `smoothing`): gilt für Spreizung, thermische Leistung, COP und EER. `instant`
-    zeigt den Momentanwert (`…_raw`, ohne ihn den geglätteten). `both`: Momentanwert wie bei
-    `instant`, dazu der geglättete mit „~“ – im Kasten Spreizung als zweite Zeile (Wert-ID
-    `temperature_spread_second`, Markierung „~“ in der Tag-Spalte), in einer Zeile der Info-Box
-    dahinter („COP: 3,9 · ~3,7“, „Therm. Leistung: 4,0 · ~4,2 kW“, gemeinsame Einheit einmal). Die
-    zusammengelegte Zeile „Leistung: … / … kW“ zeigt nur einen Wert.
+  - Spreizung, thermische Leistung, COP und EER: das Schaubild zeigt immer den Momentanwert
+    (`…_raw`); ohne ihn (Entity deaktiviert) den geglätteten mit „~“ davor („~3,5 K“, „COP: ~3,7“).
+    Ein Klick öffnet das More-Info des geglätteten Werts, ohne ihn das des gezeigten; in der Zeile
+    „Leistung: … / … kW“ gilt das für die thermische Leistung, die elektrische öffnet sich selbst.
+    Die frühere Option `smoothing` (geglättet / Momentanwert / beides) entfernt die Migration auf
+    Minor-Version 5.
   - Elektrische Leistung: die gewählte externe Entity, sonst die Inverter-Leistung von UART (6.2,
     geschätzt); ohne beide keine.
   - COP: die Entities `cop`/`cop_raw` der Wasserseite (6.3); beim Kühlen (Betriebszustand `cooling`)
@@ -872,7 +871,7 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
     „COP anzeigen“ (`show_cop`, Standard an): an steht der COP in der Info-Box fest nach der Leistung
     (nach der letzten gewählten Zeile von thermischer und elektrischer Leistung, ohne beide am Ende);
     in der Auswahl der Info-Box gibt es ihn nicht. Ohne elektrische Leistung keine COP-Zeile. Ein
-    Klick öffnet die gezeigte COP- bzw. EER-Entity. Ältere Einträge (Minor-Version 4): Option `external_cop`
+    Klick öffnet die geglättete COP- bzw. EER-Entity. Ältere Einträge (Minor-Version 4): Option `external_cop`
     entfällt; `show_cop` an, wenn der COP unter den Zeilen der Info-Box stand (oder keine Zeilen
     gespeichert waren), sonst aus; `cop` fällt aus den Zeilen. Raum-Ist und Raum-Soll nehmen auch ein Thermostat (`climate`): das
     Dashboard zeigt dann dessen Attribut `current_temperature` bzw. `temperature` (bei `heat_cool`

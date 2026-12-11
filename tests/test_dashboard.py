@@ -77,19 +77,14 @@ def test_bus_keys_exist() -> None:
 
 
 # Values shown in the row of another value: the instant values and the EER
-# (row of the COP while cooling); the smoothed spread next to the instant one
-# has a row of its own.
+# (row of the COP while cooling).
 OTHER_ROW = {"temperature_spread_raw", "thermal_power_raw", "cop_raw", "eer", "eer_raw"}
-SECOND_ROWS = {"temperature_spread_second"}
 
 
 @pytest.mark.parametrize("layout", LAYOUTS, ids=lambda path: path.name)
 def test_layout_value_ids(layout: Path) -> None:
     """Each layout uses every value ID and no other."""
-    assert (
-        _svg_value_ids(layout.read_text(encoding="utf-8"))
-        == (VALUE_IDS - OTHER_ROW) | SECOND_ROWS
-    )
+    assert _svg_value_ids(layout.read_text(encoding="utf-8")) == VALUE_IDS - OTHER_ROW
 
 
 def test_layouts_present() -> None:
@@ -117,15 +112,23 @@ def test_info_rows_with() -> None:
 async def test_migration_of_the_info_rows(
     hass: HomeAssistant, can_esp: SimulatedEsp
 ) -> None:
-    """Version 1.1 gets the new rows, the COP becomes a switch; newer are not set up."""
+    """Older versions are migrated; newer versions are not set up.
+
+    1.1 gets the new rows, the COP becomes a switch, the choice of the
+    smoothed values goes.
+    """
     entry = daikin_entry(
         hass,
         can=can_esp,
-        options={"info_rows": ["cop", "error_code"], "external_cop": "sensor.cop"},
+        options={
+            "info_rows": ["cop", "error_code"],
+            "external_cop": "sensor.cop",
+            "smoothing": "both",
+        },
     )
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.minor_version == 4
+    assert entry.minor_version == 5
     assert entry.options == {
         "info_rows": ["room_thermostat", "error_code", "system_diagnosis"]
     }
@@ -137,6 +140,15 @@ async def test_migration_of_the_info_rows(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.options == {"info_rows": ["error_code"], "show_cop": False}
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    # version 1.4: only the choice of the smoothed values goes
+    hass.config_entries.async_update_entry(
+        entry, options={"info_rows": ["x"], "smoothing": "instant"}, minor_version=4
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.options == {"info_rows": ["x"]}
+    assert entry.minor_version == 5
     assert await hass.config_entries.async_unload(entry.entry_id)
     # already migrated: kept as it is
     hass.config_entries.async_update_entry(entry, options={"info_rows": ["x"]})
@@ -535,7 +547,6 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
         "show_panel",
         "show_debug_panel",
         "show_cop",
-        "smoothing",
         "external",
         "info_rows",
     ]
@@ -556,7 +567,6 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
             "show_panel": False,
             "show_debug_panel": True,
             "show_cop": False,
-            "smoothing": "both",
             "external": {"external_electric_power": "sensor.heat_pump_power"},
             "info_rows": ["thermal_power", "error_code"],
         },
@@ -568,7 +578,6 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
         "show_panel": False,
         "show_debug_panel": True,
         "show_cop": False,
-        "smoothing": "both",
         "external_electric_power": "sensor.heat_pump_power",
         "info_rows": ["thermal_power", "error_code"],
     }
@@ -584,7 +593,6 @@ async def test_options_dashboard(hass: HomeAssistant, can_esp: SimulatedEsp) -> 
     assert defaults["info_rows"] == ["thermal_power", "error_code"]
     assert defaults["show_panel"] is False
     assert defaults["show_debug_panel"] is True
-    assert defaults["smoothing"] == "both"
     suggested = {
         str(key): (key.description or {}).get("suggested_value")
         for key in result["data_schema"].schema["external"].schema.schema

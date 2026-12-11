@@ -9,16 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .const import (
-    CONF_EXTERNAL_PREFIX,
-    CONF_INFO_ROWS,
-    CONF_SHOW_COP,
-    CONF_SMOOTHING,
-    DEFAULT_SMOOTHING,
-    DOMAIN,
-    SMOOTHING_OPTIONS,
-    Bus,
-)
+from .const import CONF_EXTERNAL_PREFIX, CONF_INFO_ROWS, CONF_SHOW_COP, DOMAIN, Bus
 from .entity import bus_unique_id
 from .water import TR, TV, TVBH, WaterDisplay
 
@@ -197,12 +188,6 @@ def shown_info_rows(options: Mapping[str, Any]) -> list[str]:
     powers = [index for index, row in enumerate(rows) if row in POWER_ROWS]
     at = powers[-1] + 1 if powers else len(rows)
     return [*rows[:at], COP, *rows[at:]]
-
-
-def smoothing(options: Mapping[str, Any]) -> str:
-    """Return which values of spread, thermal power, COP and EER are shown."""
-    value = options.get(CONF_SMOOTHING)
-    return value if value in SMOOTHING_OPTIONS else DEFAULT_SMOOTHING
 
 
 def info_rows_with(rows: list[Any], row: str, after: str) -> list[Any]:

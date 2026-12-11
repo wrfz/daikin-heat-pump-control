@@ -74,9 +74,8 @@ nœud par hôte, port et clé API.
 
 - **Bus et interrogation** : intervalle d'interrogation (global et par groupe), décalages et limites
   du diagnostic de l'installation, unité extérieure et protocole UART.
-- **Tableau de bord** : panneau dans la barre latérale oui/non, COP oui/non, valeurs lissées,
-  instantanées ou les deux, valeurs externes (puissance électrique, température ambiante, …) et les
-  lignes de l'encadré d'informations.
+- **Tableau de bord** : panneau dans la barre latérale oui/non, COP oui/non, valeurs externes
+  (puissance électrique, température ambiante, …) et les lignes de l'encadré d'informations.
 
 ## Tableau de bord
 

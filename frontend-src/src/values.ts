@@ -107,7 +107,6 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
   condensing_temperature: CIRCUIT_SIDE,
   refrigerant_high_pressure: CIRCUIT_SIDE,
   temperature_spread: ONE,
-  temperature_spread_second: ONE,
   tv: ONE,
   target_supply_temperature: ONE,
   water_pressure: ONE,
@@ -139,8 +138,8 @@ export const VALUES: Readonly<Record<string, ValueSpec>> = {
 
 /**
  * Values with a smoothed entity and an instant one (`<value>_raw`). The
- * dashboard shows one of them or both (data.smoothing); `<value>_second` is
- * the smoothed value next to the instant one.
+ * dashboard shows the instant one, the smoothed one marked with "~" while the
+ * instant one is missing; a click opens the smoothed one.
  */
 export const SMOOTHED_VALUES: readonly string[] = [
   "temperature_spread",
@@ -148,8 +147,7 @@ export const SMOOTHED_VALUES: readonly string[] = [
   "cop",
   "eer",
 ];
-export const SECOND = "_second";
-/** Mark of the smoothed value next to the instant one. */
+/** Mark of a smoothed value shown instead of the instant one. */
 export const SMOOTHED_MARK = "~";
 
 /** State of the error code without an error. */

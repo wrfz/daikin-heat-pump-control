@@ -72,8 +72,8 @@ API key.
 
 - **Bus and polling**: polling interval (global and per group), offsets and limits of the system
   diagnosis, outdoor unit and UART protocol.
-- **Dashboard**: panel in the sidebar on/off, COP on/off, smoothed values, instant values or both,
-  external values (electric power, room temperature, …) and the rows of the info box.
+- **Dashboard**: panel in the sidebar on/off, COP on/off, external values (electric power, room
+  temperature, …) and the rows of the info box.
 
 ## Dashboard
 

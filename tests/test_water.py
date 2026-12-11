@@ -171,7 +171,6 @@ async def test_water_step_only_with_both_buses(
         "show_panel",
         "show_debug_panel",
         "show_cop",
-        "smoothing",
         "flow_show_other",
         "return_show_other",
         "tvbh_show_other",

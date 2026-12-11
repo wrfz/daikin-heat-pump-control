@@ -139,9 +139,9 @@ CONF_SHOW_DEBUG_PANEL: Final = "show_debug_panel"
 CONF_INFO_ROWS: Final = "info_rows"
 CONF_SHOW_COP: Final = "show_cop"
 # Spread, thermal power, COP and EER: the smoothed value, the instant value or both.
+# Option of earlier versions (which values of spread, power, COP and EER the
+# dashboard shows), removed by the migration to minor version 5.
 CONF_SMOOTHING: Final = "smoothing"
-SMOOTHING_OPTIONS: Final = ("smoothed", "instant", "both")
-DEFAULT_SMOOTHING: Final = "smoothed"
 CONF_EXTERNAL_PREFIX: Final = "external_"
 PANEL_URL_PATH: Final = "daikin-heat-pump"
 PANEL_ICON: Final = "mdi:heat-pump"

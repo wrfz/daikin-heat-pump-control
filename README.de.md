@@ -75,8 +75,8 @@ du auch über Host, Port und API-Schlüssel eingeben.
 
 - **Bus und Abfrage**: Abfrageintervall (global und je Gruppe), Offsets und Grenzwerte der
   Anlagendiagnose, Außengerät und UART-Protokoll.
-- **Dashboard**: Panel in der Seitenleiste an/aus, COP an/aus, geglättete Werte, Momentanwerte oder
-  beide, externe Werte (elektrische Leistung, Raumtemperatur, …) und die Zeilen der Info-Box.
+- **Dashboard**: Panel in der Seitenleiste an/aus, COP an/aus, externe Werte (elektrische Leistung,
+  Raumtemperatur, …) und die Zeilen der Info-Box.
 
 ## Dashboard
 

@@ -43,8 +43,6 @@ export interface DashboardData {
   info: string[];
   /** Bus of each row of flow and return ("can"/"uart"), named left of the value. */
   buses?: Record<string, string>;
-  /** Spread, thermal power, COP and EER: smoothed, instant value or both. */
-  smoothing?: "smoothed" | "instant" | "both";
 }
 
 /** Whether this instance controls the bridges (WebSocket `master/subscribe`). */

@@ -32,6 +32,7 @@ from .const import (
     CONF_OUTDOOR_UNIT,
     CONF_SHOW_COP,
     CONF_SHOW_DEBUG_PANEL,
+    CONF_SMOOTHING,
     CONF_UART_DETECTED_PROTOCOL,
     CONF_UART_PROTOCOL,
     CONF_WATER_DISPLAY_APPLIED,
@@ -589,6 +590,11 @@ async def async_migrate_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> 
                 options[CONF_SHOW_COP] = False  # shown by default
             options[CONF_INFO_ROWS] = [row for row in rows if row != COP]
         hass.config_entries.async_update_entry(entry, options=options, minor_version=4)
+    if entry.minor_version < 5:
+        # the dashboard always shows the instant values of spread, power, COP and EER
+        options = dict(entry.options)
+        options.pop(CONF_SMOOTHING, None)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=5)
     return True
 
 

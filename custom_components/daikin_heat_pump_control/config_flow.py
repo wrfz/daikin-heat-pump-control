@@ -65,7 +65,6 @@ from .const import (
     CONF_SHOW_COP,
     CONF_SHOW_DEBUG_PANEL,
     CONF_SHOW_PANEL,
-    CONF_SMOOTHING,
     CONF_TR_OFFSET,
     CONF_TV_OFFSET,
     CONF_TVBH_OFFSET,
@@ -81,18 +80,11 @@ from .const import (
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
     PROJECT_NAME_PATTERN,
-    SMOOTHING_OPTIONS,
     Bus,
     UartProtocol,
 )
 from .coordinator import group_option
-from .dashboard import (
-    EXTERNAL_VALUES,
-    INFO_VALUES,
-    external_option,
-    info_rows,
-    smoothing,
-)
+from .dashboard import EXTERNAL_VALUES, INFO_VALUES, external_option, info_rows
 from .indoor import indoor_protocol, indoor_unit_choices
 from .uart.table import outdoor_unit_choices
 from .water import SOURCED, WaterDisplay, water_display
@@ -289,7 +281,7 @@ class DaikinConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Daikin Heat Pump Control."""
 
     VERSION = 1
-    MINOR_VERSION = 4
+    MINOR_VERSION = 5
 
     def __init__(self) -> None:
         """Initialize the flow."""
@@ -893,13 +885,6 @@ def _panels_schema(options: Mapping[str, Any]) -> dict[Any, Any]:
         probatio.Required(
             CONF_SHOW_COP, default=options.get(CONF_SHOW_COP, True)
         ): BooleanSelector(),
-        probatio.Required(CONF_SMOOTHING, default=smoothing(options)): SelectSelector(
-            SelectSelectorConfig(
-                options=list(SMOOTHING_OPTIONS),
-                mode=SelectSelectorMode.LIST,
-                translation_key=CONF_SMOOTHING,
-            )
-        ),
     }
 
 

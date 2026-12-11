@@ -1405,15 +1405,13 @@
           "flow_show_other": "Mandata (TV): mostra entrambi i bus",
           "return_show_other": "Ritorno (TR): mostra entrambi i bus",
           "tvbh_show_other": "Mandata riscaldatore (TVBH): mostra entrambi i bus",
-          "show_cop": "Mostra COP",
-          "smoothing": "Delta termico, potenza termica e COP"
+          "show_cop": "Mostra COP"
         },
         "data_description": {
           "info_rows": "Righe del riquadro nell'ordine della selezione.",
           "show_debug_panel": "Mostra il debugger con la comunicazione CAN e UART come pagina nella barra laterale (solo amministratori).",
           "show_panel": "Mostra la dashboard della pompa di calore come pagina nella barra laterale.",
-          "show_cop": "Mostra il COP (potenza termica ÷ elettrica, EER in raffrescamento) nel riquadro informazioni mentre il compressore funziona in modo stabile.",
-          "smoothing": "Quali valori mostra la dashboard: livellati, il valore istantaneo o entrambi (valore istantaneo, livellato con ~)."
+          "show_cop": "Mostra il COP (potenza termica ÷ elettrica, EER in raffrescamento) nel riquadro informazioni mentre il compressore funziona in modo stabile."
         },
         "description": "Valori da altre entità e righe del riquadro informazioni, per il pannello e ogni scheda. La sorgente di mandata e ritorno si imposta in mandata e ritorno.",
         "title": "Dashboard",
@@ -1475,13 +1473,6 @@
         "electric_power": "Potenza elettrica",
         "room_temperature": "Temperatura ambiente",
         "room_setpoint": "Temperatura ambiente impostata"
-      }
-    },
-    "smoothing": {
-      "options": {
-        "smoothed": "Livellato",
-        "instant": "Valore istantaneo",
-        "both": "Entrambi"
       }
     },
     "time_program": {

@@ -13,7 +13,6 @@ import {
   LABEL_FONT_SIZE,
   DIAGNOSIS_OK,
   NO_ERROR,
-  SECOND,
   SMOOTHED_MARK,
   SMOOTHED_VALUES,
   VALUES,
@@ -54,8 +53,6 @@ interface Shown {
   entity: HassEntity;
   /** Second value of an info pair, shown in the same row. */
   partner?: { value: string; entity: HassEntity; label: string };
-  /** Smoothed value next to the instant one (info box). */
-  second?: HassEntity;
 }
 
 interface Leader {
@@ -205,6 +202,8 @@ export class Schema {
   private readonly reverse: RunRule | undefined;
   // The heat pump cools: the row of the COP shows the EER.
   private cooling = false;
+  // The entity of a value of the last update (smoothed ones by smoothedState).
+  private entityState: (id: string) => HassEntity | undefined = () => undefined;
 
   constructor(
     source: string,
@@ -466,9 +465,8 @@ export class Schema {
     this.cooling =
       entityState("mode_of_operating")?.state === "cooling" &&
       entityState(EER) !== undefined;
-    const smoothing = data.smoothing ?? "smoothed";
-    const stateOf = (id: string) =>
-      shownState(id, entityState, smoothing, this.cooling);
+    this.entityState = entityState;
+    const stateOf = (id: string) => shownState(id, entityState, this.cooling);
     for (const group of this.groups)
       this.updateGroup(group, hass, data, stateOf, reversed);
     this.updateRunMap(stateOf);
@@ -513,8 +511,6 @@ export class Schema {
         visible
           .filter((item) => rank(item.value) >= 0)
           .sort((a, b) => rank(a.value) - rank(b.value)),
-      ).map((item) =>
-        item.partner ? item : { ...item, second: stateOf(item.value + SECOND) },
       );
     }
     show(group.element, visible.length > 0);
@@ -525,11 +521,7 @@ export class Schema {
       show(row.text, shown);
       show(row.word, shown);
       show(row.divider, shown);
-      const tag =
-        shown && row.value
-          ? (data.buses?.[row.value] ??
-            (row.value.endsWith(SECOND) ? SMOOTHED_MARK : ""))
-          : "";
+      const tag = shown && row.value ? (data.buses?.[row.value] ?? "") : "";
       if (row.tag) {
         const text = tag.toUpperCase();
         if (row.tag.textContent !== text) row.tag.textContent = text;
@@ -542,7 +534,7 @@ export class Schema {
     group.shift = tagged ? 0 : (group.tagShift ?? 0);
 
     let bottom = group.top;
-    visible.forEach(({ row, value, entity, partner, second }, index) => {
+    visible.forEach(({ row, value, entity, partner }, index) => {
       const y = group.slots[index] ?? num(row.rect, "y");
       setAttr(row.rect, "y", String(y));
       if (row.divider) {
@@ -553,7 +545,6 @@ export class Schema {
       if (row.text)
         this.updateText(group, row, row.text, value, y, hass, entity, {
           partner,
-          second,
         });
       if (row.tag)
         setAttr(
@@ -687,7 +678,7 @@ export class Schema {
     y: number,
     hass: HomeAssistant,
     entity: HassEntity,
-    { partner, second }: Pick<Shown, "partner" | "second"> = {},
+    { partner }: Pick<Shown, "partner"> = {},
   ): void {
     if (group.spec.info && partner) {
       this.updatePair(group, row, text, y, hass, { value, entity }, partner);
@@ -704,14 +695,8 @@ export class Schema {
     }
     // An error of the controller and a finding of the diagnosis show in red.
     state = this.valueState(value, entity, state);
-    if (group.spec.info) {
-      formatted.text += waiting(value, entity);
-      if (second && numericState(entity) !== undefined) {
-        const smoothed = formatValue(hass, second, spec);
-        if (numericState(second) !== undefined)
-          formatted.text = withSmoothed(formatted.text, smoothed.text);
-      }
-    }
+    formatted.text = this.marked(value, entity, formatted.text);
+    if (group.spec.info) formatted.text += waiting(value, entity);
     const label = value === COP && this.cooling ? EER : value;
     const content =
       group.spec.info && !spec.press
@@ -761,7 +746,7 @@ export class Schema {
         removeAttr(text, "data-press");
       }
     } else {
-      setAttr(text, "data-entity", entity.entity_id);
+      setAttr(text, "data-entity", this.opens(value, entity).entity_id);
     }
     setAttr(text, "cursor", "pointer");
     setAttr(text, "data-state", state);
@@ -781,6 +766,21 @@ export class Schema {
       removeAttr(text, "fill");
     }
     if (group.spec.info) this.ellipsis(group, row, text);
+  }
+
+  /** The entity a click on a value opens: the smoothed one, if there is one. */
+  private opens(value: string, shown: HassEntity): HassEntity {
+    return smoothedState(value, this.entityState, this.cooling) ?? shown;
+  }
+
+  /** A smoothed value shown instead of the missing instant one starts with "~". */
+  private marked(value: string, shown: HassEntity, text: string): string {
+    const name = this.cooling && value === COP ? EER : value;
+    return SMOOTHED_VALUES.includes(name) &&
+      this.entityState(`${name}_raw`) === undefined &&
+      numericState(shown) !== undefined
+      ? `${SMOOTHED_MARK}${text}`
+      : text;
   }
 
   /**
@@ -803,8 +803,8 @@ export class Schema {
         VALUES[value] ?? { digits: 1 },
       );
       return {
-        entity,
-        text: formatted.text,
+        entity: this.opens(value, entity),
+        text: this.marked(value, entity, formatted.text),
         state: this.valueState(value, entity, formatted.state),
       };
     });
@@ -1047,25 +1047,27 @@ const EER = "eer";
 
 /**
  * The entity a value ID shows. Values with a smoothed and an instant entity
- * show the smoothed one, the instant one ("instant") or the instant one with
- * the smoothed one as `<value>_second` ("both"); the COP is the EER while
- * cooling.
+ * show the instant one, the smoothed one while the instant one is missing;
+ * the COP is the EER while cooling.
  */
 export function shownState(
   id: string,
   entityState: (id: string) => HassEntity | undefined,
-  smoothing: string,
   cooling: boolean,
 ): HassEntity | undefined {
-  const second = id.endsWith(SECOND);
-  let value = second ? id.slice(0, -SECOND.length) : id;
-  if (cooling && value === COP) value = EER;
-  if (!SMOOTHED_VALUES.includes(value))
-    return second ? undefined : entityState(value);
-  const smoothed = entityState(value);
-  const instant = entityState(`${value}_raw`);
-  if (second) return smoothing === "both" && instant ? smoothed : undefined;
-  return smoothing === "smoothed" ? smoothed : (instant ?? smoothed);
+  const value = cooling && id === COP ? EER : id;
+  if (!SMOOTHED_VALUES.includes(value)) return entityState(value);
+  return entityState(`${value}_raw`) ?? entityState(value);
+}
+
+/** The smoothed entity of a value with an instant one, undefined for others. */
+export function smoothedState(
+  id: string,
+  entityState: (id: string) => HassEntity | undefined,
+  cooling: boolean,
+): HassEntity | undefined {
+  const value = cooling && id === COP ? EER : id;
+  return SMOOTHED_VALUES.includes(value) ? entityState(value) : undefined;
 }
 
 /**
@@ -1083,14 +1085,6 @@ export function waiting(
   if (typeof at !== "string") return "";
   const minutes = Math.ceil((Date.parse(at) - now) / 60000);
   return Number.isFinite(minutes) && minutes > 0 ? ` · ${minutes} min` : "";
-}
-
-/** The instant value with the smoothed one: "4,2 · ~4,0 kW" (a common unit once). */
-export function withSmoothed(instant: string, smoothed: string): string {
-  const unit = smoothed.match(/ \S+$/)?.[0];
-  const head =
-    unit && instant.endsWith(unit) ? instant.slice(0, -unit.length) : instant;
-  return `${head} · ${SMOOTHED_MARK}${smoothed}`;
 }
 
 /**

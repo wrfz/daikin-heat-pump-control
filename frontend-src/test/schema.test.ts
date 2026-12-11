@@ -355,10 +355,14 @@ describe("schema", () => {
     const hass = mockHass(power, {}, { language: "de" });
     schema.update(
       hass,
-      dashboard({ ...ENTITIES, electric_power: "sensor.el" }, [
-        "thermal_power",
-        "electric_power",
-      ]),
+      dashboard(
+        {
+          ...ENTITIES,
+          thermal_power_raw: "sensor.power",
+          electric_power: "sensor.el",
+        },
+        ["thermal_power", "electric_power"],
+      ),
     );
     expect(byId(schema, "therm_leistung_value_text").textContent).toBe(
       "Leistung: 2,1 / 0,6 kW",
@@ -395,8 +399,9 @@ describe("schema", () => {
       );
       return byId(schema, "cop_value_text");
     };
+    // only the smoothed COP: shown marked with "~"
     const text = cop("3.46");
-    expect(text.textContent).toBe("COP: 3,5");
+    expect(text.textContent).toBe("COP: ~3,5");
     expect(text.getAttribute("data-entity")).toBe("sensor.cop");
     expect(cop("unknown").textContent).toBe("COP: ---");
     const at = new Date(Date.now() + 7.5 * 60000).toISOString();
@@ -404,7 +409,7 @@ describe("schema", () => {
       "COP: --- · 8 min",
     );
     const eer = cop("unknown", {}, "cooling");
-    expect(eer.textContent).toBe("EER: 4,1");
+    expect(eer.textContent).toBe("EER: ~4,1");
     expect(eer.getAttribute("data-entity")).toBe("sensor.eer");
     // without a COP entity there is no row
     const schema = new Schema(layoutSource("light"), {}, "de");
@@ -415,58 +420,74 @@ describe("schema", () => {
     expect(hidden(byId(schema, "cop_value"))).toBe(true);
   });
 
-  it("shows the smoothed values, the instant ones or both", () => {
-    const states = [
+  it("shows the instant values and opens the smoothed ones", () => {
+    const base = [
       ...STATES,
-      entity("sensor.power_raw", "4.0", { unit_of_measurement: "kW" }),
       entity("sensor.spread", "3.5", { unit_of_measurement: "K" }),
-      entity("sensor.spread_raw", "3.6", { unit_of_measurement: "K" }),
       entity("sensor.cop", "3.7"),
-      entity("sensor.cop_raw", "3.9"),
     ];
-    const entities = {
+    const smoothed = {
       ...ENTITIES,
-      thermal_power_raw: "sensor.power_raw",
       temperature_spread: "sensor.spread",
-      temperature_spread_raw: "sensor.spread_raw",
       cop: "sensor.cop",
-      cop_raw: "sensor.cop_raw",
     };
-    const render = (smoothing: "smoothed" | "instant" | "both") => {
+    const render = (states: HassEntity[], entities: Record<string, string>) => {
       const schema = new Schema(layoutSource("light"), {}, "de");
-      schema.update(mockHass(states, {}, { language: "de" }), {
-        ...dashboard(entities, ["thermal_power", "cop"]),
-        smoothing,
-      });
+      schema.update(
+        mockHass(states, {}, { language: "de" }),
+        dashboard(entities, ["thermal_power", "electric_power", "cop"]),
+      );
+      const power = byId(schema, "therm_leistung_value_text");
       return {
         spread: byId(schema, "spread_value_text").textContent,
-        second: hidden(byId(schema, "spread_second_value"))
-          ? null
-          : byId(schema, "spread_second_value_text").textContent,
-        tag: byId(schema, "spread_second_value_tag")?.textContent,
-        power: byId(schema, "therm_leistung_value_text").textContent,
+        spreadOpens: byId(schema, "spread_value_text").getAttribute(
+          "data-entity",
+        ),
+        power: power.textContent,
+        powerOpens: [...power.querySelectorAll("tspan")].map((t) =>
+          t.getAttribute("data-entity"),
+        ),
         cop: byId(schema, "cop_value_text").textContent,
+        copOpens: byId(schema, "cop_value_text").getAttribute("data-entity"),
       };
     };
-    expect(render("smoothed")).toMatchObject({
-      spread: "3,5 K",
-      second: null,
-      power: "Therm. Leistung: 4,2 kW",
-      cop: "COP: 3,7",
-    });
-    expect(render("instant")).toMatchObject({
+    // instant values shown, a click opens the smoothed ones
+    expect(
+      render(
+        [
+          ...base,
+          entity("sensor.power_raw", "4.0", { unit_of_measurement: "kW" }),
+          entity("sensor.spread_raw", "3.6", { unit_of_measurement: "K" }),
+          entity("sensor.cop_raw", "3.9"),
+          entity("sensor.electric", "1.0", { unit_of_measurement: "kW" }),
+        ],
+        {
+          ...smoothed,
+          thermal_power_raw: "sensor.power_raw",
+          temperature_spread_raw: "sensor.spread_raw",
+          cop_raw: "sensor.cop_raw",
+          electric_power: "sensor.electric",
+        },
+      ),
+    ).toEqual({
       spread: "3,6 K",
-      second: null,
-      power: "Therm. Leistung: 4,0 kW",
+      spreadOpens: "sensor.spread",
+      power: "Leistung: 4,0 / 1,0 kW",
+      powerOpens: ["sensor.power", "sensor.electric"],
       cop: "COP: 3,9",
+      copOpens: "sensor.cop",
     });
-    expect(render("both")).toEqual({
-      spread: "3,6 K",
-      second: "3,5 K",
-      tag: "~",
-      power: "Therm. Leistung: 4,0 · ~4,2 kW",
-      cop: "COP: 3,9 · ~3,7",
+    // without the instant entities: the smoothed values, marked with "~"
+    expect(render(base, smoothed)).toMatchObject({
+      spread: "~3,5 K",
+      spreadOpens: "sensor.spread",
+      cop: "COP: ~3,7",
+      copOpens: "sensor.cop",
     });
+    // the box has no second row any more
+    expect(
+      parse("light").querySelector('[id="spread_second_value"]'),
+    ).toBeNull();
   });
 
   it("drives animations and colours", () => {

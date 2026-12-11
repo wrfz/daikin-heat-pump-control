@@ -75,9 +75,8 @@ con host, porta e chiave API.
 
 - **Bus e interrogazione**: intervallo di interrogazione (globale e per gruppo), offset e limiti della
   diagnosi dell'impianto, unità esterna e protocollo UART.
-- **Dashboard**: pannello nella barra laterale sì/no, COP sì/no, valori livellati, istantanei o
-  entrambi, valori esterni (potenza elettrica, temperatura ambiente, …) e le righe del riquadro
-  informativo.
+- **Dashboard**: pannello nella barra laterale sì/no, COP sì/no, valori esterni (potenza elettrica,
+  temperatura ambiente, …) e le righe del riquadro informativo.
 
 ## Dashboard
 

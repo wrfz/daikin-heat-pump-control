@@ -1405,15 +1405,13 @@
           "flow_show_other": "Flow (TV): show both buses",
           "return_show_other": "Return (TR): show both buses",
           "tvbh_show_other": "Backup heater flow (TVBH): show both buses",
-          "show_cop": "Show COP",
-          "smoothing": "Spread, thermal power and COP"
+          "show_cop": "Show COP"
         },
         "data_description": {
           "info_rows": "Rows of the info box in the order of the selection.",
           "show_debug_panel": "Shows the debugger with the CAN and UART communication as a page in the sidebar (administrators only).",
           "show_panel": "Shows the heat pump dashboard as a page in the sidebar.",
-          "show_cop": "Shows the COP (thermal ÷ electric power, EER while cooling) in the info box while the compressor runs steadily.",
-          "smoothing": "Which values the dashboard shows: smoothed, the instant value or both (instant value, smoothed with ~)."
+          "show_cop": "Shows the COP (thermal ÷ electric power, EER while cooling) in the info box while the compressor runs steadily."
         },
         "description": "Values from other entities and the rows of the info box, used by the panel and every card. The source of flow and return is set under flow and return.",
         "title": "Dashboard",
@@ -1475,13 +1473,6 @@
         "electric_power": "Electric power",
         "room_temperature": "Room temperature",
         "room_setpoint": "Room setpoint"
-      }
-    },
-    "smoothing": {
-      "options": {
-        "smoothed": "Smoothed",
-        "instant": "Instant value",
-        "both": "Both"
       }
     },
     "time_program": {

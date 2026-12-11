@@ -1405,15 +1405,13 @@
           "flow_show_other": "Vorlauf (TV): beide Busse zeigen",
           "return_show_other": "Rücklauf (TR): beide Busse zeigen",
           "tvbh_show_other": "Vorlauf Backup-Heater (TVBH): beide Busse zeigen",
-          "show_cop": "COP anzeigen",
-          "smoothing": "Spreizung, thermische Leistung und COP"
+          "show_cop": "COP anzeigen"
         },
         "data_description": {
           "info_rows": "Zeilen der Info-Box in der Reihenfolge der Auswahl.",
           "show_debug_panel": "Zeigt den Debugger mit der CAN- und UART-Kommunikation als Seite in der Seitenleiste (nur für Administratoren).",
           "show_panel": "Zeigt das Dashboard der Wärmepumpe als Seite in der Seitenleiste.",
-          "show_cop": "Zeigt den COP (thermische ÷ elektrische Leistung, beim Kühlen den EER) in der Info-Box, solange der Verdichter gleichmäßig läuft.",
-          "smoothing": "Welche Werte das Dashboard zeigt: geglättet, den Momentanwert oder beide (Momentanwert, geglättet mit ~)."
+          "show_cop": "Zeigt den COP (thermische ÷ elektrische Leistung, beim Kühlen den EER) in der Info-Box, solange der Verdichter gleichmäßig läuft."
         },
         "description": "Werte aus anderen Entities und die Zeilen der Info-Box; gilt für das Panel und jede Card. Die Quelle von Vor- und Rücklauf steht unter Vor- und Rücklauf.",
         "title": "Dashboard",
@@ -1475,13 +1473,6 @@
         "electric_power": "Elektrische Leistung",
         "room_temperature": "Raum-Ist",
         "room_setpoint": "Raum-Soll"
-      }
-    },
-    "smoothing": {
-      "options": {
-        "smoothed": "Geglättet",
-        "instant": "Momentanwert",
-        "both": "Beide"
       }
     },
     "time_program": {
