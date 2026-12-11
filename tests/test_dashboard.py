@@ -243,6 +243,13 @@ async def test_entities_can_first(
     result = await _entities(hass, hass_ws_client)
     entities = result["entities"]
     assert entities["tv"] == _entity_id(hass, "can", "tv")
+    # the version of the frontend files, as in the URL of the module
+    module = next(
+        url
+        for url in hass.data[DATA_EXTRA_MODULE_URL].urls
+        if url.startswith("/daikin_heat_pump_control/")
+    )
+    assert module.endswith(f"?v={result['frontend']}")
     # The UART readings of TV, TVBH and TR are shown as second line.
     assert entities["tv_uart"] == _entity_id(hass, "uart", "tv")
     assert entities["tvbh_uart"] == _entity_id(hass, "uart", "tv_bh")
@@ -487,6 +494,20 @@ def test_module_url_follows_the_files(
     assert before == panel._content_hash()
     (tmp_path / "daikin_glass_light.svg").write_text("<svg data-words='1'/>")
     assert panel._content_hash() != before
+
+
+async def test_frontend_version_kept_until_restart(
+    hass: HomeAssistant, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The version is taken once: files changed by an update count after a restart."""
+    monkeypatch.setattr(panel, "FRONTEND_DIR", tmp_path)
+    (tmp_path / "daikin-heat-pump.js").write_text("module")
+    assert panel.frontend_version(hass) is None
+    version = await panel.async_frontend_version(hass)
+    assert panel.frontend_version(hass) == version
+    (tmp_path / "daikin-heat-pump.js").write_text("new module")
+    assert await panel.async_frontend_version(hass) == version
+    assert (await panel.async_module_url(hass)).endswith(f"?v={version}")
 
 
 async def test_frontend_and_panel(hass: HomeAssistant, can_esp: SimulatedEsp) -> None:

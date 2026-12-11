@@ -5,6 +5,7 @@ import { layoutFile } from "./appearance";
 import { bundleLanguage, localize } from "./localize";
 import { Schema } from "./schema";
 import { VisibleSubscription } from "./visible";
+import { updateNotice, updateNoticeStyles } from "./update";
 import { PinchZoom } from "./zoom";
 import type {
   Appearance,
@@ -199,7 +200,7 @@ export class DaikinHeatPumpView extends LitElement {
       </div>`;
     }
     const t = (key: string): string => localize(this.language, key);
-    return html`${
+    return html`${updateNotice(this.language, this.data?.frontend)}${
         this.listening && this.hass?.user?.is_admin
           ? html`<div class="master">
               ${
@@ -355,102 +356,105 @@ export class DaikinHeatPumpView extends LitElement {
     return error?.message;
   }
 
-  static override styles = css`
-    :host {
-      display: block;
-      position: relative;
-    }
-    .schema {
-      /* a double tap presses a button instead of zooming */
-      touch-action: manipulation;
-    }
-    .schema svg {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-    /* Panel and card in a panel view: in landscape the full width, at most
+  static override styles = [
+    updateNoticeStyles,
+    css`
+      :host {
+        display: block;
+        position: relative;
+      }
+      .schema {
+        /* a double tap presses a button instead of zooming */
+        touch-action: manipulation;
+      }
+      .schema svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      /* Panel and card in a panel view: in landscape the full width, at most
        the visible height (then centred); in portrait the full visible height,
        so every value stays readable without zooming, and the sides can be
        scrolled. */
-    :host([fit]) .schema {
-      max-height: var(--daikin-view-height, none);
-      overflow: auto;
-      overscroll-behavior: contain;
-      /* two fingers zoom the schematic (zoom.ts), not the page */
-      touch-action: pan-x pan-y;
-    }
-    :host([zoomed]) .schema {
-      overflow: auto;
-    }
-    .unzoom {
-      position: absolute;
-      right: 12px;
-      bottom: 12px;
-      z-index: 1;
-      font: inherit;
-      padding: 6px 14px;
-      border-radius: 16px;
-      border: none;
-      background: var(--primary-color, #03a9f4);
-      color: var(--text-primary-color, #fff);
-      cursor: pointer;
-      opacity: 0.9;
-    }
-    :host([fit]) .schema svg {
-      max-height: var(--daikin-view-height, none);
-    }
-    @media (orientation: portrait) {
-      /* exactly the visible height: only sideways, unless zoomed */
-      :host([fit]:not([zoomed])) .schema {
-        overflow-y: hidden;
+      :host([fit]) .schema {
+        max-height: var(--daikin-view-height, none);
+        overflow: auto;
+        overscroll-behavior: contain;
+        /* two fingers zoom the schematic (zoom.ts), not the page */
+        touch-action: pan-x pan-y;
+      }
+      :host([zoomed]) .schema {
+        overflow: auto;
+      }
+      .unzoom {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        z-index: 1;
+        font: inherit;
+        padding: 6px 14px;
+        border-radius: 16px;
+        border: none;
+        background: var(--primary-color, #03a9f4);
+        color: var(--text-primary-color, #fff);
+        cursor: pointer;
+        opacity: 0.9;
       }
       :host([fit]) .schema svg {
-        width: auto;
-        max-width: none;
-        height: var(--daikin-view-height, auto);
-        max-height: none;
+        max-height: var(--daikin-view-height, none);
       }
-    }
-    .message {
-      padding: 16px;
-      color: var(--secondary-text-color);
-    }
-    /* Over the top right corner of the drawing (empty there), so that showing
+      @media (orientation: portrait) {
+        /* exactly the visible height: only sideways, unless zoomed */
+        :host([fit]:not([zoomed])) .schema {
+          overflow-y: hidden;
+        }
+        :host([fit]) .schema svg {
+          width: auto;
+          max-width: none;
+          height: var(--daikin-view-height, auto);
+          max-height: none;
+        }
+      }
+      .message {
+        padding: 16px;
+        color: var(--secondary-text-color);
+      }
+      /* Over the top right corner of the drawing (empty there), so that showing
        it does not move the schema; only the button takes clicks. */
-    .master {
-      position: absolute;
-      top: 4px;
-      right: 8px;
-      z-index: 1;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-    }
-    .master > * {
-      pointer-events: auto;
-    }
-    .master .error {
-      color: var(--error-color, #db4437);
-      font-size: 0.875em;
-      padding: 2px 8px;
-      border-radius: 12px;
-      background: var(--card-background-color, #fff);
-    }
-    .master button {
-      font: inherit;
-      font-size: 0.875em;
-      padding: 4px 12px;
-      border-radius: 16px;
-      border: none;
-      background: var(--warning-color, #ffa600);
-      color: var(--text-primary-color, #fff);
-      cursor: pointer;
-    }
-    .master button:hover {
-      filter: brightness(1.1);
-    }
-  `;
+      .master {
+        position: absolute;
+        top: 4px;
+        right: 8px;
+        z-index: 1;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        pointer-events: none;
+      }
+      .master > * {
+        pointer-events: auto;
+      }
+      .master .error {
+        color: var(--error-color, #db4437);
+        font-size: 0.875em;
+        padding: 2px 8px;
+        border-radius: 12px;
+        background: var(--card-background-color, #fff);
+      }
+      .master button {
+        font: inherit;
+        font-size: 0.875em;
+        padding: 4px 12px;
+        border-radius: 16px;
+        border: none;
+        background: var(--warning-color, #ffa600);
+        color: var(--text-primary-color, #fff);
+        cursor: pointer;
+      }
+      .master button:hover {
+        filter: brightness(1.1);
+      }
+    `,
+  ];
 }

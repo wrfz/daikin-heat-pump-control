@@ -41,6 +41,9 @@ PANEL_TITLES: Final[dict[str, str]] = {
 
 LAYOUTS: Final = ("auto", "light", "dark", "petrol")
 
+# Version of the frontend files since the start of Home Assistant (key in hass.data).
+DATA_FRONTEND_VERSION: Final = f"{DOMAIN}_frontend_version"
+
 _COLOR = probatio.All(
     [probatio.All(int, probatio.Range(min=0, max=255))],
     probatio.Length(min=3, max=3),
@@ -88,16 +91,35 @@ def _content_hash() -> str:
     return digest.hexdigest()[:12]
 
 
+async def async_frontend_version(hass: HomeAssistant) -> str:
+    """Return the version of the frontend files: integration version and hash.
+
+    Taken once per start of Home Assistant: the pages load the module with it
+    until the next start, also when the files change in between.
+    """
+    if (version := hass.data.get(DATA_FRONTEND_VERSION)) is None:
+        integration = await async_get_integration(hass, DOMAIN)
+        content = await hass.async_add_executor_job(_content_hash)
+        version = hass.data[DATA_FRONTEND_VERSION] = f"{integration.version}-{content}"
+    return str(version)
+
+
+def frontend_version(hass: HomeAssistant) -> str | None:
+    """Return the version of the frontend files, None before the setup."""
+    version = hass.data.get(DATA_FRONTEND_VERSION)
+    return None if version is None else str(version)
+
+
 async def async_module_url(hass: HomeAssistant) -> str:
     """Return the URL of the module.
 
     The files are served with long cache headers, and the module loads the
     layouts with its own query string. The query holds a hash of the files, so
-    a browser loads changed layouts even when the version stays the same.
+    a browser loads changed layouts even when the version stays the same. A
+    page still running an older module sees the difference to `frontend` of
+    the WebSocket answers and offers a reload.
     """
-    integration = await async_get_integration(hass, DOMAIN)
-    content = await hass.async_add_executor_job(_content_hash)
-    return f"{FRONTEND_URL}/{FRONTEND_MODULE}?v={integration.version}-{content}"
+    return f"{FRONTEND_URL}/{FRONTEND_MODULE}?v={await async_frontend_version(hass)}"
 
 
 async def async_setup_frontend(hass: HomeAssistant) -> None:

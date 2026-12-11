@@ -262,6 +262,7 @@ async def test_websocket(
     await client.send_json_auto_id({"type": "daikin_heat_pump_control/debug/info"})
     response = await client.receive_json()
     assert response["result"]["buses"] == ["can", "uart"]
+    assert response["result"]["frontend"] is not None
     device = response["result"]["device"]
     assert device["indoor_unit"] == "141532"
     assert device["indoor_unit_name"] == (

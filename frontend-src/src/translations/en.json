@@ -370,5 +370,9 @@
     "yes": "yes",
     "no": "no",
     "unavailable": "No defrost statistics: the integration needs CAN or the defrost flag of the outdoor unit."
+  },
+  "update": {
+    "text": "Daikin Heat Pump Control was updated. Please reload the page.",
+    "reload": "Reload"
   }
 }

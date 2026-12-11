@@ -370,5 +370,9 @@
     "yes": "ja",
     "no": "nein",
     "unavailable": "Keine Abtau-Statistik: die Integration braucht CAN oder das Abtau-Bit des Außengeräts."
+  },
+  "update": {
+    "text": "Daikin Heat Pump Control wurde aktualisiert. Bitte die Seite neu laden.",
+    "reload": "Neu laden"
   }
 }

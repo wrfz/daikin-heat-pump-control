@@ -1012,6 +1012,12 @@ Umsetzung (Teil 5):
   alle Dateien in `frontend/`, beim HA-Start berechnet); die SVGs werden neben dem Modul mit derselben
   Query geladen. So lädt der Browser geänderte Layouts trotz langer Cache-Header, auch ohne neue
   Version.
+- Veraltete Seite: Über einen HA-Neustart bleiben offene Seiten (Browser, Companion-App) mit dem alten
+  Modul stehen. `entities` und `debug/info` liefern die Kennung `<Version>-<Hash>` (`frontend`, einmal
+  je HA-Start festgehalten, gleich der Query des Moduls); weicht sie von der Query des laufenden Moduls
+  ab, zeigen Karte, Panel (Schaubild) und Debugger oben den Hinweis „… wurde aktualisiert“ mit der
+  Schaltfläche „Neu laden“ (lädt die Seite neu). Ohne Query (Entwicklung) oder ohne `frontend` kein
+  Hinweis. Kein automatisches Neuladen.
 - Options-Flow: Einstieg ist ein Menü mit „Bus und Abfrage“ (bisheriges Formular), „Vor- und
   Rücklauf (CAN/UART)“ (6.3; die Beschreibung des Dashboard-Schritts verweist dorthin) und
   „Dashboard“ (`show_panel`, je externer Wert ein Entity-Selector mit Domain/Geräteklasse, Info-Box als

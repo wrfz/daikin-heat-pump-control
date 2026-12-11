@@ -27,7 +27,7 @@ from .debug_store import (
 from .device import device_info, master_status
 from .logic.defrost_stats import PERIODS, DefrostLog, season_start
 from .logic.recording_goals import GOALS
-from .panel import APPEARANCE_SCHEMA
+from .panel import APPEARANCE_SCHEMA, frontend_version
 from .recording import MINUTES, RecordingError, Recordings
 from .runtime import DaikinConfigEntry
 from .time_programs import TIME_PROGRAMS
@@ -96,6 +96,7 @@ def ws_entities(
             "entities": dashboard_entities(hass, entry),
             "info": shown_info_rows(entry.options),
             "buses": row_buses(entry),
+            "frontend": frontend_version(hass),
         },
     )
 
@@ -340,6 +341,7 @@ async def ws_debug_info(
             "buses": [bus.value for bus in Bus if bus in entry.runtime_data.channels],
             "device": device_info(entry, str(integration.version)),
             "dev": dev_instance(),
+            "frontend": frontend_version(hass),
         },
     )
 

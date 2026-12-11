@@ -370,5 +370,9 @@
     "yes": "oui",
     "no": "non",
     "unavailable": "Pas de statistiques de dégivrage : l'intégration a besoin du CAN ou du signal de dégivrage de l'unité extérieure."
+  },
+  "update": {
+    "text": "Daikin Heat Pump Control a été mis à jour. Veuillez recharger la page.",
+    "reload": "Recharger"
   }
 }

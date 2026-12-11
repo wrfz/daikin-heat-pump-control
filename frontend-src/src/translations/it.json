@@ -370,5 +370,9 @@
     "yes": "sì",
     "no": "no",
     "unavailable": "Nessuna statistica di sbrinamento: l'integrazione richiede il CAN o il flag di sbrinamento dell'unità esterna."
+  },
+  "update": {
+    "text": "Daikin Heat Pump Control è stato aggiornato. Ricarica la pagina.",
+    "reload": "Ricarica"
   }
 }
