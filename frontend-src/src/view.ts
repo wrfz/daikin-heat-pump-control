@@ -45,6 +45,57 @@ export function loadLayout(file: string): Promise<string> {
 
 const REFRESH_DELAY = 500;
 
+/** The flap of the bypass valve in the layouts. */
+const BYPASS_FLAP = "bpv-flap";
+
+const px = (value: number | undefined): string =>
+  value === undefined ? "–" : `${Math.round(value * 10) / 10} px`;
+
+/** Pixels of a CSS length such as `env(safe-area-inset-bottom, 0px)`. */
+function cssLength(host: HTMLElement, length: string): number | undefined {
+  const probe = document.createElement("div");
+  probe.style.cssText = `position:absolute;visibility:hidden;height:${length}`;
+  (host.shadowRoot ?? host).appendChild(probe);
+  const height = probe.getBoundingClientRect().height;
+  probe.remove();
+  return Number.isFinite(height) ? height : undefined;
+}
+
+/**
+ * Sizes that tell why a view is cut off on a device: the screen, the visible
+ * area, the edges Home Assistant and the browser report, and the view.
+ */
+export function measureSizes(host: HTMLElement): [string, string][] {
+  const style = getComputedStyle(host);
+  const schema = host.shadowRoot?.querySelector(".schema");
+  const svg = schema?.querySelector("svg");
+  return [
+    ["screen", `${screen.width} × ${screen.height}, dpr ${devicePixelRatio}`],
+    ["window", `${innerWidth} × ${innerHeight}`],
+    ["visual viewport", px(window.visualViewport?.height)],
+    ["100dvh", px(cssLength(host, "100dvh"))],
+    ["header", style.getPropertyValue("--header-height").trim() || "–"],
+    [
+      "safe top (HA)",
+      style.getPropertyValue("--safe-area-inset-top").trim() || "–",
+    ],
+    [
+      "safe bottom (HA)",
+      style.getPropertyValue("--safe-area-inset-bottom").trim() || "–",
+    ],
+    ["safe top (env)", px(cssLength(host, "env(safe-area-inset-top, 0px)"))],
+    [
+      "safe bottom (env)",
+      px(cssLength(host, "env(safe-area-inset-bottom, 0px)")),
+    ],
+    ["view height", px(cssLength(host, "var(--daikin-view-height, 0px)"))],
+    ["schema top", px(schema?.getBoundingClientRect().top)],
+    ["schema height", px(schema?.getBoundingClientRect().height)],
+    ["drawing height", px(svg?.getBoundingClientRect().height)],
+    ["app", navigator.userAgent.match(/Home ?Assistant\S*/i)?.[0] ?? "browser"],
+  ];
+}
+
 /** The schematic shared by the card and the panel. */
 /** Error of a WebSocket call, as Home Assistant sends it. */
 interface ServiceError {
@@ -66,6 +117,8 @@ export class DaikinHeatPumpView extends LitElement {
   @state() private master?: MasterStatus;
   @state() private claimError = false;
   @state() private zoomed = false;
+  /** Sizes of the screen and the view, shown after a double tap on the bypass valve. */
+  @state() private sizes?: [string, string][];
 
   private schema?: Schema;
   private schemaKey?: string;
@@ -214,6 +267,12 @@ export class DaikinHeatPumpView extends LitElement {
             </div>`
           : ""
       }
+      ${
+        this.sizes
+          ? html`<pre class="sizes" @click=${() => (this.sizes = undefined)}>
+${this.sizes.map(([name, value]) => `${name}: ${value}`).join("\n")}</pre>`
+          : ""
+      }
       <div class="schema" @click=${this.onClick}></div>
       ${
         this.zoomed
@@ -260,6 +319,13 @@ export class DaikinHeatPumpView extends LitElement {
   }
 
   private onClick(event: Event): void {
+    // the drawing of the bypass valve (its group holds the flap; not its value):
+    // a double tap shows the sizes
+    const valve = (event.target as Element | null)?.closest?.("g");
+    if (valve?.querySelector(`:scope > [id="${BYPASS_FLAP}"]`)) {
+      this.onPressClick(BYPASS_FLAP, "", () => this.toggleSizes());
+      return;
+    }
     const button = (event.target as Element | null)?.closest?.("[data-press]");
     if (button) {
       this.onPressClick(
@@ -284,7 +350,16 @@ export class DaikinHeatPumpView extends LitElement {
   static readonly DOUBLE_CLICK_MS = 400;
   private lastPress?: { entityId: string; at: number };
 
-  private onPressClick(entityId: string, action: string): void {
+  /** Show or hide the sizes of the screen and the view (for reports of cut off views). */
+  private toggleSizes(): void {
+    this.sizes = this.sizes ? undefined : measureSizes(this);
+  }
+
+  private onPressClick(
+    entityId: string,
+    action: string,
+    pressed: () => void = () => void this.press(entityId, action),
+  ): void {
     const now = Date.now();
     const last = this.lastPress;
     if (
@@ -296,7 +371,7 @@ export class DaikinHeatPumpView extends LitElement {
       return;
     }
     this.lastPress = undefined;
-    void this.press(entityId, action);
+    pressed();
   }
 
   /** Press a button entity; a short message tells the result (texts "action.<value ID>_…"). */
@@ -385,6 +460,20 @@ export class DaikinHeatPumpView extends LitElement {
       }
       :host([zoomed]) .schema {
         overflow: auto;
+      }
+      .sizes {
+        position: absolute;
+        left: 8px;
+        top: 8px;
+        z-index: 2;
+        margin: 0;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.8);
+        color: #fff;
+        font-size: 12px;
+        line-height: 1.4;
+        white-space: pre;
       }
       .unzoom {
         position: absolute;

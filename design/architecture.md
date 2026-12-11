@@ -828,13 +828,20 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
   gleich welche Breite) füllt das Schaubild die sichtbare Höhe unter der Kopfleiste und lässt sich
   seitlich scrollen; im Querformat passt es ganz hinein (volle Breite, höchstens die sichtbare
   Höhe, dann mittig). Sichtbare Höhe = `100dvh` (ohne die Adressleiste mobiler Browser) minus
-  Kopfleiste.
+  Kopfleiste; im Panel zusätzlich minus die Ränder, unter die die App zeichnet (Statusleiste,
+  Navigationsleiste: `--safe-area-inset-top/bottom` von HA, sonst `env(safe-area-inset-…)`).
 - Zoom ebenda (nicht in einer Card zwischen anderen): zwei Finger im Schaubild vergrößern nur das
-  Schaubild (1× bis 4× um den Punkt zwischen den Fingern, `zoom.ts`), nicht die Seite; Kopfleiste,
+  Schaubild (um den Punkt zwischen den Fingern, `zoom.ts`; von der Größe, bei der das ganze
+  Schaubild in die Breite passt – im Hochformat unter 1×, dann mittig –, bis 4×; Werte nahe 1×
+  rasten auf 1× ein), nicht die Seite; Kopfleiste,
   Menü und Dialoge von HA bleiben normal groß. Ein Finger scrollt (im Zoom in alle Richtungen).
-  Zurück durch Zusammenziehen bis 1× oder den Knopf „1:1“ unten rechts, der nur im Zoom erscheint;
+  Zurück durch Aufziehen bzw. Zusammenziehen bis 1× oder den Knopf „1:1“ unten rechts, der nur im Zoom erscheint;
   ein neues Layout und eine neue Fensterbreite (Drehen) setzen den Zoom zurück, eine neue Höhe allein nicht (Adressleiste). Der Browser-Zoom
   wird dort mit `touch-action: pan-x pan-y` und, für Safari, den `gesture*`-Ereignissen verhindert.
+- Größen messen (für Meldungen zu abgeschnittenen Ansichten): ein Doppeltipp auf das Symbol des
+  Bypassventils (nicht auf seinen Wert) zeigt oben links Bildschirm, Fenster, sichtbare Höhe,
+  `100dvh`, Kopfleiste, die Ränder (HA und `env`), die Höhe der Ansicht und des Schaubilds und die
+  App; ein Tipp auf den Kasten schließt ihn.
 - Keine Entity-Zuordnung in Card oder Panel: alles Inhaltliche wird zentral in der Integration
   eingestellt, damit jede Ansicht dasselbe zeigt.
   - Bus-Werte automatisch: WebSocket-Befehl `daikin_heat_pump_control/entities` liefert Wert-ID →

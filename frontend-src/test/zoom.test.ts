@@ -57,15 +57,27 @@ describe("pinch zoom", () => {
       ]),
     );
     expect(zoom.zoom).toBe(MAX_ZOOM);
+    // back near 1: the size from the stylesheet
+    container.dispatchEvent(
+      touch("touchmove", [
+        [49, 100],
+        [151, 100],
+      ]),
+    );
+    expect(zoom.zoom).toBe(1);
+    expect(drawing.style.width).toBe("");
+    expect(changes).toEqual([true, false]);
+    // smaller only until the whole drawing fits the width (200 of 400)
     container.dispatchEvent(
       touch("touchmove", [
         [99, 100],
         [101, 100],
       ]),
     );
-    expect(zoom.zoom).toBe(1);
-    expect(drawing.style.width).toBe("");
-    expect(changes).toEqual([true, false]);
+    expect(zoom.zoom).toBe(0.5);
+    expect(drawing.style.width).toBe("200px");
+    expect(drawing.style.margin).toBe("0px auto");
+    expect(changes).toEqual([true, false, true]);
   });
 
   it("leaves one finger to the browser and resets", () => {

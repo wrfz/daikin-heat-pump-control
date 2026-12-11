@@ -3,6 +3,8 @@
 
 /** Largest zoom of the schematic. */
 export const MAX_ZOOM = 4;
+/** A zoom this close to 1 snaps back to the size from the stylesheet. */
+const SNAP = 0.03;
 
 interface Point {
   x: number;
@@ -29,14 +31,17 @@ const fingers = (event: TouchEvent): [Point, Point] | undefined => {
 };
 
 /**
- * Two fingers on the scroll container zoom its drawing between 1 and
- * `MAX_ZOOM` around the point between them; one finger scrolls as usual. At
- * 1 the drawing has its size from the stylesheet again.
+ * Two fingers on the scroll container zoom its drawing around the point
+ * between them, from the zoom at which the whole drawing fits the width of the
+ * container (below 1 only where it is wider) up to `MAX_ZOOM`; one finger
+ * scrolls as usual. At 1 the drawing has its size from the stylesheet again.
  */
 export class PinchZoom {
   zoom = 1;
   /** Size of the drawing at zoom 1, measured when a zoom starts there. */
   private base?: { width: number; height: number };
+  /** Smallest zoom: the whole drawing as wide as the container. */
+  private min = 1;
   private start?: { distance: number; zoom: number };
 
   constructor(
@@ -71,6 +76,8 @@ export class PinchZoom {
       const rect = this.drawing()?.getBoundingClientRect();
       if (!rect || rect.width === 0) return;
       this.base = { width: rect.width, height: rect.height };
+      const width = this.container.getBoundingClientRect().width;
+      this.min = width > 0 ? Math.min(1, width / rect.width) : 1;
     }
     this.start = { distance: distance(a, b), zoom: this.zoom };
   };
@@ -80,14 +87,14 @@ export class PinchZoom {
     if (!pair || !this.start) return;
     event.preventDefault();
     const [a, b] = pair;
-    const zoom = Math.min(
+    const wanted = Math.min(
       MAX_ZOOM,
       Math.max(
-        1,
+        this.min,
         (this.start.zoom * distance(a, b)) / Math.max(1, this.start.distance),
       ),
     );
-    this.apply(zoom, middle(a, b));
+    this.apply(Math.abs(wanted - 1) < SNAP ? 1 : wanted, middle(a, b));
   };
 
   private readonly onEnd = (event: TouchEvent): void => {
@@ -102,13 +109,22 @@ export class PinchZoom {
     if (!drawing) return;
     const style = drawing.style;
     if (zoom === 1 || !this.base) {
-      for (const name of ["width", "height", "max-width", "max-height"])
+      for (const name of [
+        "width",
+        "height",
+        "max-width",
+        "max-height",
+        "margin",
+      ])
         style.removeProperty(name);
     } else {
       style.setProperty("width", `${this.base.width * zoom}px`);
       style.setProperty("height", `${this.base.height * zoom}px`);
       style.setProperty("max-width", "none");
       style.setProperty("max-height", "none");
+      // smaller than the container: in its middle
+      if (zoom < 1) style.setProperty("margin", "0 auto");
+      else style.removeProperty("margin");
     }
     if (at && previous !== zoom) {
       const rect = this.container.getBoundingClientRect();

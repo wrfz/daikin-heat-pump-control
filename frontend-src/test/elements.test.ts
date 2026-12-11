@@ -128,6 +128,35 @@ describe("view", () => {
     expect(opened).toEqual(["sensor.tv"]);
   });
 
+  it("shows the sizes after a double tap on the bypass valve", async () => {
+    const element = await view();
+    const flap = element.shadowRoot!.querySelector('[id="bpv-flap"]')!;
+    const valve = flap.parentElement!.firstElementChild!;
+    const tap = () =>
+      valve.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, composed: true }),
+      );
+    const sizes = () => element.shadowRoot!.querySelector(".sizes");
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] });
+    try {
+      tap();
+      await element.updateComplete;
+      expect(sizes()).toBeNull();
+      vi.setSystemTime(200);
+      tap();
+      await element.updateComplete;
+      const text = sizes()?.textContent ?? "";
+      for (const name of ["screen", "safe bottom (HA)", "view height", "app"])
+        expect(text, name).toContain(`${name}: `);
+      // a tap on the box closes it
+      (sizes() as HTMLElement).click();
+      await element.updateComplete;
+      expect(sizes()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("presses the hot water button on a double click", async () => {
     const BUTTON = "button.dhw_run";
     const states = [...STATES, entity(BUTTON, "2026-12-01T10:00:00+00:00")];

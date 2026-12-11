@@ -175,7 +175,14 @@ export class DaikinHeatPumpPanel extends LitElement {
       min-height: 100dvh;
       background: var(--primary-background-color);
       color: var(--primary-text-color);
-      --daikin-view-height: calc(100dvh - var(--header-height, 56px) - 32px);
+      /* edges of the screen the app draws under (status bar, navigation bar) */
+      --daikin-safe-area: calc(
+        var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) +
+          var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+      );
+      --daikin-view-height: calc(
+        100dvh - var(--header-height, 56px) - 32px - var(--daikin-safe-area)
+      );
     }
     .toolbar {
       display: flex;
@@ -267,7 +274,9 @@ export class DaikinHeatPumpPanel extends LitElement {
        toolbar (see the view). */
     @media (orientation: portrait) {
       :host {
-        --daikin-view-height: calc(100dvh - var(--header-height, 56px));
+        --daikin-view-height: calc(
+          100dvh - var(--header-height, 56px) - var(--daikin-safe-area)
+        );
       }
       .content.schema {
         padding: 0;
