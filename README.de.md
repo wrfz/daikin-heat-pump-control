@@ -7,6 +7,8 @@ ECH₂O). Die Integration liest und schreibt die Werte der RoCon über CAN und l
 Außengeräts. Ein oder zwei ESP32 mit einer kleinen ESPHome-Firmware dienen als Bridge; die
 gesamte Logik läuft in Home Assistant.
 
+<a href="https://buymeacoffee.com/wrfz"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
+
 ## Funktionen
 
 - CAN: rund 110 Werte der RoCon (Temperaturen, Durchfluss, Druck, Betriebsart, Fehlercode,
@@ -113,6 +115,12 @@ ruff check . && ruff format --check .
 mypy -p custom_components.daikin_heat_pump_control
 cd frontend-src && npm ci && npm run lint && npm test && npm run build
 ```
+
+## Unterstützen
+
+Wenn dir die Integration hilft, kannst du mir einen Kaffee spendieren. Danke!
+
+<a href="https://buymeacoffee.com/wrfz"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
 
 ## Marken
 

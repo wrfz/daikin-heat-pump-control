@@ -7,6 +7,8 @@ Altherma, ECH₂O). It reads and writes the values of the RoCon over CAN and rea
 UART (serial). One or two ESP32 boards with a small ESPHome firmware serve as bridge; all the
 logic runs in Home Assistant.
 
+<a href="https://buymeacoffee.com/wrfz"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
+
 ## Features
 
 - CAN: about 110 values of the RoCon (temperatures, flow, pressure, operating mode, error code,
@@ -110,6 +112,12 @@ ruff check . && ruff format --check .
 mypy -p custom_components.daikin_heat_pump_control
 cd frontend-src && npm ci && npm run lint && npm test && npm run build
 ```
+
+## Support
+
+If the integration is useful to you, you can buy me a coffee. Thank you!
+
+<a href="https://buymeacoffee.com/wrfz"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
 
 ## Trademarks
 
