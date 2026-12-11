@@ -103,6 +103,19 @@ const RUN_MAP = {
 // variant switch to it (boxes.js).
 const REVERSE = { id: "four_way_valve", mode: "eq", value: "cooling" };
 
+// Centre of the defrost pill in the evaporator (x 150..242, top fifth of y 186..690).
+const DEFROST_X = 196;
+const DEFROST_Y = 206;
+// The plates of the evaporator start below the count.
+const DEFROST_PLATES = 222;
+// Lower end of the plates and the length they fade out over at each end: 20 px of the
+// layout (the drawing is scaled by ART).
+const PLATES_BOTTOM = 666;
+const FADE = 20 / ART;
+// Snowflake, 24 x 24.
+const SNOWFLAKE =
+  "M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.4V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.4L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.6V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.6L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z";
+
 export function buildSvg(t, preview = false) {
   const S = t.state;
   const glass = (c, o = 0.18, w = 2) =>
@@ -121,12 +134,21 @@ export function buildSvg(t, preview = false) {
   // 3-way valve as T piece: two ports left/right, stem up, flap pivoting at the bottom (angle set by the card)
   const tValve = (cx, cy, rot, fid) =>
     `<g transform="rotate(${rot} ${cx} ${cy})"><path d="M${cx - 46} ${cy - 14} H${cx - 14} V${cy - 48} H${cx + 14} V${cy - 14} H${cx + 46} V${cy + 14} H${cx - 46} Z" ${glass(t.warm, 0.1)}/><path id="${fid}" d="M${cx} ${cy + 14} V${cy - 8}" stroke="${t.line}" stroke-opacity=".85" stroke-width="3" stroke-linecap="round" fill="none" data-pivot="${cx} ${cy + 14}" data-a0="48" data-a1="-48"/><circle cx="${cx}" cy="${cy + 14}" r="3.5" fill="${t.line}" fill-opacity=".85"/></g>`;
-  const plates = (x) =>
-    Array.from(
-      { length: 9 },
-      (_, i) =>
-        `<path d="M${x + 14 + i * 8} 210 V666" stroke="${t.line}" stroke-opacity=".5" stroke-width="2"/>`,
-    ).join("");
+  // Plates of a heat exchanger; they fade out at both ends (FADE).
+  const plates = (x, top = 210) => {
+    const id = `plates${x}`;
+    const fade = (FADE / (PLATES_BOTTOM - top)).toFixed(3);
+    return (
+      `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${PLATES_BOTTOM}">` +
+      `<stop offset="0" stop-color="${t.line}" stop-opacity="0"/><stop offset="${fade}" stop-color="${t.line}"/>` +
+      `<stop offset="${(1 - fade).toFixed(3)}" stop-color="${t.line}"/><stop offset="1" stop-color="${t.line}" stop-opacity="0"/></linearGradient>` +
+      Array.from(
+        { length: 9 },
+        (_, i) =>
+          `<path d="M${x + 14 + i * 8} ${top} V${PLATES_BOTTOM}" stroke="url(#${id})" stroke-opacity=".5" stroke-width="2"/>`,
+      ).join("")
+    );
+  };
   const blade = (i) =>
     `<path d="M0 -6 C14 -14 34 -28 38 -44 C18 -50 4 -32 0 -6 Z" transform="rotate(${i * 72})" ${glass(t.cold, 0.35)}/>`;
   const fan = (cx, cy) =>
@@ -379,13 +401,17 @@ ${rotor("rotor1", 421, 692, 14, 46, false, comp)}<path d="M428 738 V752" stroke=
 <g id="bpv-closed-arrows"><path class="flow" style="--ph:${(phB % 14).toFixed(2)}px;stroke:${solid("--col-vorlauf-bh")}" d="${floorS}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="2.4 11.6"/>${core(ret, P("gretdash"), { water: true, phase: 0 })}</g>
 </g>`;
 
+  // Defrosts of today: snowflake and count near the top of the evaporator, centred on
+  // data-cx; the card writes the number, centres both and hides them without a known count.
+  const defrostBadge = `<g id="defrost-badge" data-more-info="defrost_count_today" data-cx="${DEFROST_X}" data-cy="${DEFROST_Y}" style="display:none"><path id="defrost-badge-flake" d="${SNOWFLAKE}" fill="${t.cold}"/><text id="defrost-badge-text" y="${DEFROST_Y}" dy="0.264em" font-size="20" font-weight="600" fill="${t.txt}"></text></g>`;
   const boxes = renderBoxes(t, preview);
   const art = `
 <defs>${gradients}<linearGradient id="tankfadeg" gradientUnits="userSpaceOnUse" x1="0" y1="690" x2="0" y2="760"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="tankfade" maskUnits="userSpaceOnUse" x="902" y="690" width="328" height="265"><rect x="902" y="690" width="328" height="265" fill="url(#tankfadeg)"/></mask></defs>
 <g id="water-tank"><rect class="tank-water" x="902" y="690" width="328" height="265" rx="48"/></g>
 ${boxes.leaders}
 <g fill="none" stroke-linejoin="round"><g mask="url(#tankfade)"><path d="${coilA}" stroke="${t.bg}" stroke-opacity=".85" stroke-width="22"/><path d="${coilB}" stroke="${t.bg}" stroke-opacity=".85" stroke-width="22"/></g><g opacity=".28">${wides}</g><g mask="url(#tankfade)" opacity=".55">${wide(coilA, P("gcoilA"))}${wide(coilB, P("gcoilB"))}</g>${gasFlow}${waterFlow}</g>
-<rect x="150" y="186" width="92" height="504" rx="14" ${glass(t.line, 0.2)}/>${plates(150)}
+<rect x="150" y="186" width="92" height="504" rx="14" ${glass(t.line, 0.2)}/>${plates(150, DEFROST_PLATES)}
+${defrostBadge}
 <rect x="580" y="186" width="90" height="504" rx="14" ${glass(t.line, 0.2)}/>${plates(580)}
 <g id="fan"><g id="fans-two" class="fans-two">${fan(88, 357)}${fan(88, 518)}</g><g id="fans-one" class="fans-one">${fan(88, 438)}</g></g>
 <g id="eev-symbol" data-more-info="pressure_equalization" style="cursor:pointer"><g transform="translate(220 152)"><path id="eev-body" d="M200 90 L150 96 L130 80 L130 120 L150 104 L200 110 Z" ${glass(t.cold, 0.18)}/></g><rect x="338" y="226" width="92" height="52" fill="#000" fill-opacity="0"/></g><g id="gas-bubbles">${bubbles}</g>

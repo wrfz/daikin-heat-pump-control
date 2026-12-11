@@ -15,8 +15,7 @@
     "compressor": "Compressore",
     "storage": "Serbatoio",
     "storage_setpoint": "Impostata",
-    "backup_heater": "Resistenza",
-    "defrost": "Sbrinamento"
+    "backup_heater": "Resistenza"
   },
   "info": {
     "error_code": "Codice errore:",
@@ -44,9 +43,7 @@
     "evaporating_temperature": "Evaporazione",
     "condensing_temperature": "Condensazione",
     "refrigerant_high_pressure": "Alta pressione",
-    "refrigerant_low_pressure": "Bassa pressione",
-    "defrost_count_today": "oggi",
-    "defrost_count_season": "stagione"
+    "refrigerant_low_pressure": "Bassa pressione"
   },
   "state": {
     "unavailable": "N/D",

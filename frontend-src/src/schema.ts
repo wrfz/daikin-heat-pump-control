@@ -474,6 +474,7 @@ export class Schema {
     this.updateRunMap(stateOf);
     this.updateTempVars(stateOf);
     this.updateValves(stateOf);
+    this.updateDefrostBadge(stateOf);
     for (const symbol of this.svg.querySelectorAll("[data-more-info]")) {
       const entityId = entityOf(symbol.getAttribute("data-more-info") ?? "");
       if (entityId && hass.states[entityId]) {
@@ -959,6 +960,37 @@ export class Schema {
     }
   }
 
+  // The defrosts of today in the evaporator: snowflake and count, centred
+  // together on the evaporator; hidden without a known count and in modes
+  // other than heating and automatic.
+  private updateDefrostBadge(
+    stateOf: (id: string) => HassEntity | undefined,
+  ): void {
+    const badge = this.find("defrost-badge") as SVGElement | null;
+    if (!badge) return;
+    const count = numericState(stateOf(DEFROST_COUNT));
+    // only while the mode heats (without the mode of the controller: always)
+    const mode = stateOf(OPERATING_MODE);
+    const heats = mode === undefined || DEFROST_MODES.includes(mode.state);
+    show(badge, count !== undefined && heats);
+    if (count === undefined) return;
+    const content = String(Math.round(count));
+    // flake (18 wide), a gap of 5 and the number (about 11.2 per digit)
+    const left = num(badge, "data-cx") - (18 + 5 + 11.2 * content.length) / 2;
+    const flake = this.find("defrost-badge-flake");
+    if (flake)
+      setAttr(
+        flake,
+        "transform",
+        `translate(${left} ${num(badge, "data-cy") - 9}) scale(0.75)`,
+      );
+    const text = this.find("defrost-badge-text");
+    if (text) {
+      setAttr(text, "x", String(left + 23));
+      if (text.textContent !== content) text.textContent = content;
+    }
+  }
+
   // Valve flaps turn with the position; the arrows show the open share.
   private updateValves(stateOf: (id: string) => HassEntity | undefined): void {
     const share = (id: string): number =>
@@ -1002,6 +1034,12 @@ type HassEntity = NonNullable<HomeAssistant["states"][string]>;
 
 /** Shift of a text placed by its middle: half the x-height of Roboto. */
 const MIDDLE_DY = "0.264em";
+
+/** Value ID of the defrosts of today, shown in the evaporator. */
+const DEFROST_COUNT = "defrost_count_today";
+/** Modes of the controller in which the defrosts are shown. */
+const OPERATING_MODE = "operating_mode";
+const DEFROST_MODES = ["heating", "automatic_1", "automatic_2"];
 
 /** Value IDs of the COP and of the EER, shown in the row of the COP while cooling. */
 const COP = "cop";

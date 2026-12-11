@@ -734,40 +734,64 @@ describe("schema", () => {
         Number(hot.getAttribute("x")) + Number(hot.getAttribute("width"));
       expect(right).toBeCloseTo(full("hot_gas_condenser_value"));
       expect(Number(hot.getAttribute("x"))).toBeGreaterThan(0);
-
-      // whole numbers stay in the fitted box on later updates; the label
-      // stays in its middle
-      const defrost = new Schema(layoutSource("light"), {}, "de");
-      const counts = [
-        entity("sensor.today", "0"),
-        entity("sensor.season", "182"),
-      ];
-      const data = dashboard(
-        {
-          defrost_count_today: "sensor.today",
-          defrost_count_season: "sensor.season",
-        },
-        [],
-      );
-      for (let i = 0; i < 2; i++)
-        defrost.update(mockHass(counts, {}, { language: "de" }), data);
-      const box = byId(defrost, "defrost_today_value");
-      const left = Number(box.getAttribute("x"));
-      const boxWidth = Number(box.getAttribute("width"));
-      expect(boxWidth).toBeLessThan(full("defrost_today_value"));
-      for (const id of ["defrost_today_value", "defrost_season_value"]) {
-        const text = byId(defrost, `${id}_text`);
-        const x = Number(text.getAttribute("x"));
-        const length = (text.textContent ?? "").length * 10;
-        expect(x + length, id).toBeLessThanOrEqual(left + boxWidth);
-      }
-      const label = [...byId(defrost, "Abtauen").querySelectorAll("text")].find(
-        (t) => t.textContent === "Abtauen",
-      )!;
-      expect(Number(label.getAttribute("x"))).toBe(left + boxWidth / 2);
     } finally {
       proto.getComputedTextLength = original;
     }
+  });
+
+  it("shows the defrosts of today in the evaporator", () => {
+    const show = (state?: string) => {
+      const schema = new Schema(layoutSource("light"), {}, "de");
+      const states = state ? [entity("sensor.today", state)] : [];
+      schema.update(
+        mockHass(states, {}, { language: "de" }),
+        dashboard({ defrost_count_today: "sensor.today" }, []),
+      );
+      return schema;
+    };
+    for (const state of [undefined, "unknown", "unavailable"])
+      expect(hidden(byId(show(state), "defrost-badge")), state).toBe(true);
+    const one = show("3");
+    expect(hidden(byId(one, "defrost-badge"))).toBe(false);
+    expect(byId(one, "defrost-badge-text").textContent).toBe("3");
+    // a click opens the more-info of the entity
+    expect(byId(one, "defrost-badge").getAttribute("data-entity")).toBe(
+      "sensor.today",
+    );
+    // flake and number stay centred on the evaporator
+    const left = (schema: Schema) =>
+      /translate\(([\d.]+) /.exec(
+        byId(schema, "defrost-badge-flake").getAttribute("transform") ?? "",
+      )![1];
+    const two = show("12");
+    expect(byId(two, "defrost-badge-text").textContent).toBe("12");
+    expect(Number(left(two))).toBeLessThan(Number(left(one)));
+    expect(Number(left(one)) + (23 + 11.2) / 2).toBeCloseTo(196);
+    // only in the modes heating and automatic
+    const inMode = (mode: string) => {
+      const schema = new Schema(layoutSource("light"), {}, "de");
+      schema.update(
+        mockHass(
+          [entity("sensor.today", "3"), entity("select.mode", mode)],
+          {},
+          { language: "de" },
+        ),
+        dashboard(
+          {
+            defrost_count_today: "sensor.today",
+            operating_mode: "select.mode",
+          },
+          [],
+        ),
+      );
+      return !hidden(byId(schema, "defrost-badge"));
+    };
+    for (const mode of ["heating", "automatic_1", "automatic_2"])
+      expect(inMode(mode), mode).toBe(true);
+    for (const mode of ["standby", "lowering", "summer", "cooling", "unknown"])
+      expect(inMode(mode), mode).toBe(false);
+    // the box below the fan is gone
+    expect(byId(one, "Abtauen")).toBeNull();
   });
 
   it("hides the box of a circuit side without known values", () => {

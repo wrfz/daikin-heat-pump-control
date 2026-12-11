@@ -15,8 +15,7 @@
     "compressor": "Verdichter",
     "storage": "Speicher",
     "storage_setpoint": "Soll",
-    "backup_heater": "Heizstab",
-    "defrost": "Abtauen"
+    "backup_heater": "Heizstab"
   },
   "info": {
     "error_code": "Fehlercode:",
@@ -44,9 +43,7 @@
     "evaporating_temperature": "Verdampfung",
     "condensing_temperature": "Kondensation",
     "refrigerant_high_pressure": "Hochdruck",
-    "refrigerant_low_pressure": "Niederdruck",
-    "defrost_count_today": "heute",
-    "defrost_count_season": "Saison"
+    "refrigerant_low_pressure": "Niederdruck"
   },
   "state": {
     "unavailable": "n. v.",

@@ -637,8 +637,10 @@ verwendet, wenn eingeschickte Logs sie belegen.
     Rücklauf am Ende, optimiert). Um Mitternacht rechnet ein Timer die Zeiträume neu.
   - WebSocket `defrosts/subscribe`: Zeiträume (Anzahl, Sekunden), Beginn der Heizsaison, die letzten
     30 Tage, die letzten 50 Vorgänge, laufender Vorgang; bei jeder Änderung.
-  - Dashboard: Kasten „Abtauen“ unter „Lüfter“ mit Wortspalte „heute“ und „Saison“ (Wert-IDs
-    `defrost_count_today`, `defrost_count_season`). Panel: Reiter „Abtauen“ mit Tabelle der
+  - Dashboard: die Abtauvorgänge von heute (Wert-ID `defrost_count_today`) als Flocke (kalt-blau) und
+    Zahl (Textfarbe) ohne Feld im Verdampfer, waagerecht mittig, knapp unter der Oberkante; die
+    Lamellen des Verdampfers beginnen darunter; nur im Modus Heizen und Automatik 1/2 (ohne
+    Modus der Regelung, also nur UART: immer) und mit bekanntem Wert; Klick öffnet das More-Info. Panel: Reiter „Abtauen“ mit Tabelle der
     Zeiträume (Anzahl, Zeit, Mittel), Balken je Tag (30 Tage) und Tabelle der letzten Vorgänge.
 - Warmwasser bereiten: T-WW-Soll 1 auf 70 °C, nach der Bestätigung den alten Wert zurück.
 - Wenn CAN und UART beide laufen, bleiben die Messwerte beider Busse getrennt erhalten (wie heute);

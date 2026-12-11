@@ -79,14 +79,9 @@ BUS_VALUES: Final[tuple[BusValue, ...]] = (
     BusValue(id="cop_raw", can="cop_raw", uart="cop_raw"),
     BusValue(id="eer", can="eer", uart="eer"),
     BusValue(id="eer_raw", can="eer_raw", uart="eer_raw"),
-    # box "Defrost" at the outdoor unit
+    # the defrosts of today, a pill in the evaporator
     BusValue(
         id="defrost_count_today", can="defrost_count_today", uart="defrost_count_today"
-    ),
-    BusValue(
-        id="defrost_count_season",
-        can="defrost_count_season",
-        uart="defrost_count_season",
     ),
     # An electric power chosen in the options wins over the estimate.
     BusValue(id="electric_power", uart="inverter_power"),

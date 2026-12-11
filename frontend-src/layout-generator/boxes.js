@@ -132,18 +132,6 @@ export const BOXES = [
     ],
   },
   {
-    // below the fan: the defrosts of the outdoor unit today and in the heating season
-    id: "Abtauen",
-    label: ["defrost_label", "defrost", "Abtauen"],
-    words: true,
-    rows: [
-      ["defrost_today_value", "defrost_count_today", "99"],
-      ["defrost_season_value", "defrost_count_season", "9999"],
-    ],
-    x: 49.5,
-    y: 830,
-  },
-  {
     id: "Vorlauf-BH",
     label: ["flow_bh_label", "flow_bh", "Vorlauf BH"],
     rows: [

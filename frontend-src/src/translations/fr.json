@@ -15,8 +15,7 @@
     "compressor": "Compresseur",
     "storage": "Ballon",
     "storage_setpoint": "Consigne",
-    "backup_heater": "Appoint",
-    "defrost": "Dégivrage"
+    "backup_heater": "Appoint"
   },
   "info": {
     "error_code": "Code d'erreur :",
@@ -44,9 +43,7 @@
     "evaporating_temperature": "Évaporation",
     "condensing_temperature": "Condensation",
     "refrigerant_high_pressure": "Haute pression",
-    "refrigerant_low_pressure": "Basse pression",
-    "defrost_count_today": "auj.",
-    "defrost_count_season": "saison"
+    "refrigerant_low_pressure": "Basse pression"
   },
   "state": {
     "unavailable": "N/D",
