@@ -684,6 +684,12 @@ def test_supported_values() -> None:
         assert omitted not in values
     # internal values have no entity
     assert "can.software_c0b4" not in values
+    # COP and EER only with an electric power
+    assert "can.cop" not in values
+    with_power = {
+        value["id"] for value in supported_values({**head, "electric_power": True})
+    }
+    assert {"can.cop", "can.cop_raw", "can.eer", "can.eer_raw"} <= with_power
     only_uart = supported_values({**head, "bridges": [{"buses": ["uart"]}]})
     assert {value["bus"] for value in only_uart} == {"uart"}
     assert supported_values(None) == []

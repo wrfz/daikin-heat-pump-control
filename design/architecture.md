@@ -1065,9 +1065,26 @@ Nutzers, als Log und als Kennlinien.
   Busses geändert haben, eine Zeile `dir: "calc"` mit diesen Werten (`values` wie oben, Einheit und
   Nachkommastellen wie die Entity, `name` = Übersetzungsschlüssel der Entity), ohne `data`. Das sind
   die Werte, die die Integration zu der Zeit gerechnet hat: CAN thermische Leistung und Spreizung
-  (roh und geglättet), die Differenzen, TV-Maximum, Anlagendiagnose; UART thermische Leistung und
-  Spreizung (roh und geglättet), Unterkühlung, Heißgas-Überhitzung, Druck und Sättigung nach Rolle
-  (Hoch-/Niederdruck). Nur die aktiven Werte; ältere Logs haben keine `calc`-Zeilen.
+  (roh und geglättet), die Differenzen, TV-Maximum, Anlagendiagnose, COP und EER (roh und geglättet,
+  unbekannt „—“), Anzahl und Zeit der Abtauvorgänge je Zeitraum (der Beginn des letzten folgt aus den
+  Anzahlen); UART thermische Leistung und Spreizung (roh und geglättet), Unterkühlung,
+  Heißgas-Überhitzung, Druck und Sättigung nach Rolle (Hoch-/Niederdruck). Nur die aktiven Werte;
+  ältere Logs haben keine `calc`-Zeilen. Der Kopf nennt mit `electric_power`, ob es eine elektrische
+  Leistung gibt; nur dann bietet die Werteliste COP und EER an.
+- Entwurf, noch nicht umgesetzt – Zustand der Integration in der Aufzeichnung: Ziel ist, dass eine
+  Aufzeichnung alles enthält, was während der Aufzeichnung eine Entity beeinflusst, damit der
+  Debugger nichts nachrechnen oder erraten muss.
+  - Neue Zeilenart `dir: "state"` (ohne `bus`, ohne `data`), `values` wie oben, bei jeder Änderung:
+    Schalter und gemerkter Modus der Abtauoptimierung, Master ja/nein, verbunden je Bridge, Grund und
+    `valid_at` von COP/EER, Werte der externen Entities aus den Optionen (elektrische Leistung,
+    Raum-Ist, Raum-Soll, Heißgas am Kondensator, Heizstab-Leistung) als Zahl mit Einheit.
+  - Kopf: zusätzlich eine Momentaufnahme der Optionen (Quellen Tv/Tr/TvBH, Offsets, Grenzen der
+    Diagnose, Abfrageintervalle, gewählte externe Entities); Änderungen während der Aufzeichnung als
+    `state`-Zeile `options` mit den geänderten Schlüsseln.
+  - Debugger: eigene Gruppe „Integration“ in der Werteliste; Text- und Ein/Aus-Werte als Zeitleiste,
+    Zahlen als Kennlinie; der Filter „Berechnet“ gilt auch für `state`-Zeilen.
+  - Ältere Logs haben keine `state`-Zeilen; ein Nachrechnen aus den Frames bleibt ein reines
+    Entwicklungswerkzeug (eine geänderte Berechnung an alten Aufzeichnungen prüfen).
   Ereignisse: `unknown` (CAN-Frame ohne abgefragten Wert), `implausible`, `no_answer`,
   `no_read_back`, `checksum` (S-Frame mit falscher Prüfsumme, trotzdem genutzt), `dropped`
   (verworfene UART-Bytes, auch I-Frames mit falscher Prüfsumme), `nak`, `short_payload`, `overflow`

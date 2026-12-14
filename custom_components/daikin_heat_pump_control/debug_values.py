@@ -151,6 +151,8 @@ def supported_values(
         bus = Bus.CAN if can else Bus.UART
         values.extend(
             _entry(bus, key, entity_name_key("sensor", key), is_disabled(bus, key))
-            for key in water.defaults(can, uart_keys)
+            for key in water.defaults(
+                can, uart_keys, electric=head.get("electric_power") is True
+            )
         )
     return values

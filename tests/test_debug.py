@@ -85,6 +85,31 @@ def test_no_lines_without_listener() -> None:
     assert not log.active(Bus.UART)
 
 
+def test_computed_cop_and_defrosts() -> None:
+    """COP, EER and the defrosts of the periods are logged like the other computed values."""
+    log = BusLog()
+    received: list[dict[str, Any]] = []
+    log.async_subscribe({Bus.CAN}, received.extend)
+    builder = log.builder(Bus.CAN, 0)
+    assert builder is not None
+    states = {
+        "cop": 3.456,
+        "eer_raw": None,
+        "defrost_count_today": 2,
+        "defrost_time_today": 4.25,
+        "last_defrost": "2026-12-11T16:03:19+01:00",
+    }
+    builder.computed(states, states)
+    log.async_emit(builder)
+    values = {value["key"]: value["value"] for value in received[0]["values"]}
+    assert values == {
+        "cop": "3.46",
+        "eer_raw": "—",
+        "defrost_count_today": "2",
+        "defrost_time_today": "4.2 min",
+    }
+
+
 async def test_can_lines(
     hass: HomeAssistant,
     can_esp: SimulatedEsp,
@@ -276,6 +301,8 @@ async def test_websocket(
     assert device["master"] is True
     assert device["bridges"][0]["buses"] == ["can", "uart"]
     assert device["survey"] is None
+    # the estimate of the outdoor unit gives the electric power of the COP
+    assert device["electric_power"] is True
     assert device["integration"]
 
     await client.send_json_auto_id(

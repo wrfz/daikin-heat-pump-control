@@ -73,4 +73,7 @@ def device_info(entry: DaikinConfigEntry, version: str | None) -> dict[str, Any]
             for node in runtime.nodes.values()
         ],
         "survey": survey,
+        # COP and EER are computed only with an electric power
+        "electric_power": runtime.water is not None
+        and runtime.water.electric is not None,
     }

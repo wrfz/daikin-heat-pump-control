@@ -40,6 +40,22 @@ COMPUTED_FORMAT: Final[dict[str, tuple[str | None, int | None]]] = {
     "refrigerant_low_pressure": ("bar", 1),
     "condensing_temp": ("°C", 1),
     "evaporating_temp": ("°C", 1),
+    # COP and EER, unknown while the compressor does not run steadily
+    "cop": (None, 2),
+    "cop_raw": (None, 2),
+    "eer": (None, 2),
+    "eer_raw": (None, 2),
+    # defrosts of the periods (the start of the last one follows from the counts)
+    "defrost_count": (None, None),
+    "defrost_count_today": (None, None),
+    "defrost_count_month": (None, None),
+    "defrost_count_30_days": (None, None),
+    "defrost_count_season": (None, None),
+    "defrost_time": ("min", 1),
+    "defrost_time_today": ("min", 1),
+    "defrost_time_month": ("min", 1),
+    "defrost_time_30_days": ("min", 1),
+    "defrost_time_season": ("min", 1),
 }
 
 type Line = dict[str, Any]
