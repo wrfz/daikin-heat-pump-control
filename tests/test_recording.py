@@ -403,7 +403,10 @@ async def test_download(
     assert response.headers["Content-Disposition"] == (
         f'attachment; filename="daikin-recording-{active}.json.gz"'
     )
-    assert json.loads(gzip.decompress(await response.read()))["lines"] == []
+    # a recording starts with the state of the integration
+    lines = json.loads(gzip.decompress(await response.read()))["lines"]
+    assert lines
+    assert {line["dir"] for line in lines} == {"state"}
 
     reader = await hass_client(hass_read_only_access_token)
     assert (await reader.get(url.format(active))).status == 401

@@ -8,7 +8,13 @@ import {
   validateAppearance,
 } from "../src/appearance";
 import { formatValue, separatorIndex } from "../src/format";
-import { TRANSLATIONS, bundleLanguage, localize } from "../src/localize";
+import {
+  TRANSLATIONS,
+  bundleLanguage,
+  localize,
+  ownValueName,
+} from "../src/localize";
+import { valueGroup } from "../src/store";
 import { apply, invert, multiply, parseTransform } from "../src/matrix";
 import { entity, mockHass } from "./helpers";
 
@@ -23,6 +29,15 @@ describe("translations", () => {
     for (const language of ["de", "fr", "it"]) {
       expect(keys(TRANSLATIONS[language]!).sort()).toEqual(english);
     }
+  });
+
+  it("name the values of the integration itself", () => {
+    expect(ownValueName("en", "master")).toBe("Master");
+    expect(ownValueName("fr", "option_scan_interval")).toBe(
+      "Option scan_interval",
+    );
+    expect(ownValueName("de", "tv")).toBeUndefined();
+    expect(valueGroup({ group: "integration" })).toBe("integration");
   });
 
   it("follow the language of the user with English as fallback", () => {

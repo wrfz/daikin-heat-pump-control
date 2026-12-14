@@ -92,6 +92,26 @@ describe("formatting", () => {
       ],
     };
     expect(formatLine(line, "en")).toContain("| flow_rate: 900 L/h (?)");
+    // a line of the state of the integration: no ESP time, named values
+    const state = formatLine(
+      {
+        bus: "can",
+        dir: "state",
+        time: 0,
+        values: [
+          { key: "defrost_optimization", name: "", value: "on" },
+          { key: "bridge_daikin-can", name: "", value: "connected" },
+          { key: "option_flow_source", name: "", value: "can" },
+          { key: "something_new", name: "", value: "1" },
+        ],
+      },
+      "de",
+    );
+    expect(state).toContain("[–] CAN  STATE");
+    expect(state).toContain("| Abtauoptimierung: on");
+    expect(state).toContain("| Bridge daikin-can: connected");
+    expect(state).toContain("| Option flow_source: can");
+    expect(state).toContain("| something_new: 1");
   });
 
   it("falls back to the key and shows requests", () => {

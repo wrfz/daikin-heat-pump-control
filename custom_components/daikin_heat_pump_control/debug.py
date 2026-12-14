@@ -22,6 +22,11 @@ TX: Final = "tx"
 EVENT: Final = "event"
 # Values the integration computed from the bus values.
 CALC: Final = "calc"
+# State of the integration itself: switches, master, connections, options,
+# values of other entities (debug_state.py). Such a line has no ESP time.
+STATE: Final = "state"
+# Lines of the integration rather than of the bus traffic (filter "computed").
+OWN_LINES: Final = frozenset({CALC, STATE})
 
 # Unit and decimals of the computed values in the log, as their entities.
 COMPUTED_FORMAT: Final[dict[str, tuple[str | None, int | None]]] = {
@@ -170,12 +175,23 @@ def value_entry(key: str, name: str, text: str) -> dict[str, str]:
     return {"key": key, "name": name, "value": text}
 
 
+# Current state of the integration by bus: key -> value entry.
+type StateProvider = Callable[[], Mapping[Bus, Mapping[str, dict[str, str]]]]
+
+
 class BusLog:
-    """Distribute the lines of the buses to the listening panels."""
+    """Distribute the lines of the buses to the listening panels.
+
+    Besides the lines of the exchanges it keeps the state of the integration
+    (`STATE` lines): a changed entry is sent at once, and a new listener first
+    gets the whole state, so that a recording starts with it.
+    """
 
     def __init__(self) -> None:
         """Initialize without listeners."""
         self._listeners: list[tuple[frozenset[Bus], LineListener]] = []
+        self._providers: list[StateProvider] = []
+        self._states: dict[Bus, dict[str, dict[str, str]]] = {}
 
     def active(self, bus: Bus) -> bool:
         """Return True while a panel listens to the bus."""
@@ -194,12 +210,54 @@ class BusLog:
         """Send the lines of the buses to `listener`."""
         item = (frozenset(buses), listener)
         self._listeners.append(item)
+        self._collect()
+        now = round(time.time() * 1000)
+        for bus in item[0]:
+            if entries := self._states.get(bus):
+                listener([_state_line(bus, now, entries.values())])
 
         @callback
         def _remove() -> None:
             self._listeners.remove(item)
 
         return _remove
+
+    @callback
+    def async_add_state_provider(self, provider: StateProvider) -> CALLBACK_TYPE:
+        """Add a source of state entries; its entries go when it is removed."""
+        self._providers.append(provider)
+
+        @callback
+        def _remove() -> None:
+            self._providers.remove(provider)
+            self._states.clear()
+            self._collect()
+
+        return _remove
+
+    @callback
+    def async_update_state(self) -> None:
+        """Read the state again and send the changed entries to the listeners."""
+        if not self._listeners:
+            return
+        now = round(time.time() * 1000)
+        for bus, changed in self._collect().items():
+            line = _state_line(bus, now, changed)
+            for buses, listener in list(self._listeners):
+                if bus in buses:
+                    listener([line])
+
+    def _collect(self) -> dict[Bus, list[dict[str, str]]]:
+        """Read the providers; return the changed entries by bus."""
+        changed: dict[Bus, list[dict[str, str]]] = {}
+        for provider in self._providers:
+            for bus, entries in provider().items():
+                known = self._states.setdefault(bus, {})
+                for key, entry in entries.items():
+                    if known.get(key) != entry:
+                        known[key] = entry
+                        changed.setdefault(bus, []).append(entry)
+        return changed
 
     @callback
     def async_emit(self, builder: LineBuilder | None) -> None:
@@ -209,6 +267,16 @@ class BusLog:
         for buses, listener in list(self._listeners):
             if builder.bus in buses:
                 listener(builder.lines)
+
+
+def _state_line(bus: Bus, now: int, entries: Iterable[dict[str, str]]) -> Line:
+    """Return a state line with the entries sorted by key."""
+    return {
+        "bus": bus.value,
+        "dir": STATE,
+        "time": now,
+        "values": sorted(entries, key=lambda entry: entry["key"]),
+    }
 
 
 @callback

@@ -51,6 +51,7 @@ from .coordinator import (
 )
 from .dashboard import COP, info_rows_with
 from .debug import bus_log
+from .debug_state import async_track_debug_state
 from .debug_store import DebugExportView, DebugImportView, DebugStore
 from .defrost_import import async_import_defrosts
 from .entity import (
@@ -334,6 +335,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
     else:
         async_remove_source_issues(hass, entry)
     await async_register_panel(hass, entry)
+    entry.async_on_unload(async_track_debug_state(hass, entry))
     for node in nodes.values():
         entry.async_on_unload(
             node.async_add_listener(partial(async_update_bridge_device, node))

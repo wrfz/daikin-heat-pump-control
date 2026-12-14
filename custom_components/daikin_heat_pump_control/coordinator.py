@@ -321,6 +321,11 @@ class CanCoordinator:
         return self._defrost is not None
 
     @property
+    def defrost_saved_mode(self) -> str | None:
+        """Return the mode the defrost optimization returns to (standby: none)."""
+        return self._defrost.saved if self._defrost is not None else None
+
+    @property
     def defrost_active(self) -> bool:
         """Return True while the optimization may switch to summer mode.
 
@@ -807,9 +812,7 @@ class CanCoordinator:
                 }
                 for key, state in sorted(self._states.items())
             },
-            "defrost_saved_mode": self._defrost.saved
-            if self._defrost is not None
-            else None,
+            "defrost_saved_mode": self.defrost_saved_mode,
             "storage": self.storage.diagnostics(),
             "scheduler": self.scheduler.diagnostics(),
         }

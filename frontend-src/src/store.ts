@@ -36,6 +36,7 @@ export const VALUE_GROUPS = [
   "measurement",
   "setting",
   "equipment",
+  "integration",
 ] as const;
 export type ValueGroup = (typeof VALUE_GROUPS)[number];
 

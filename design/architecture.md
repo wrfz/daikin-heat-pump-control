@@ -1071,20 +1071,23 @@ Nutzers, als Log und als Kennlinien.
   Heißgas-Überhitzung, Druck und Sättigung nach Rolle (Hoch-/Niederdruck). Nur die aktiven Werte;
   ältere Logs haben keine `calc`-Zeilen. Der Kopf nennt mit `electric_power`, ob es eine elektrische
   Leistung gibt; nur dann bietet die Werteliste COP und EER an.
-- Entwurf, noch nicht umgesetzt – Zustand der Integration in der Aufzeichnung: Ziel ist, dass eine
-  Aufzeichnung alles enthält, was während der Aufzeichnung eine Entity beeinflusst, damit der
-  Debugger nichts nachrechnen oder erraten muss.
-  - Neue Zeilenart `dir: "state"` (ohne `bus`, ohne `data`), `values` wie oben, bei jeder Änderung:
-    Schalter und gemerkter Modus der Abtauoptimierung, Master ja/nein, verbunden je Bridge, Grund und
-    `valid_at` von COP/EER, Werte der externen Entities aus den Optionen (elektrische Leistung,
-    Raum-Ist, Raum-Soll, Heißgas am Kondensator, Heizstab-Leistung) als Zahl mit Einheit.
-  - Kopf: zusätzlich eine Momentaufnahme der Optionen (Quellen Tv/Tr/TvBH, Offsets, Grenzen der
-    Diagnose, Abfrageintervalle, gewählte externe Entities); Änderungen während der Aufzeichnung als
-    `state`-Zeile `options` mit den geänderten Schlüsseln.
-  - Debugger: eigene Gruppe „Integration“ in der Werteliste; Text- und Ein/Aus-Werte als Zeitleiste,
-    Zahlen als Kennlinie; der Filter „Berechnet“ gilt auch für `state`-Zeilen.
-  - Ältere Logs haben keine `state`-Zeilen; ein Nachrechnen aus den Frames bleibt ein reines
-    Entwicklungswerkzeug (eine geänderte Berechnung an alten Aufzeichnungen prüfen).
+- Zustand der Integration (`dir: "state"`, `debug_state.py`): Eine Aufzeichnung enthält alles, was
+  während der Aufzeichnung eine Entity beeinflusst; der Debugger zeigt es, wie es war, und rechnet
+  nichts nach.
+  - Zeile ohne `esp` und ohne `data`, `bus` = Bus der Wasserseite, `values` wie oben mit leerem
+    `name` (der Debugger benennt die Schlüssel selbst): `defrost_optimization` (Schalter),
+    `defrost_optimization_active` (wirksam, T-Frostschutz „Aus“), `defrost_saved_mode` (gemerkter
+    Modus, „—“ ohne), `master`, `clients`, `bridge_<Name>` (Verbindungszustand), `cop_reason` /
+    `eer_reason`, `external_<Wert-ID>` (Zustand der Entity aus den Optionen mit Einheit, beim
+    Thermostat das Attribut wie im Dashboard) und `option_<Schlüssel>` (jede Option außer den
+    externen Entities, Listen mit Komma).
+  - Der Bus-Log hält den Zustand: ein neuer Zuhörer (Aufzeichnung, Datenbestand, Panel) bekommt zuerst
+    eine Zeile mit allen Einträgen, danach nur Änderungen. Gelesen wird alle 5 s, solange jemand
+    zuhört, und sofort bei einer Änderung einer externen Entity. Eine Änderung der Optionen lädt den
+    Eintrag neu; die neuen Werte kommen dann als Zeile.
+  - Debugger: eigene Gruppe „Integration“ in der Werteliste (nur, wenn es solche Werte gibt); Ein/Aus
+    und Text als Zeitleiste, Zahlen als Kennlinie; der Filter „Berechnet“ gilt auch für diese Zeilen.
+  - Ältere Logs haben keine `state`-Zeilen.
   Ereignisse: `unknown` (CAN-Frame ohne abgefragten Wert), `implausible`, `no_answer`,
   `no_read_back`, `checksum` (S-Frame mit falscher Prüfsumme, trotzdem genutzt), `dropped`
   (verworfene UART-Bytes, auch I-Frames mit falscher Prüfsumme), `nak`, `short_payload`, `overflow`

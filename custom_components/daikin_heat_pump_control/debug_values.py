@@ -31,6 +31,8 @@ GROUP_DASHBOARD: Final = "dashboard"
 GROUP_MEASUREMENT: Final = "measurement"
 GROUP_SETTING: Final = "setting"
 GROUP_EQUIPMENT: Final = "equipment"
+# State of the integration (state lines, debug_state.py).
+GROUP_INTEGRATION: Final = "integration"
 
 # Dashboard values that are no history worth a chart: a button and a count.
 _NOT_FREQUENT: Final = frozenset({"dhw_run", "outdoor_fans"})

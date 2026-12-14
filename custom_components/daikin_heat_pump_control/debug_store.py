@@ -41,9 +41,14 @@ from homeassistant.helpers.http import KEY_HASS
 from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN, Bus
-from .debug import CALC, Line, bus_log
+from .debug import OWN_LINES, STATE, Line, bus_log
 from .debug_registers import Registers, known_bytes
-from .debug_values import GROUP_MEASUREMENT, supported_values, value_group
+from .debug_values import (
+    GROUP_INTEGRATION,
+    GROUP_MEASUREMENT,
+    supported_values,
+    value_group,
+)
 from .device import device_info
 from .entity import bus_unique_id
 
@@ -242,7 +247,9 @@ class Values:
                 name=item.get("name", ""),
                 kind=kind,
                 unit=unit,
-                group=value_group(line["bus"], item["key"]),
+                group=GROUP_INTEGRATION
+                if line.get("dir") == STATE
+                else value_group(line["bus"], item["key"]),
             )
         elif kind is not None and kind != series.kind:
             value = None
@@ -603,7 +610,7 @@ class DebugStore:
                 line
                 for line in lines
                 if line["bus"] in listener.buses
-                and (listener.calc or line["dir"] != CALC)
+                and (listener.calc or line["dir"] not in OWN_LINES)
                 and (not listener.text or listener.text in _encode(line).lower())
             ]
             if sent:
@@ -795,7 +802,7 @@ class DebugStore:
                 line = json.loads(raw)
                 if buses is not None and line.get("bus") not in buses:
                     continue
-                if not calc and line.get("dir") == CALC:
+                if not calc and line.get("dir") in OWN_LINES:
                     continue
                 if before is not None and line["time"] >= before:
                     continue

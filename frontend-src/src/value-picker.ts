@@ -7,7 +7,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { bundleLanguage, localize } from "./localize";
+import { bundleLanguage, localize, ownValueName } from "./localize";
 import {
   VALUE_GROUPS,
   valueGroup,
@@ -97,7 +97,11 @@ export class DaikinValuePicker extends LitElement {
 
   /** Name of a value without its bus. */
   private valueName(value: { name: string; key: string }): string {
-    return (value.name && this.hass?.localize?.(value.name)) || value.key;
+    return (
+      (value.name && this.hass?.localize?.(value.name)) ||
+      ownValueName(this.language, value.key) ||
+      value.key
+    );
   }
 
   protected override render() {
@@ -119,13 +123,19 @@ export class DaikinValuePicker extends LitElement {
       label: this.valueName(value),
     }));
     return html`<div class="row combos">
-        ${VALUE_GROUPS.map((group) =>
-          this.renderCombo(
-            group,
-            items.filter((item) => valueGroup(item.value) === group),
-            missing.filter((item) => valueGroup(item.value) === group),
-          ),
-        )}
+        ${VALUE_GROUPS.map((group) => {
+          const inGroup = items.filter(
+            (item) => valueGroup(item.value) === group,
+          );
+          const missingInGroup = missing.filter(
+            (item) => valueGroup(item.value) === group,
+          );
+          // logs without the state of the integration: no empty group
+          return group === "integration" &&
+            inGroup.length + missingInGroup.length === 0
+            ? nothing
+            : this.renderCombo(group, inGroup, missingInGroup);
+        })}
         ${this.extra ?? nothing}
       </div>
       ${this.below ?? nothing}

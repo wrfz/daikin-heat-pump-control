@@ -276,7 +276,8 @@
     "group_equipment": "Equipment",
     "no_data": "no data",
     "entity_disabled": "entity disabled",
-    "registers": "Registers"
+    "registers": "Registers",
+    "group_integration": "Integration"
   },
   "registers": {
     "loading": "Loading …",
@@ -374,5 +375,21 @@
   "update": {
     "text": "Daikin Heat Pump Control was updated. Please reload the page.",
     "reload": "Reload"
+  },
+  "own_values": {
+    "defrost_optimization": "Defrost optimization",
+    "defrost_optimization_active": "Defrost optimization in effect",
+    "defrost_saved_mode": "Defrost optimization: saved mode",
+    "master": "Master",
+    "clients": "Connected instances",
+    "cop_reason": "COP: reason",
+    "eer_reason": "EER: reason",
+    "external_electric_power": "Electric power (external)",
+    "external_room_temperature": "Room temperature (external)",
+    "external_room_setpoint": "Room setpoint (external)",
+    "external_hot_gas_condenser": "Hot gas at the condenser (external)",
+    "external_backup_heater_power": "Backup heater power (external)",
+    "bridge": "Bridge {name}",
+    "option": "Option {name}"
   }
 }

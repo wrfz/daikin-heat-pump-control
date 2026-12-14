@@ -276,7 +276,8 @@
     "group_equipment": "Ausstattung",
     "no_data": "Daten fehlen",
     "entity_disabled": "Entity deaktiviert",
-    "registers": "Register"
+    "registers": "Register",
+    "group_integration": "Integration"
   },
   "registers": {
     "loading": "Wird geladen …",
@@ -374,5 +375,21 @@
   "update": {
     "text": "Daikin Heat Pump Control wurde aktualisiert. Bitte die Seite neu laden.",
     "reload": "Neu laden"
+  },
+  "own_values": {
+    "defrost_optimization": "Abtauoptimierung",
+    "defrost_optimization_active": "Abtauoptimierung wirksam",
+    "defrost_saved_mode": "Abtauoptimierung: gemerkter Modus",
+    "master": "Master",
+    "clients": "Verbundene Instanzen",
+    "cop_reason": "COP: Grund",
+    "eer_reason": "EER: Grund",
+    "external_electric_power": "El. Leistung (extern)",
+    "external_room_temperature": "Raum-Ist (extern)",
+    "external_room_setpoint": "Raum-Soll (extern)",
+    "external_hot_gas_condenser": "Heißgas am Kondensator (extern)",
+    "external_backup_heater_power": "Heizstab-Leistung (extern)",
+    "bridge": "Bridge {name}",
+    "option": "Option {name}"
   }
 }

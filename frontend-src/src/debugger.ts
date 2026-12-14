@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, query, state } from "lit/decorators.js";
 
-import { bundleLanguage, localize } from "./localize";
+import { bundleLanguage, localize, ownValueName } from "./localize";
 import {
   DEFAULT_SPAN,
   SPANS,
@@ -31,12 +31,15 @@ export interface DebugValue {
 /** A line of the bus log (WebSocket `debug/lines`). */
 export interface DebugLine {
   bus: DebugBus;
-  /** `calc`: values the integration computed from the bus values. */
-  dir: "rx" | "tx" | "event" | "calc";
+  /**
+   * `calc`: values the integration computed from the bus values; `state`:
+   * the state of the integration itself (switches, options, other entities).
+   */
+  dir: "rx" | "tx" | "event" | "calc" | "state";
   /** Home Assistant time in ms. */
   time: number;
-  /** ESP time in ms. */
-  esp: number;
+  /** ESP time in ms; not with `state`. */
+  esp?: number;
   data?: string;
   can_id?: string;
   values?: DebugValue[];
@@ -124,7 +127,7 @@ export function formatLine(
 ): string {
   const parts = [
     formatTime(line.time),
-    `[${line.esp}]`,
+    line.esp === undefined ? "[–]" : `[${line.esp}]`,
     line.bus.toUpperCase().padEnd(4),
     line.dir === "event" ? "--" : line.dir.toUpperCase(),
   ];
@@ -132,7 +135,10 @@ export function formatLine(
   if (line.data !== undefined) parts.push(line.data);
   let text = parts.join(" ");
   for (const value of line.values ?? []) {
-    const name = (value.name && entityName(value.name)) || value.key;
+    const name =
+      (value.name && entityName(value.name)) ||
+      ownValueName(language, value.key) ||
+      value.key;
     text += ` | ${name}: ${value.value}${value.unconfirmed ? " (?)" : ""}`;
   }
   if (line.event) text += ` | ${eventText(language, line.event)}`;

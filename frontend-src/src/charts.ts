@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { bundleLanguage, localize } from "./localize";
+import { bundleLanguage, localize, ownValueName } from "./localize";
 import {
   arrangeRegister,
   frameRegister,
@@ -376,7 +376,7 @@ export class DaikinDebuggerCharts extends LitElement {
       label: (value) =>
         value.bus === "register"
           ? `◆ ${value.key}`
-          : `${localizeKey(value.name) || value.key} (${value.bus.toUpperCase()})`,
+          : `${localizeKey(value.name) || ownValueName(this.language, value.key) || value.key} (${value.bus.toUpperCase()})`,
       state: (value, state) => {
         if (value.kind === "binary")
           return (
