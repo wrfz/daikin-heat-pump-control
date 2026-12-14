@@ -3494,15 +3494,20 @@ var H = class e extends T {
         ${j(this.language, this.error)}
       </div>`;
 		let e = (e) => j(this.language, e);
-		return b`${rn(this.language, this.data?.frontend)}${this.listening && this.hass?.user?.is_admin ? b`<div class="master">
-              ${this.claimError ? b`<span class="error">${e("master.claim_error")}</span>` : ""}
-              <button type="button" @click=${this.claim}>
-                ${e("master.claim")}
-              </button>
-            </div>` : ""}
-      ${this.sizes ? b`<pre class="sizes" @click=${() => this.sizes = void 0}>
+		return b`${rn(this.language, this.data?.frontend)}
+      <div class="frame">
+        ${this.listening && this.hass?.user?.is_admin ? b`<div class="master">
+                ${this.claimError ? b`<span class="error"
+                        >${e("master.claim_error")}</span
+                      >` : ""}
+                <button type="button" @click=${this.claim}>
+                  ${e("master.claim")}
+                </button>
+              </div>` : ""}
+        ${this.sizes ? b`<pre class="sizes" @click=${() => this.sizes = void 0}>
 ${this.sizes.map(([e, t]) => `${e}: ${t}`).join("\n")}</pre>` : ""}
-      <div class="schema" @click=${this.onClick}></div>
+        <div class="schema" @click=${this.onClick}></div>
+      </div>
       ${this.zoomed ? b`<button
               type="button"
               class="unzoom"
@@ -3657,6 +3662,9 @@ ${this.sizes.map(([e, t]) => `${e}: ${t}`).join("\n")}</pre>` : ""}
       }
       /* Over the top right corner of the drawing (empty there), so that showing
        it does not move the schema; only the button takes clicks. */
+      .frame {
+        position: relative;
+      }
       .master {
         position: absolute;
         top: 4px;

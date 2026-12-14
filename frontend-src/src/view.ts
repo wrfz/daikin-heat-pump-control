@@ -253,27 +253,33 @@ export class DaikinHeatPumpView extends LitElement {
       </div>`;
     }
     const t = (key: string): string => localize(this.language, key);
-    return html`${updateNotice(this.language, this.data?.frontend)}${
-        this.listening && this.hass?.user?.is_admin
-          ? html`<div class="master">
-              ${
-                this.claimError
-                  ? html`<span class="error">${t("master.claim_error")}</span>`
-                  : ""
-              }
-              <button type="button" @click=${this.claim}>
-                ${t("master.claim")}
-              </button>
-            </div>`
-          : ""
-      }
-      ${
-        this.sizes
-          ? html`<pre class="sizes" @click=${() => (this.sizes = undefined)}>
+    // The master button and the sizes sit on the schematic, below the notice.
+    return html`${updateNotice(this.language, this.data?.frontend)}
+      <div class="frame">
+        ${
+          this.listening && this.hass?.user?.is_admin
+            ? html`<div class="master">
+                ${
+                  this.claimError
+                    ? html`<span class="error"
+                        >${t("master.claim_error")}</span
+                      >`
+                    : ""
+                }
+                <button type="button" @click=${this.claim}>
+                  ${t("master.claim")}
+                </button>
+              </div>`
+            : ""
+        }
+        ${
+          this.sizes
+            ? html`<pre class="sizes" @click=${() => (this.sizes = undefined)}>
 ${this.sizes.map(([name, value]) => `${name}: ${value}`).join("\n")}</pre>`
-          : ""
-      }
-      <div class="schema" @click=${this.onClick}></div>
+            : ""
+        }
+        <div class="schema" @click=${this.onClick}></div>
+      </div>
       ${
         this.zoomed
           ? html`<button
@@ -510,6 +516,9 @@ ${this.sizes.map(([name, value]) => `${name}: ${value}`).join("\n")}</pre>`
       }
       /* Over the top right corner of the drawing (empty there), so that showing
        it does not move the schema; only the button takes clicks. */
+      .frame {
+        position: relative;
+      }
       .master {
         position: absolute;
         top: 4px;
