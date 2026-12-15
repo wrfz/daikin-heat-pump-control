@@ -1,6 +1,7 @@
 """Fixtures for the Daikin Heat Pump Control tests."""
 
 from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -39,6 +40,23 @@ def mdns() -> Generator[dict[str, str]]:
         side_effect=_resolve,
     ):
         yield names
+
+
+@pytest.fixture(autouse=True)
+def settings_folder(tmp_path_factory: pytest.TempPathFactory) -> Generator[Path]:
+    """Keep the backups and the change log of the settings in a temporary folder."""
+    folder = tmp_path_factory.mktemp("settings")
+    with (
+        patch(
+            "custom_components.daikin_heat_pump_control.backups.backups_dir",
+            return_value=folder / "backups",
+        ),
+        patch(
+            "custom_components.daikin_heat_pump_control.settings.changes_path",
+            return_value=folder / "changes.json",
+        ),
+    ):
+        yield folder
 
 
 @pytest.fixture

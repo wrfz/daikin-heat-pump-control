@@ -659,6 +659,8 @@ async def test_options_polling_intervals(
             "devices": {"outdoor_unit": "RRLQ006CAV3"},
         },
     )
+    # the options reload the entry: wait for it before the test ends
+    await hass.async_block_till_done()
     assert "indoor_unit" not in entry.options
     assert entry.options["outdoor_unit"] == "RRLQ006CAV3"
 

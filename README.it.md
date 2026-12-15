@@ -27,6 +27,10 @@ logica gira in Home Assistant.
 - Pannello "Pompa di calore" nella barra laterale e card `custom:daikin-heat-pump-card` con lo schema
   della pompa di calore (chiaro, scuro, petrolio), animazioni e tutti i valori; schede per i
   programmi orari e lo sbrinamento (periodi, sbrinamenti al giorno, ultimi sbrinamenti).
+- Impostazioni (scheda per gli amministratori): backup delle impostazioni del RoCon in Home Assistant,
+  confronto di un backup con la pompa di calore e ripristino delle impostazioni scelte, download e
+  importazione dei backup come file; registro di ogni modifica di un'impostazione con la sua fonte
+  (pannello di comando, utente o automazione di Home Assistant, integrazione, backup).
 
 ## Requisiti
 

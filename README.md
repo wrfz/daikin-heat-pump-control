@@ -24,6 +24,10 @@ logic runs in Home Assistant.
 - Panel "Heat pump" in the sidebar and card `custom:daikin-heat-pump-card` with the schematic of the
   heat pump (light, dark, petrol), animations and all values; tabs for the time programs and the
   defrosts (periods, defrosts per day, last defrosts).
+- Settings (tab for admins): back up the settings of the RoCon in Home Assistant, compare a backup
+  with the heat pump and restore chosen settings, download and import backups as files; log of
+  every change of a setting with its source (control panel, Home Assistant user or automation,
+  integration, backup).
 
 ## Requirements
 

@@ -221,6 +221,7 @@ describe("panel tabs", () => {
       "Schematic",
       "Time programs",
       "Defrost",
+      "Settings",
     ]);
     tabs[1]!.click();
     await panel.updateComplete;

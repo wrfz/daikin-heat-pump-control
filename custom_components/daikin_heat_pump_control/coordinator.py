@@ -11,11 +11,12 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from .bridge.node import CanChannel
 from .bridge.protocol import CanExchangeResult, CanFrame
+from .can.protocol import FRAME_LENGTH, PANEL_ID, Kind, frame_kind, register_of
 from .can.scheduler import RAW, CanScheduler, Done, Job, Outcome
 from .can.table import (
     CAN_VALUES,
@@ -55,6 +56,16 @@ from .logic.defrost import ANTIFREEZE_OFF, STANDBY, SUMMER, DefrostOptimizer
 from .logic.derived import WindowMax, controller_software, system_time
 from .logic.errors import ErrorSettings
 from .logic.time_programs import PROGRAMS as TIME_PROGRAM_PROGRAMS
+from .settings import (
+    PANEL,
+    PANEL_WINDOW_MS,
+    RAW_WINDOW_MS,
+    UNKNOWN,
+    ChangeLog,
+    ChangeSource,
+    same_state,
+    setting_keys,
+)
 from .storage import CanStorage
 from .time_programs import TIME_PROGRAMS, TimePrograms
 
@@ -81,6 +92,22 @@ ISSUE_DEFROST_ANTIFREEZE: Final = "defrost_antifreeze"
 DHW_RUN_TEMPERATURE: Final = 70.0
 # Upper limit for a write including the wait in the queue.
 WRITE_TIMEOUT: Final = 30.0
+# Upper limit for the wait until every setting is known.
+SETTINGS_READ_TIMEOUT: Final = 60.0
+# Sources of the writes of the logic.
+DEFROST_SOURCE: Final = ChangeSource(source="integration", reason="defrost")
+HOT_WATER_SOURCE: Final = ChangeSource(source="integration", reason="hot_water")
+RAW_SOURCE: Final = ChangeSource(source="integration", reason="raw")
+
+
+class SettingsReadTimeout(HomeAssistantError):
+    """Not every setting was read in time."""
+
+    def __init__(self, missing: list[str]) -> None:
+        """Initialize with the keys of the settings without a value."""
+        super().__init__(f"No answer for {', '.join(missing)}")
+        self.missing = missing
+
 
 type CanState = float | bool | str | datetime | None
 
@@ -253,8 +280,16 @@ class CanCoordinator:
         if TV_MAX in active:
             self._tv_window = WindowMax()
             poll_intervals[TV] = min(intervals[TV], TV_MAX_POLL_INTERVAL)
+        # the settings; those not polled are read when a backup needs them
+        self.setting_keys = setting_keys(values, omitted)
         self.scheduler = CanScheduler(
-            (value for value in CAN_VALUES if value.key in needed), poll_intervals
+            (value for value in CAN_VALUES if value.key in needed),
+            poll_intervals,
+            passive=(
+                value
+                for value in CAN_VALUES
+                if value.key in self.setting_keys and value.key not in needed
+            ),
         )
         self.scheduler.on_lost = self._on_lost
         # values the indoor unit does not report: no entity
@@ -278,6 +313,15 @@ class CanCoordinator:
             self._notify,
         )
         self.scheduler.extra = self.time_programs
+        self.changes: ChangeLog | None = None
+        self._settings = frozenset(self.setting_keys)
+        self._settings_waiters: list[CALLBACK_TYPE] = []
+        # source of a running write: key -> (wanted state, source)
+        self._write_sources: dict[str, tuple[StateValue, ChangeSource]] = {}
+        # heard writes of the control panel: key -> (time, state)
+        self._panel_writes: dict[str, tuple[int, CanState]] = {}
+        # raw frames of kind write: register -> time
+        self._raw_writes: dict[tuple[int, ...], int] = {}
 
     @callback
     def async_add_dashboard_view(self) -> CALLBACK_TYPE:
@@ -432,6 +476,8 @@ class CanCoordinator:
             if key is not None:
                 self.storage.record_write(key)
                 changed.add(WRITES_TODAY)
+                if key == RAW and len(item.frame.data) >= FRAME_LENGTH:
+                    self._raw_writes[register_of(item.frame.data)] = timestamp
         for item in result.received:
             timestamp = clock.extend(item.timestamp)
             changed |= self.time_programs.handle_frame(item.frame)
@@ -446,7 +492,11 @@ class CanCoordinator:
                     "Implausible value for %s: %s", value.key, item.frame.encode()
                 )
                 continue
-            self._apply(value.key, decoded, timestamp, changed)
+            panel = (
+                item.frame.can_id == PANEL_ID
+                and frame_kind(item.frame.data) == Kind.WRITE
+            )
+            self._apply(value.key, decoded, timestamp, changed, panel=panel)
         if self.water is not None:
             self.water.update(lines)
         self._notify(changed)
@@ -511,9 +561,17 @@ class CanCoordinator:
             lines.event("no_read_back" if write else "no_answer", key=key)
 
     def _apply(
-        self, key: str, decoded: Decoded, timestamp: int, changed: set[str]
+        self,
+        key: str,
+        decoded: Decoded,
+        timestamp: int,
+        changed: set[str],
+        *,
+        panel: bool = False,
     ) -> None:
         self._updated[key] = timestamp
+        if key in self._settings:
+            self._track(key, decoded.state, timestamp, panel)
         if self._raw.get(key) != decoded.raw:
             self._raw[key] = decoded.raw
             changed.add(key)
@@ -535,6 +593,83 @@ class CanCoordinator:
             # The parts are attributes of the entity: a new part updates it.
             if key in changed:
                 changed.add(CONTROLLER_SOFTWARE)
+
+    # ------------------------------------------------------------ settings
+
+    def _track(self, key: str, state: StateValue, timestamp: int, panel: bool) -> None:
+        """Note a value of a setting for the change log and the waiting backups."""
+        if panel:
+            self._panel_writes[key] = (timestamp, state)
+        if self.changes is not None:
+            self.changes.observe(key, state, self._source(key, state, timestamp))
+        for waiter in list(self._settings_waiters):
+            waiter()
+
+    def _source(self, key: str, state: StateValue, timestamp: int) -> ChangeSource:
+        """Return who set a setting to a state just received."""
+        own = self._write_sources.get(key)
+        if own is not None and same_state(own[0], state):
+            return own[1]
+        heard = self._panel_writes.get(key)
+        if (
+            heard is not None
+            and same_state(heard[1], state)
+            and timestamp - heard[0] <= PANEL_WINDOW_MS
+        ):
+            return PANEL
+        address = self.values[key].register.address
+        written = self._raw_writes.pop(address, None)
+        if written is not None and timestamp - written <= RAW_WINDOW_MS:
+            return RAW_SOURCE
+        return UNKNOWN
+
+    def missing_settings(self) -> list[str]:
+        """Return the settings without a value since the start or reconnect."""
+        return [key for key in self.setting_keys if key not in self._updated]
+
+    async def async_read_settings(
+        self, timeout: float = SETTINGS_READ_TIMEOUT
+    ) -> dict[str, dict[str, Any]]:
+        """Wait until every setting has a value; return state and raw value of each.
+
+        Settings that are not polled are asked for once. Raises
+        `SettingsReadTimeout` when values are still missing after `timeout`.
+        """
+        self._check_master()
+        if missing := self.missing_settings():
+            self.scheduler.read_once(missing)
+            self.async_poke()
+            future: asyncio.Future[None] = self.hass.loop.create_future()
+
+            @callback
+            def _check() -> None:
+                if not future.done() and not self.missing_settings():
+                    future.set_result(None)
+
+            @callback
+            def _timeout(_now: Any) -> None:
+                if not future.done():
+                    future.set_exception(SettingsReadTimeout(self.missing_settings()))
+
+            self._settings_waiters.append(_check)
+            cancel = async_call_later(self.hass, timeout, _timeout)
+            try:
+                await future
+            except SettingsReadTimeout as err:
+                _LOGGER.warning(
+                    "Settings not read within %s s: %s",
+                    timeout,
+                    ", ".join(err.missing),
+                )
+                raise
+            finally:
+                cancel()
+                self._settings_waiters.remove(_check)
+                self.scheduler.forget_once(self.missing_settings())
+        return {
+            key: {"state": self._states.get(key), "raw": self._raw.get(key)}
+            for key in self.setting_keys
+        }
 
     def _set(self, key: str, state: CanState, changed: set[str]) -> None:
         previous = self._states.get(key)
@@ -569,7 +704,7 @@ class CanCoordinator:
                     "Optimized defrosting: mode summer after the start, back to %s",
                     restored,
                 )
-                self._write_in_background(OPERATING_MODE, restored)
+                self._write_in_background(OPERATING_MODE, restored, DEFROST_SOURCE)
             return
         if key == OPERATING_MODE:
             defrost.operating_mode_changed(_text(state), _text(operating_state))
@@ -589,7 +724,7 @@ class CanCoordinator:
                     mode,
                     new_mode,
                 )
-                self._write_in_background(OPERATING_MODE, new_mode)
+                self._write_in_background(OPERATING_MODE, new_mode, DEFROST_SOURCE)
 
     def _update_defrost_issue(self) -> None:
         """Report the antifreeze temperature that keeps the optimization idle."""
@@ -624,7 +759,7 @@ class CanCoordinator:
 
     async def async_set_antifreeze_off(self) -> None:
         """Set the antifreeze temperature off for the defrost optimization."""
-        await self.async_write(ANTIFREEZE, ANTIFREEZE_OFF)
+        await self.async_write(ANTIFREEZE, ANTIFREEZE_OFF, source=DEFROST_SOURCE)
 
     # ------------------------------------------------------------- writing
 
@@ -634,12 +769,14 @@ class CanCoordinator:
         self.channel.async_request_exchange()
         return job
 
-    def _write_in_background(self, key: str, state: StateValue) -> None:
+    def _write_in_background(
+        self, key: str, state: StateValue, source: ChangeSource
+    ) -> None:
         """Write a value for the logic without waiting for the result."""
 
         async def _write() -> None:
             try:
-                await self.async_write(key, state)
+                await self.async_write(key, state, source=source)
             except HomeAssistantError as err:
                 _LOGGER.warning("Writing %s = %s failed: %s", key, state, err)
 
@@ -663,7 +800,7 @@ class CanCoordinator:
 
     def _check_writable(self, key: str) -> None:
         self._check_master()
-        if key not in self.scheduler.keys:  # pragma: no cover
+        if not self.scheduler.knows(key):  # pragma: no cover
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="value_not_polled",
@@ -671,12 +808,18 @@ class CanCoordinator:
             )
 
     async def async_write(
-        self, key: str, state: StateValue, *, force: bool = False
+        self,
+        key: str,
+        state: StateValue,
+        *,
+        force: bool = False,
+        source: ChangeSource = UNKNOWN,
     ) -> None:
         """Write a setting and wait until the heat pump reports the new value.
 
         Nothing is written if the setting already has the value (after
         rounding to what the setting can store), unless `force` is set.
+        `source` names the writer in the change log.
         """
         value = self.values[key]
         try:
@@ -698,6 +841,7 @@ class CanCoordinator:
                 future.set_result(outcome)
 
         job = self._queue_write(key, wanted, _done)
+        self._write_sources[key] = (wanted, source)
         try:
             async with asyncio.timeout(WRITE_TIMEOUT):
                 outcome = await future
@@ -708,6 +852,9 @@ class CanCoordinator:
                 translation_key="write_not_confirmed",
                 translation_placeholders={"key": key},
             ) from None
+        finally:
+            if self._write_sources.get(key, (None, None))[1] is source:
+                del self._write_sources[key]
         if not outcome.sent:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -746,7 +893,9 @@ class CanCoordinator:
             "Hot water run: setpoint %s -> %s °C", current, DHW_RUN_TEMPERATURE
         )
         try:
-            await self.async_write(HOT_WATER_SETPOINT, DHW_RUN_TEMPERATURE)
+            await self.async_write(
+                HOT_WATER_SETPOINT, DHW_RUN_TEMPERATURE, source=HOT_WATER_SOURCE
+            )
         except HomeAssistantError:
             # The setpoint may have been taken even without read-back.
             await self._async_restore(current, force=True)
@@ -755,7 +904,9 @@ class CanCoordinator:
 
     async def _async_restore(self, setpoint: float, *, force: bool) -> None:
         try:
-            await self.async_write(HOT_WATER_SETPOINT, setpoint, force=force)
+            await self.async_write(
+                HOT_WATER_SETPOINT, setpoint, force=force, source=HOT_WATER_SOURCE
+            )
         except HomeAssistantError as err:
             _LOGGER.error(
                 "Hot water run: setting the setpoint back to %s °C failed: %s",

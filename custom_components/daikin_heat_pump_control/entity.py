@@ -14,6 +14,7 @@ from .bridge.node import BridgeNode
 from .can.table import CAN_VALUES_BY_KEY, StateValue
 from .const import DOMAIN, Bus
 from .coordinator import CanCoordinator, CanState
+from .settings import context_source
 from .uart_coordinator import UartCoordinator, UartState
 from .water import WaterSide
 
@@ -236,7 +237,9 @@ class CanEntity(Entity):
         key = self.entity_description.key
         if not CAN_VALUES_BY_KEY[key].can_write:
             self._raise_read_only()
-        await self.coordinator.async_write(key, state)
+        await self.coordinator.async_write(
+            key, state, source=context_source(self.hass, self._context)
+        )
 
 
 @callback

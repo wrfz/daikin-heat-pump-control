@@ -232,3 +232,55 @@ def test_unanswered_extra_and_release() -> None:
     scheduler.release("test")
     assert extra.asking is None
     assert extra.outcomes == [(HIDDEN, False)]
+
+
+HEATING_CURVE = CanFrame(can_id=0x180, data=bytes.fromhex("D200FA010E0037"))
+
+
+def _with_passive() -> CanScheduler:
+    values = [CAN_VALUES_BY_KEY[key] for key in KEYS]
+    return CanScheduler(
+        values,
+        dict.fromkeys(KEYS, 30.0),
+        passive=[CAN_VALUES_BY_KEY["heating_curve"], CAN_VALUES_BY_KEY["tv"]],
+    )
+
+
+def test_passive_values_are_read_only_when_asked() -> None:
+    """Passive values are decoded when heard and read once when asked for."""
+    scheduler = _with_passive()
+    assert scheduler.passive_keys == ["heating_curve"]
+    assert scheduler.knows("heating_curve")
+    assert not scheduler.knows("heating_limit_day")
+    for time, key in ((0, "tv"), (100, "tr"), (200, "operating_mode")):
+        scheduler.next_request(time)
+        scheduler.handle_frame(time + 50, _answer(key))
+    assert scheduler.next_request(300) == []
+    match = scheduler.handle_frame(400, HEATING_CURVE)
+    assert match is not None
+    assert match[0].key == "heating_curve"
+
+    scheduler.read_once(["heating_curve", "tv"])
+    scheduler.read_once(["heating_curve"])
+    assert scheduler.diagnostics()["read_once"] == ["heating_curve"]
+    [frame] = scheduler.next_request(500)
+    assert frame.data == CAN_VALUES_BY_KEY["heating_curve"].command
+    assert scheduler.catching_up
+    # lost: polled values go on, the value is asked again 10 s later
+    assert scheduler.next_request(3600) == []
+    assert scheduler.next_request(10_400) == []
+    assert scheduler.next_request(10_500) != []
+    scheduler.handle_frame(10_600, HEATING_CURVE)
+    assert scheduler.diagnostics()["read_once"] == []
+    assert scheduler.diagnostics()["passive"]["heating_curve"] == {
+        "answers": 2,
+        "lost": 1,
+    }
+
+
+def test_forget_once() -> None:
+    """A value no longer asked for is not read."""
+    scheduler = _with_passive()
+    scheduler.read_once(["heating_curve"])
+    scheduler.forget_once(["heating_curve"])
+    assert _key_of(scheduler.next_request(0)) == "tv"

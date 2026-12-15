@@ -11,9 +11,13 @@
           'key': 'hp_hyst_tdhw',
           'sent_at': 200,
         }),
+        'passive': dict({
+        }),
         'queued': list([
         ]),
         'raw_frames': 0,
+        'read_once': list([
+        ]),
         'requests': 2,
         'unhandled_frames': 0,
         'values': dict({

@@ -25,6 +25,10 @@ gesamte Logik läuft in Home Assistant.
 - Panel „Wärmepumpe“ in der Seitenleiste und Card `custom:daikin-heat-pump-card` mit dem Schema der
   Wärmepumpe (hell, dunkel, petrol), Animationen und allen Werten; Reiter für die Zeitprogramme und
   das Abtauen (Zeiträume, Abtauvorgänge je Tag, letzte Abtauvorgänge).
+- Einstellungen (Reiter für Admins): die Einstellungen der RoCon in Home Assistant sichern, eine
+  Sicherung mit der Wärmepumpe vergleichen und gewählte Einstellungen wieder einspielen,
+  Sicherungen als Datei herunterladen und importieren; Protokoll jeder Änderung einer Einstellung
+  mit ihrer Quelle (Bedienteil, Benutzer oder Automation in Home Assistant, Integration, Sicherung).
 
 ## Voraussetzungen
 

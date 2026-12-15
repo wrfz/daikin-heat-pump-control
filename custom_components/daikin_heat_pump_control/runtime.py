@@ -13,6 +13,7 @@ from .uart_coordinator import UartCoordinator
 from .water import WaterDisplay, WaterSide
 
 if TYPE_CHECKING:
+    from .backups import SettingsBackups
     from .debug_store import DebugStore
     from .migration import LegacyMigration
     from .recording import Recordings
@@ -31,6 +32,7 @@ class DaikinRuntimeData:
     water_display: WaterDisplay | None = None
     migration: LegacyMigration | None = None
     recordings: Recordings | None = None
+    backups: SettingsBackups | None = None
     # data store of the debug panel; None while the panel is switched off
     debug_store: DebugStore | None = None
 

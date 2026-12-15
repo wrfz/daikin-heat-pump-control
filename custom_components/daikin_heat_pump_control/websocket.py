@@ -4,12 +4,14 @@ from typing import Any, Final
 
 import probatio
 
+from homeassistant.auth.models import User
 from homeassistant.components import websocket_api
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
+from .backups import BackupError, SettingsBackups
 from .bridge.client import BridgeError
 from .can.protocol import OWN_ID, ReadRequestError, parse_read_request
 from .const import DOMAIN, Bus
@@ -30,6 +32,7 @@ from .logic.recording_goals import GOALS
 from .panel import APPEARANCE_SCHEMA, frontend_version
 from .recording import MINUTES, RecordingError, Recordings
 from .runtime import DaikinConfigEntry
+from .settings import MAX_CHANGES_PAGE, ChangeLog, matches
 from .time_programs import TIME_PROGRAMS
 from .water import DEFROSTS
 
@@ -65,6 +68,16 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_store_lines)
     websocket_api.async_register_command(hass, ws_store_clear)
     websocket_api.async_register_command(hass, ws_store_load)
+    websocket_api.async_register_command(hass, ws_backups_subscribe)
+    websocket_api.async_register_command(hass, ws_backup_create)
+    websocket_api.async_register_command(hass, ws_backup_get)
+    websocket_api.async_register_command(hass, ws_backup_import)
+    websocket_api.async_register_command(hass, ws_backup_rename)
+    websocket_api.async_register_command(hass, ws_backup_delete)
+    websocket_api.async_register_command(hass, ws_settings_compare)
+    websocket_api.async_register_command(hass, ws_settings_apply)
+    websocket_api.async_register_command(hass, ws_changes_subscribe)
+    websocket_api.async_register_command(hass, ws_changes)
 
 
 def _loaded_entry(
@@ -762,3 +775,354 @@ def ws_lines_subscribe(
         msg["buses"], msg["text"], _lines, calc=msg["calc"]
     )
     connection.send_result(msg["id"])
+
+
+# ------------------------------------------------------------ settings
+
+
+def _backups(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id: int
+) -> SettingsBackups | None:
+    """Return the backups of the loaded entry, or send an error."""
+    if (entry := _loaded_entry(hass, connection, msg_id)) is None:
+        return None
+    backups = entry.runtime_data.backups
+    assert backups is not None
+    return backups
+
+
+def _backup_error(
+    connection: websocket_api.ActiveConnection, msg_id: int, err: BackupError
+) -> None:
+    """Send the error of an action on the backups.
+
+    A read timeout names the settings without a value, comma-separated.
+    """
+    missing = err.details.get("missing")
+    message = ",".join(missing) if missing else err.code
+    connection.send_error(msg_id, err.code, message)
+
+
+def _user_name(user: User | None) -> str | None:
+    return user.name if user is not None else None
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {probatio.Required("type"): f"{DOMAIN}/settings/backups/subscribe"}
+)
+@callback
+def ws_backups_subscribe(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send the backups, the settings and whether this instance may write.
+
+    Sent now and whenever one of them changes.
+    """
+    if (backups := _backups(hass, connection, msg["id"])) is None:
+        return
+
+    runtime = backups.entry.runtime_data
+    last: dict[str, Any] = {}
+
+    @callback
+    def _state() -> None:
+        nonlocal last
+        state = {"backups": backups.summaries(), **backups.status()}
+        if state != last:
+            last = state
+            connection.send_event(msg["id"], state)
+
+    unsubs = [backups.async_subscribe(_state)]
+    unsubs.extend(node.async_add_listener(_state) for node in runtime.nodes.values())
+
+    @callback
+    def _unsubscribe() -> None:
+        for unsub in unsubs:
+            unsub()
+
+    connection.subscriptions[msg["id"]] = _unsubscribe
+    connection.send_result(msg["id"])
+    _state()
+
+
+_NAME: Final = probatio.All(str, probatio.Length(min=1, max=100))
+_BACKUP_ID: Final = probatio.All(str, probatio.Length(min=1, max=40))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/backup/create",
+        probatio.Required("name"): _NAME,
+    }
+)
+@websocket_api.async_response
+async def ws_backup_create(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Back up the settings once every setting is known."""
+    if (backups := _backups(hass, connection, msg["id"])) is None:
+        return
+    try:
+        item = await backups.async_create(msg["name"], _user_name(connection.user))
+    except BackupError as err:
+        _backup_error(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], item)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/backup/get",
+        probatio.Required("backup_id"): _BACKUP_ID,
+    }
+)
+@callback
+def ws_backup_get(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send a whole backup as in its file, for the download."""
+    if (backups := _backups(hass, connection, msg["id"])) is None:
+        return
+    try:
+        data = backups.get(msg["backup_id"])
+    except BackupError as err:
+        _backup_error(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], data)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/backup/import",
+        probatio.Required("name"): _NAME,
+        probatio.Required("content"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_backup_import(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Keep the content of a backup file as a new backup."""
+    if (backups := _backups(hass, connection, msg["id"])) is None:
+        return
+    try:
+        item = await backups.async_import(
+            msg["name"], msg["content"], _user_name(connection.user)
+        )
+    except BackupError as err:
+        _backup_error(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], item)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/backup/rename",
+        probatio.Required("backup_id"): _BACKUP_ID,
+        probatio.Required("name"): _NAME,
+    }
+)
+@websocket_api.async_response
+async def ws_backup_rename(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Give a backup a new name."""
+    if (backups := _backups(hass, connection, msg["id"])) is None:
+        return
+    try:
+        await backups.async_rename(msg["backup_id"], msg["name"])
+    except BackupError as err:
+        _backup_error(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/backup/delete",
+        probatio.Required("backup_id"): _BACKUP_ID,
+    }
+)
+@websocket_api.async_response
+async def ws_backup_delete(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Delete a backup."""
+    if (backups := _backups(hass, connection, msg["id"])) is None:
+        return
+    try:
+        await backups.async_delete(msg["backup_id"])
+    except BackupError as err:
+        _backup_error(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/compare",
+        probatio.Required("backup_id"): _BACKUP_ID,
+    }
+)
+@websocket_api.async_response
+async def ws_settings_compare(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Compare a backup with the settings of the heat pump."""
+    if (backups := _backups(hass, connection, msg["id"])) is None:
+        return
+    try:
+        result = await backups.async_compare(msg["backup_id"])
+    except BackupError as err:
+        _backup_error(connection, msg["id"], err)
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/apply",
+        probatio.Required("backup_id"): _BACKUP_ID,
+        probatio.Required("keys"): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_settings_apply(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Restore chosen settings of a backup; send an event per setting.
+
+    The last event is `{"done": true, "before": <backup made before>}`.
+    """
+    if (backups := _backups(hass, connection, msg["id"])) is None:
+        return
+    connection.subscriptions[msg["id"]] = lambda: None
+    connection.send_result(msg["id"])
+    user = connection.user
+
+    @callback
+    def _result(result: dict[str, Any]) -> None:
+        connection.send_event(msg["id"], result)
+
+    try:
+        before = await backups.async_restore(
+            msg["backup_id"],
+            msg["keys"],
+            _user_name(user),
+            user.id if user is not None else None,
+            _result,
+        )
+    except BackupError as err:
+        connection.send_event(
+            msg["id"], {"error": err.code, "missing": err.details.get("missing")}
+        )
+        return
+    connection.send_event(msg["id"], {"done": True, "before": before})
+
+
+def _change_log(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id: int
+) -> ChangeLog | None:
+    """Return the change log of the loaded entry, or send an error."""
+    if (entry := _loaded_entry(hass, connection, msg_id)) is None:
+        return None
+    if (can := entry.runtime_data.can) is None or can.changes is None:
+        connection.send_error(msg_id, "no_can", "No CAN bus set up")
+        return None
+    return can.changes
+
+
+_CHANGES_FILTER: Final[dict[Any, Any]] = {
+    probatio.Optional("keys"): [str],
+    probatio.Optional("sources"): [str],
+    probatio.Optional("limit", default=100): probatio.All(
+        int, probatio.Range(min=1, max=MAX_CHANGES_PAGE)
+    ),
+}
+
+
+async def _user_names(hass: HomeAssistant) -> dict[str, str]:
+    return {user.id: user.name or user.id for user in await hass.auth.async_get_users()}
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/changes/subscribe",
+        **_CHANGES_FILTER,
+    }
+)
+@websocket_api.async_response
+async def ws_changes_subscribe(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send the newest changes, then every new one that matches the filter."""
+    if (log := _change_log(hass, connection, msg["id"])) is None:
+        return
+    keys = set(msg["keys"]) if msg.get("keys") else None
+    sources = set(msg["sources"]) if msg.get("sources") else None
+    users = await _user_names(hass)
+
+    @callback
+    def _new(entry: dict[str, Any]) -> None:
+        if matches(entry, keys, sources):
+            connection.send_event(msg["id"], {"new": entry})
+
+    connection.subscriptions[msg["id"]] = log.async_subscribe(_new)
+    connection.send_result(msg["id"])
+    page = log.page(keys=keys, sources=sources, limit=msg["limit"])
+    connection.send_event(msg["id"], {**page, "users": users})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/settings/changes",
+        probatio.Required("before"): int,
+        **_CHANGES_FILTER,
+    }
+)
+@callback
+def ws_changes(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send older changes: those before an entry id."""
+    if (log := _change_log(hass, connection, msg["id"])) is None:
+        return
+    connection.send_result(
+        msg["id"],
+        log.page(
+            keys=msg.get("keys"),
+            sources=msg.get("sources"),
+            limit=msg["limit"],
+            before=msg["before"],
+        ),
+    )

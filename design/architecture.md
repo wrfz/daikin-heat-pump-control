@@ -1512,8 +1512,9 @@ compact V4 durch Mitschneiden des Bedienteils belegt (Menüs öffnen, je ein Pro
 - WebSocket: `time_programs/subscribe` (alle Programme mit Woche, gelesen ja/nein, vorhanden ja/nein,
   Abweichung der RoCon-Uhr; bei jeder Änderung; optional `program`: das sichtbare Programm) und
   `time_programs/set` (wie die Aktion).
-- Panel: Reiter „Schaubild“, „Zeitprogramme“ und „Abtauen“ (6.3) unter der Kopfleiste (gewählter
-  Reiter im Browser gemerkt); die Card bekommt keinen Reiter.
+- Panel: Reiter „Schaubild“, „Zeitprogramme“, „Abtauen“ (6.3) und, nur für Admins, „Einstellungen“
+  (10.7, 10.8) unter der Kopfleiste (gewählter Reiter im Browser gemerkt); die Card bekommt keinen
+  Reiter.
   - Oben die Programme als Auswahl (nur vorhandene).
   - Wochenraster: je Tag eine Zeile Mo–So, waagerecht 0–24 Uhr, die belegten Zyklen als Balken mit
     Zeiten (kurze Zyklen nur im Tooltip); „heute“ nach dem Datum der RoCon hervorgehoben, roter Strich
@@ -1525,6 +1526,92 @@ compact V4 durch Mitschneiden des Bedienteils belegt (Menüs öffnen, je ein Pro
     Fehler im Dialog.
   - Bis die Woche gelesen ist: „Wird gelesen …“; nicht Master: Hinweis wie beim Schaubild, Ändern
     gesperrt.
+
+### 10.7 Einstellungen sichern und einspielen
+
+Die Einstellungen der RoCon in HA sichern, mit dem aktuellen Stand vergleichen, gewählte abweichende
+Werte wieder einspielen, als Datei herunterladen und aus einer Datei importieren. Nur Admins: der
+Reiter „Einstellungen“ erscheint nur für sie, die WebSocket-Befehle haben `require_admin` (das Panel
+selbst ist für alle Nutzer).
+
+- Umfang: alle CAN-Werte mit `can_write` außer `1_dhw` (Aktion), auch von deaktivierten Entities;
+  keine Zeitprogramme, keine Einstellungen der Integration.
+- Sichern (nur Master, sonst `not_master`): wartet, bis jeder Wert seit dem Start eine Antwort hat.
+  Deaktivierte Entities werden nicht abgefragt; ihre Werte fragt die Integration dafür einmal an
+  (Planer: passive Werte, `read_once`, ohne Antwort alle 10 s erneut; gehörte Frames werden auch
+  für sie dekodiert).
+  Fehlt nach 1 min noch ein Wert, entsteht keine Sicherung: Fehler `read_timeout` mit den fehlenden
+  Einstellungen, als Meldung im Panel und als Warnung im Log.
+- Ablage: je Sicherung `<config>/daikin_heat_pump_control/backups/<id>.json` (id = Erstellzeit UTC
+  `YYYYMMDDTHHMMSSZ`, in derselben Sekunde `-2` usw.), Inhalt wie die Datei zum Herunterladen; die
+  Liste ist der Inhalt des Ordners (unlesbare Datei: Warnung im Log, nicht in der Liste).
+- Dateiformat: JSON, `format` = `daikin_heat_pump_control.settings`, `version` 1 (Regel wie 10.1),
+  `created`, `name`, `origin` (`manual`, `auto`, `import`), `user`, `device` (Version der Integration,
+  Innen- und Außengerät aus den Optionen, `rocon_software`), `values` (Schlüssel →
+  `{"state", "raw"}`, `state` wie die Entity). Dateiname beim Herunterladen
+  `daikin-settings-<JJJJ-MM-TT>-<name>.json`.
+- Import: Datei im Browser gelesen, per WebSocket geschickt (höchstens 256 kB), `format`/`version`
+  geprüft (neuere Version → `unsupported_version`); wird eine Sicherung mit `origin: import`.
+- Dieselbe Anlage: `indoor_unit`/`outdoor_unit` der RoCon (soweit in der Sicherung) und Innen-/
+  Außengerät der Optionen gleich; anderer Softwarestand nur Warnung.
+- Vergleich (nur Master; Warten wie beim Sichern), mit jeder Sicherung. Je Schlüssel:
+  `same` (gleich nach `CanValue.normalize`), `different`, `invalid` (lässt sich hier nicht
+  schreiben, auch eine Zahl außerhalb der Grenzen), `unknown` (Schlüssel gibt es nicht), `absent` (fehlt in der Sicherung). Wählbar nur
+  `different` und nur bei derselben Anlage, sonst Hinweis „Sicherung einer anderen Anlage – nur
+  Vergleich“. Vorgewählt alle `different` außer `operating_mode`, `sg_mode`, `smart_grid`,
+  `room_therm`, `max_target_flow_temp`.
+- Einspielen (nur Master, nur dieselbe Anlage, sonst `other_device`): zuerst eine Sicherung der
+  aktuellen Einstellungen der HPSU (`origin: auto`, `name` der eingespielten Sicherung; das Panel
+  zeigt „Vor Einspielen von <Name>“), dann die gewählten
+  Werte nacheinander über `async_write` (Abschnitt 7), Kategorie „Konfiguration“ vor der
+  Hauptsteuerung. Ein Fehler bricht nicht ab; Ergebnis je Wert `ok`, `rejected` (mit gemeldetem
+  Wert), `not_confirmed`, `not_sent`; nicht einspielbare Schlüssel → `not_restorable`.
+- Gruppen (`settings.SETTING_GROUPS`, nach Funktion): Betrieb, Heizen, Warmwasser, Kühlen,
+  Hydraulik, Zusatzheizung und Netz, Geräte; unbekannte Schlüssel „Sonstige“.
+- Panel, oberer Teil „Sicherungen“: Knöpfe „Jetzt sichern“ (Name vorbelegt mit Datum, änderbar;
+  während des Wartens „Wird gelesen …“) und „Datei importieren“; Liste neueste zuerst (Name, Datum,
+  Herkunft, Benutzer, Geräte, Softwarestand) mit „Vergleichen“, „Herunterladen“, „Umbenennen“,
+  „Löschen“ (Rückfrage). Dialog „Vergleichen“: Tabelle nach Gruppen (Name | HPSU
+  jetzt | Sicherung | ☐), gleiche Werte ausgeblendet (einblendbar), je Gruppe „alle“, nicht wählbare
+  Zeilen grau mit Grund; unten Zahl der Schreibvorgänge und „Einspielen“; danach je Zeile Ergebnis.
+- WebSocket: `settings/backups/subscribe` (Liste ohne Werte, `can`, `master`, `settings` = Schlüssel
+  mit Gruppe, Plattform und Einheit; bei Änderung neu), `settings/backup/create` (`name`; Fehler
+  `read_timeout` mit den fehlenden Schlüsseln kommagetrennt als `message`), `settings/backup/get`
+  (`backup_id`) → Datei, `settings/backup/import` (`name`, `content`), `settings/backup/rename`,
+  `settings/backup/delete`, `settings/compare` (`backup_id`) → `rows` (`{key, group, platform,
+  unit, main, current, backup, status, selected}`), `same_device`, `differences`, `software`;
+  `settings/apply` (`backup_id`, `keys`) als Subscription: je Wert ein Ergebnis, am Ende
+  `{"done": true, "before": …}` oder `{"error", "missing"}`.
+
+### 10.8 Änderungsprotokoll
+
+Jede Änderung einer Einstellung der RoCon mit Zeit, vorher → nachher und Quelle („Wer hat die
+Heizkurve verstellt?“). Nur Admins, im Reiter „Einstellungen“.
+
+- Umfang: die Schlüssel aus 10.7, soweit ihr Wert bekannt ist.
+- Änderung = neuer dekodierter Wert gegenüber dem zuletzt bekannten. Der erste Wert nach dem Start
+  wird mit dem gespeicherten verglichen; ohne gespeicherten Wert kein Eintrag.
+- Quelle (`source`):
+  - `panel`: Bedienteil, ein Schreib-Frame von 0x10A mit diesem Register und Wert höchstens 10 s
+    vorher;
+  - `home_assistant`: Dienstaufruf an der Entity, mit `user_id` und `context`; `by` = Automation
+    oder Skript, deren Zustand denselben Kontext trägt;
+  - `integration`: eigene Logik mit `reason` (`defrost`, `hot_water`, `raw`; `raw` = Schreib-Frame
+    von `send_raw_can` auf dieses Register, gilt für die nächste Antwort des Registers innerhalb
+    von 5 min);
+  - `backup`: Einspielen (10.7) mit Name der Sicherung und Admin;
+  - `offline`: Abweichung des ersten Werts nach dem Start;
+  - `unknown`: sonst.
+  Eigene Schreibvorgänge gelten für den zurückgelesenen Wert; ein abgelehnter erzeugt keinen Eintrag.
+- Ablage: `<config>/daikin_heat_pump_control/changes.json` (Einträge und zuletzt bekannte Werte),
+  verzögert gespeichert (10 s nach einer Änderung, beim Entladen und Beenden von HA), unbegrenzt.
+  Eintrag: `id` (fortlaufend), `time`, `key`, `old`, `new`, `source`, je nach Quelle `user_id`,
+  `by`, `context`, `reason`, `backup`.
+- Panel, unterer Teil „Änderungen“: Tabelle neueste zuerst (Zeit | Einstellung | vorher → nachher |
+  Quelle mit Benutzer bzw. Automation), Filter nach Einstellung und Quelle, Seiten zu 50.
+- WebSocket: `settings/changes/subscribe` (`keys`, `sources`, `limit`) → neueste Seite mit `more`
+  und `users` (id → Name), danach neue passende Einträge als `{"new": …}`; `settings/changes`
+  (`before` = id, Filter wie oben) → ältere Seite.
 
 ## 11. Tests (ohne Hardware)
 
@@ -1657,6 +1744,8 @@ Tests und Frontend-Build.
 | CAN-Senden im Debugger | nur Leseanfragen, nur Entwicklungsinstanz (HA-Version mit `dev`), über die Warteschlange des Planers (10.3) |
 | Kältemitteldruck | Druckseite je Außengerät nur aus Logs; neutral (Druck, Sättigung) immer, Rollen (Hoch-/Niederdruck, Kondensation/Verdampfung) nur solange gültig, sonst unbekannt; neue Rolle ab dem ersten neuen Außengeräte-Frame; ohne belegte Seite kein Druck (6.2) |
 | Softwarestand Regler | per CAN `FA 01 99`/`01 9A`/`02 4B` am Regler, stündlich, Diagnose-Entity, Kopf der Aufzeichnung (6.1) |
+| Sicherung der Einstellungen | nur Admins, Reiter „Einstellungen“; schreibbare CAN-Einstellungen ohne Zeitprogramme; Sichern wartet auf alle Werte (höchstens 1 min); Dateien unter `<config>/daikin_heat_pump_control/backups/`; Vergleich mit jeder Sicherung, Einspielen gewählter Werte nur auf derselben Anlage, vorher Sicherung des aktuellen Stands der HPSU (10.7) |
+| Änderungsprotokoll | jede Änderung einer Einstellung mit Quelle (Bedienteil, HA mit Benutzer/Automation, Integration, Sicherung, während HA aus, unbekannt), `<config>/daikin_heat_pump_control/changes.json`, vorerst unbegrenzt (10.8) |
 
 ## 14. Umsetzung in Teilen (je Teil eine Session)
 
@@ -1674,3 +1763,5 @@ Tests und Frontend-Build.
    gemerkte Dekodierungen und Export als Tabelleneintrag.
 8. Zeitprogramme (10.6): Lesen, Mithören, Schreiben, Entities und Aktion (Backend), dann Reiter
    „Zeitprogramme“ im Panel.
+9. Einstellungen (10.7, 10.8): gezieltes Lesen im Planer, Sicherungen (Store, Vergleich, Einspielen,
+   Datei), Änderungsprotokoll mit Quellen (Backend), dann Reiter „Einstellungen“ im Panel.

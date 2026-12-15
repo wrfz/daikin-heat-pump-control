@@ -12,8 +12,10 @@ const MDI_COG =
 /** Key of the chosen tab in the browser storage. */
 export const TAB_KEY = "daikin-heat-pump-panel-tab";
 
-const TABS = ["schema", "programs", "defrost"] as const;
+const TABS = ["schema", "programs", "defrost", "settings"] as const;
 type Tab = (typeof TABS)[number];
+/** Tabs only admins see. */
+const ADMIN_TABS: readonly Tab[] = ["settings"];
 
 /** The stored tab; the schematic when none or an unknown one is stored. */
 function storedTab(): Tab {
@@ -34,6 +36,18 @@ export class DaikinHeatPumpPanel extends LitElement {
   @query("dialog") private dialog?: HTMLDialogElement;
 
   private loaded = false;
+
+  /** The tabs the user may see. */
+  private get tabs(): readonly Tab[] {
+    return this.hass?.user?.is_admin
+      ? TABS
+      : TABS.filter((tab) => !ADMIN_TABS.includes(tab));
+  }
+
+  /** The chosen tab, the schematic if the user may not see it. */
+  private get shown(): Tab {
+    return this.tabs.includes(this.tab) ? this.tab : "schema";
+  }
 
   private get language(): string {
     return bundleLanguage(this.hass?.locale?.language ?? this.hass?.language);
@@ -68,13 +82,13 @@ export class DaikinHeatPumpPanel extends LitElement {
         ></ha-menu-button>
         <div class="title">${this.narrow ? "" : t("panel.title")}</div>
         <div class="tabs" role="tablist">
-          ${TABS.map(
+          ${this.tabs.map(
             (tab) =>
               html`<button
                 type="button"
                 role="tab"
-                class="tab ${this.tab === tab ? "on" : ""}"
-                aria-selected=${this.tab === tab}
+                class="tab ${this.shown === tab ? "on" : ""}"
+                aria-selected=${this.shown === tab}
                 @click=${() => this.choose(tab)}
               >
                 ${t(`panel.tab_${tab}`)}
@@ -82,7 +96,7 @@ export class DaikinHeatPumpPanel extends LitElement {
           )}
         </div>
         ${
-          this.hass?.user?.is_admin && this.tab === "schema"
+          this.hass?.user?.is_admin && this.shown === "schema"
             ? html`<ha-icon-button
                 .path=${MDI_COG}
                 .label=${t("panel.settings")}
@@ -91,19 +105,21 @@ export class DaikinHeatPumpPanel extends LitElement {
             : ""
         }
       </div>
-      <div class="content ${this.tab}">
+      <div class="content ${this.shown}">
         ${
-          this.tab === "programs"
+          this.shown === "programs"
             ? html`<daikin-time-programs
                 .hass=${this.hass}
               ></daikin-time-programs>`
-            : this.tab === "defrost"
+            : this.shown === "defrost"
               ? html`<daikin-defrost .hass=${this.hass}></daikin-defrost>`
-              : html`<daikin-heat-pump-view
-                  fit
-                  .hass=${this.hass}
-                  .appearance=${this.draft ?? this.appearance}
-                ></daikin-heat-pump-view>`
+              : this.shown === "settings"
+                ? html`<daikin-settings .hass=${this.hass}></daikin-settings>`
+                : html`<daikin-heat-pump-view
+                    fit
+                    .hass=${this.hass}
+                    .appearance=${this.draft ?? this.appearance}
+                  ></daikin-heat-pump-view>`
         }
       </div>
       <dialog @close=${this.closed}>

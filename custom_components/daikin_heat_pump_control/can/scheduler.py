@@ -9,10 +9,13 @@ Writes and raw frames wait in a queue and go before the polling. A write is
 handed to the bridge together with a read of the same register; the answer
 to that read, received after the write was sent, confirms the write.
 
-After the queue: what is missing and visible (values while a dashboard is
-shown, registers of the shown time programs, in turn), then the values never
-asked, then the missing registers of the other time programs, then the
-values that are due.
+After the queue: the values asked for once (`read_once`), then what is
+missing and visible (values while a dashboard is shown, registers of the shown
+time programs, in turn), then the values never asked, then the missing
+registers of the other time programs, then the values that are due.
+
+Passive values are not polled: frames that carry them are decoded, and they
+are read only when asked for once.
 """
 
 from collections import deque
@@ -37,6 +40,8 @@ _LOGGER = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT_MS: Final = 3000
 RAW: Final = "raw"
+# A passive value asked for once and not answered is asked again after this.
+ONCE_RETRY_MS: Final = 10_000
 # Key of the requests of further registers (ExtraReads).
 EXTRA: Final = "extra"
 
@@ -77,7 +82,8 @@ class ExtraReads(Protocol):
 @dataclass(slots=True)
 class _Slot:
     value: CanValue
-    interval_ms: int
+    # None: passive, read only when asked for once.
+    interval_ms: int | None
     last_answer: int | None = None
     last_request: int | None = None
     answers: int = 0
@@ -144,16 +150,27 @@ class CanScheduler:
         values: Iterable[CanValue],
         intervals: Mapping[str, float],
         *,
+        passive: Iterable[CanValue] = (),
         timeout_ms: int = REQUEST_TIMEOUT_MS,
     ) -> None:
-        """Initialize the scheduler with the values to poll and their intervals in s."""
+        """Initialize the scheduler with the values to poll and their intervals in s.
+
+        `passive` values are not polled (see `read_once`).
+        """
         self._timeout_ms = timeout_ms
         self._slots: dict[str, _Slot] = {
             value.key: _Slot(value, round(intervals[value.key] * 1000))
             for value in values
         }
+        self._passive: dict[str, _Slot] = {
+            value.key: _Slot(value, None)
+            for value in passive
+            if value.key not in self._slots
+        }
+        # passive values to read once, in the order asked
+        self._once: list[_Slot] = []
         self._by_address: dict[tuple[int, ...], list[_Slot]] = {}
-        for slot in self._slots.values():
+        for slot in (*self._slots.values(), *self._passive.values()):
             self._by_address.setdefault(slot.value.register.address, []).append(slot)
         self._open: _OpenRequest | None = None
         self._jobs: deque[Job] = deque()
@@ -168,6 +185,30 @@ class CanScheduler:
     def keys(self) -> list[str]:
         """Return the keys of the polled values."""
         return list(self._slots)
+
+    @property
+    def passive_keys(self) -> list[str]:
+        """Return the keys of the values that are not polled."""
+        return list(self._passive)
+
+    def knows(self, key: str) -> bool:
+        """Return True for a polled or passive value (it can be written)."""
+        return key in self._slots or key in self._passive
+
+    def read_once(self, keys: Iterable[str]) -> None:
+        """Ask for passive values once; a lost request is asked again (10 s later).
+
+        A value stays asked for until it answers or `forget_once` drops it.
+        """
+        for key in keys:
+            slot = self._passive.get(key)
+            if slot is not None and slot not in self._once:
+                self._once.append(slot)
+
+    def forget_once(self, keys: Iterable[str]) -> None:
+        """Stop asking for passive values."""
+        drop = set(keys)
+        self._once = [slot for slot in self._once if slot.value.key not in drop]
 
     @property
     def unhandled(self) -> int:
@@ -191,6 +232,7 @@ class CanScheduler:
         return (
             self._open.job is not None
             or any(not job.cancelled for job in self._jobs)
+            or bool(self._once)
             or any(
                 slot.answers == 0 and slot.lost == 0 for slot in self._slots.values()
             )
@@ -199,12 +241,14 @@ class CanScheduler:
 
     def interval_ms(self, key: str) -> int:
         """Return the polling interval of a value."""
-        return self._slots[key].interval_ms
+        interval = self._slots[key].interval_ms
+        assert interval is not None
+        return interval
 
     def reset(self) -> None:
         """Forget all times and fail all writes, e.g. after the connection was lost."""
         self.release("the bus is unavailable")
-        for slot in self._slots.values():
+        for slot in (*self._slots.values(), *self._passive.values()):
             slot.last_answer = None
             slot.last_request = None
 
@@ -242,8 +286,8 @@ class CanScheduler:
     # ------------------------------------------------------------- requests
 
     def request_write(self, key: str, data: bytes, done: Done) -> Job:
-        """Queue a write of a polled value; `done` gets the read-back value."""
-        slot = self._slots[key]
+        """Queue a write of a polled or passive value; `done` gets the read-back."""
+        slot = self._slots.get(key) or self._passive[key]
         write = CanFrame(can_id=OWN_ID, data=data)
         job = Job(
             key=key,
@@ -322,6 +366,8 @@ class CanScheduler:
                 continue
             slot.last_answer = timestamp
             slot.answers += 1
+            if slot in self._once:
+                self._once.remove(slot)
             if slot.lost_logged:
                 _LOGGER.info("CAN value %s answers again", slot.value.key)
                 slot.lost_logged = False
@@ -378,6 +424,9 @@ class CanScheduler:
             if job.cancelled:
                 continue
             return self._start_job(job, now)
+        for once in self._once:
+            if once.last_request is None or now - once.last_request >= ONCE_RETRY_MS:
+                return self._start_slot(once, now)
         extra = self.extra
         missing = self._never_asked()
         dashboard = self.dashboard_visible and missing is not None
@@ -462,6 +511,7 @@ class CanScheduler:
             if last is None:
                 # Never asked: in table order before everything else.
                 return slot
+            assert slot.interval_ms is not None
             overdue = now - last - slot.interval_ms
             if overdue > 0 and (best is None or overdue > best_overdue):
                 best, best_overdue = slot, overdue
@@ -498,4 +548,9 @@ class CanScheduler:
                 }
                 for key, slot in self._slots.items()
             },
+            "passive": {
+                key: {"answers": slot.answers, "lost": slot.lost}
+                for key, slot in self._passive.items()
+            },
+            "read_once": [slot.value.key for slot in self._once],
         }

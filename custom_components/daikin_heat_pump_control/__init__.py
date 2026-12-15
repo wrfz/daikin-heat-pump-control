@@ -18,6 +18,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.typing import ConfigType
 
 from . import water
+from .backups import SettingsBackups
 from .bridge.client import BridgeAuthError, BridgeConnectionError, Firmware
 from .bridge.node import BridgeNode, CanChannel, UartChannel
 from .can.table import can_values
@@ -73,6 +74,7 @@ from .panel import async_register_panel, async_setup_frontend
 from .recording import RESTART, Recordings, RecordingView
 from .runtime import DaikinConfigEntry, DaikinRuntimeData
 from .services import async_setup_services
+from .settings import ChangeLog
 from .storage import (
     CanStorage,
     CopStorage,
@@ -249,6 +251,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
             defrost_default=defrost is True,
             omitted=omitted,
         )
+        can.changes = ChangeLog(hass)
+        await can.changes.async_load()
     uart = None
     if isinstance(channel := uart_channel, UartChannel):
         assert uart_setup is not None
@@ -311,6 +315,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
     recordings = Recordings(hass, entry)
     await recordings.async_load()
     entry.runtime_data.recordings = recordings
+    backups = SettingsBackups(hass, entry)
+    await backups.async_load()
+    entry.runtime_data.backups = backups
     debug_store = DebugStore(hass, entry)
     if entry.options.get(CONF_SHOW_DEBUG_PANEL, False):
         await debug_store.async_start()
@@ -322,6 +329,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bo
 
     async def _async_on_hass_stop(_event: Event) -> None:
         await recordings.async_stop(RESTART)
+        await _async_save_changes(entry)
         if entry.runtime_data.debug_store is not None:
             await entry.runtime_data.debug_store.async_stop()
         await _async_stop_nodes(nodes)
@@ -600,12 +608,19 @@ async def async_migrate_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> 
     return True
 
 
+async def _async_save_changes(entry: DaikinConfigEntry) -> None:
+    """Write the change log of the settings now."""
+    if (can := entry.runtime_data.can) is not None and can.changes is not None:
+        await can.changes.async_save()
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: DaikinConfigEntry) -> bool:
     """Unload a config entry."""
     if (recordings := entry.runtime_data.recordings) is not None:
         await recordings.async_stop(RESTART)
     if (debug_store := entry.runtime_data.debug_store) is not None:
         await debug_store.async_stop()
+    await _async_save_changes(entry)
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         await _async_stop_nodes(entry.runtime_data.nodes)

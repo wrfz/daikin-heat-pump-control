@@ -26,6 +26,10 @@ logique tourne dans Home Assistant.
 - Panneau « Pompe à chaleur » dans la barre latérale et carte `custom:daikin-heat-pump-card` avec le
   schéma de la pompe à chaleur (clair, sombre, pétrole), animations et toutes les valeurs ; onglets
   pour les programmes horaires et le dégivrage (périodes, dégivrages par jour, derniers dégivrages).
+- Réglages (onglet pour les administrateurs) : sauvegarder les réglages du RoCon dans Home Assistant,
+  comparer une sauvegarde avec la pompe à chaleur et restaurer les réglages choisis, télécharger et
+  importer des sauvegardes ; journal de chaque modification d’un réglage avec sa source (panneau de
+  commande, utilisateur ou automatisation de Home Assistant, intégration, sauvegarde).
 
 ## Prérequis
 
