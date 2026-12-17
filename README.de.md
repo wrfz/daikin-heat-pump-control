@@ -35,7 +35,7 @@ gesamte Logik läuft in Home Assistant.
 - Home Assistant 2026.11 oder neuer.
 - Ein ESP32 mit CAN-Transceiver am CAN-Bus des RoCon-Reglers und/oder ein ESP32 am Anschluss X10A des
   Innengeräts (beide Busse an einem ESP32 sind möglich).
-- ESPHome 2026.11 oder neuer zum Bauen der Bridge-Firmware.
+- ESPHome 2026.12 oder neuer zum Bauen der Bridge-Firmware.
 
 ## Installation
 

@@ -105,7 +105,11 @@ static std::string arg_string(const api::ExecuteServiceArgument &arg) {
 }
 
 BridgeAction::BridgeAction(DaikinBridge *bridge, const char *name, std::vector<Arg> args, Handler handler)
-    : bridge_(bridge), name_(name), args_(std::move(args)), handler_(handler), key_(fnv1_hash(name)) {}
+    : api::UserServiceDescriptor(fnv1_hash(name)),
+      bridge_(bridge),
+      name_(name),
+      args_(std::move(args)),
+      handler_(handler) {}
 
 api::ListEntitiesServicesResponse BridgeAction::encode_list_service_response() {
   api::ListEntitiesServicesResponse msg;
@@ -121,17 +125,16 @@ api::ListEntitiesServicesResponse BridgeAction::encode_list_service_response() {
   return msg;
 }
 
-bool BridgeAction::execute_service(const api::ExecuteServiceRequest &req) {
-  // Every action of the bridge answers; without a response there is nothing to do.
-  return req.key == this->key_;
-}
-
-bool BridgeAction::execute_service(const api::ExecuteServiceRequest &req, uint32_t action_call_id) {
-  if (req.key != this->key_)
-    return false;
+bool BridgeAction::execute_service(const api::ExecuteServiceRequest &req, uint32_t action_call_id,
+                                   bool return_response) {
+  // The API server has matched the key. Every action of the bridge answers; called
+  // without a response there is nothing to do but to end the call.
   auto *server = api::global_api_server;
-  if (action_call_id == 0)
+  if (!return_response) {
+    if (action_call_id != 0)
+      server->unregister_active_action_call(action_call_id);
     return true;
+  }
   if (req.args.size() != this->args_.size()) {
     server->send_action_response(action_call_id, false, StringRef("invalid arguments"));
   } else {

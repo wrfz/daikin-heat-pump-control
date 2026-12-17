@@ -34,7 +34,7 @@ logic runs in Home Assistant.
 - Home Assistant 2026.11 or later.
 - An ESP32 with a CAN transceiver at the CAN bus of the RoCon controller and/or an ESP32 at the X10A
   connector of the indoor unit (both buses on one ESP32 are possible).
-- ESPHome 2026.11 or later to build the bridge firmware.
+- ESPHome 2026.12 or later to build the bridge firmware.
 
 ## Installation
 

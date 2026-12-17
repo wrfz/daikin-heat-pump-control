@@ -41,7 +41,7 @@ for all of them; the guides link here.
 - Home Assistant 2026.11 or later with the integration *Daikin Heat Pump Control* installed
   (see the [README](../../README.md#installation)).
 - The **ESPHome Device Builder** (app in Home Assistant, or ESPHome on your computer), version
-  2026.11 or later.
+  2026.12 or later.
 - For the first flash: Google Chrome or Microsoft Edge (Firefox and Safari cannot talk to USB
   devices).
 

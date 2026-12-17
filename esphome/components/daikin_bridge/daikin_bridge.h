@@ -118,15 +118,13 @@ class BridgeAction : public api::UserServiceDescriptor {
   BridgeAction(DaikinBridge *bridge, const char *name, std::vector<Arg> args, Handler handler);
 
   api::ListEntitiesServicesResponse encode_list_service_response() override;
-  bool execute_service(const api::ExecuteServiceRequest &req) override;
-  bool execute_service(const api::ExecuteServiceRequest &req, uint32_t action_call_id) override;
+  bool execute_service(const api::ExecuteServiceRequest &req, uint32_t action_call_id, bool return_response) override;
 
  protected:
   DaikinBridge *bridge_;
   const char *name_;
   std::vector<Arg> args_;
   Handler handler_;
-  uint32_t key_;
 };
 
 class DaikinBridge : public Component {

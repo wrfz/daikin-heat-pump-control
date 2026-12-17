@@ -99,7 +99,7 @@ Die Bridge-Firmware wird im Repo mitgeliefert: eine kleine externe Komponente
 GitHub-Repo, Branch oder Release-Tag), und unter `examples/` drei vollständige YAMLs
 `daikin-can-bridge.yaml`, `daikin-uart-bridge.yaml` und `daikin-can-uart-bridge.yaml` (beide Busse
 auf einem ESP) mit Board, WLAN, API, OTA, Bus-Hardware und `daikin_bridge:`. Der Nutzer kopiert eine
-davon und passt sie an. Sie braucht ESPHome 2026.11 oder neuer (die API-Typen der Aktionen); bei
+davon und passt sie an. Sie braucht ESPHome 2026.12 oder neuer (Schnittstelle der API-Aktionen); bei
 einer älteren Version bricht schon die Prüfung der Konfiguration mit einer klaren Meldung ab statt
 eines C++-Fehlers. Die Komponente kennt kein Protokoll; sie enthält nur Ringpuffer, Zeitregel,
 die Aktionen und die Diagnose. Ihre API-Aktionen registriert sie selbst; in der YAML stehen keine,

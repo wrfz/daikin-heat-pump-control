@@ -27,7 +27,7 @@ AUTO_LOAD = ["json"]
 
 BRIDGE_VERSION = "2.2.0"
 # The API types of the actions (ProgmemStringRef) exist since this version.
-MIN_ESPHOME_VERSION = (2026, 11, 0)
+MIN_ESPHOME_VERSION = (2026, 12, 0)
 
 CONF_CAN = "can"
 CONF_UART = "uart"

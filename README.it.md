@@ -37,7 +37,7 @@ logica gira in Home Assistant.
 - Home Assistant 2026.11 o successivo.
 - Un ESP32 con transceiver CAN sul bus CAN del regolatore RoCon e/o un ESP32 sul connettore X10A
   dell'unità interna (entrambi i bus su un solo ESP32 sono possibili).
-- ESPHome 2026.11 o successivo per compilare il firmware del bridge.
+- ESPHome 2026.12 o successivo per compilare il firmware del bridge.
 
 ## Installazione
 
