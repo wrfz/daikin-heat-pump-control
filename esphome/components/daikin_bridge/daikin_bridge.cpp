@@ -183,9 +183,9 @@ void DaikinBridge::register_actions() {
 
 void DaikinBridge::setup() {
 #ifdef USE_DAIKIN_BRIDGE_CAN
-  this->canbus_->add_callback([this](uint32_t can_id, bool extended_id, bool rtr, const std::vector<uint8_t> &data) {
-    if (!extended_id && !rtr)
-      this->on_can_frame_(can_id, data);
+  this->canbus_->add_frame_callback([this](const canbus::CanFrame &received) {
+    if (!received.use_extended_id && !received.remote_transmission_request)
+      this->on_can_frame_(received);
   });
 #endif
 }
@@ -389,12 +389,12 @@ void DaikinBridge::restart(const std::string &client, JsonObject root) {
 }
 
 #ifdef USE_DAIKIN_BRIDGE_CAN
-void DaikinBridge::on_can_frame_(uint32_t can_id, const std::vector<uint8_t> &data) {
+void DaikinBridge::on_can_frame_(const canbus::CanFrame &received) {
   TimedFrame frame{};
   frame.time = millis();
-  frame.can_id = can_id;
-  frame.length = static_cast<uint8_t>(std::min(data.size(), CAN_MAX_DATA));
-  std::memcpy(frame.data, data.data(), frame.length);
+  frame.can_id = received.can_id;
+  frame.length = static_cast<uint8_t>(std::min<size_t>(received.payload_length(), CAN_MAX_DATA));
+  std::memcpy(frame.data, received.data, frame.length);
   this->can_rx_.push(frame);
   this->last_bus_activity_ = frame.time;
   // The first frame up to ANSWER_WINDOW after an own frame is its answer.

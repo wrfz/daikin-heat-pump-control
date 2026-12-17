@@ -195,7 +195,7 @@ class DaikinBridge : public Component {
   uint32_t next_order_{0};
 
 #ifdef USE_DAIKIN_BRIDGE_CAN
-  void on_can_frame_(uint32_t can_id, const std::vector<uint8_t> &data);
+  void on_can_frame_(const canbus::CanFrame &received);
   void queue_can_frame_(const std::string &text);
   void can_send_if_quiet_();
   void can_report_(Client *client, bool master, JsonObject root);
