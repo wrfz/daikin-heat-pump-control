@@ -447,7 +447,9 @@ async def test_reconfigure_offline_node_kept(
         result["flow_id"], {"can_node": "none", "uart_node": MAC_UART}
     )
     assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
     assert entry.data["nodes"].keys() == {MAC_UART}
+    assert entry.state is ConfigEntryState.LOADED
 
 
 async def test_reauth(hass: HomeAssistant, can_esp: SimulatedEsp) -> None:
