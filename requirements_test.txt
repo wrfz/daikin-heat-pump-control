@@ -1,6 +1,9 @@
 homeassistant==2026.11.3
 pytest-homeassistant==2026.11.3
 aioesphomeapi==46.25.0
+# Version of Home Assistant 2026.11.3 (package_constraints.txt); its test
+# fixtures patch functions that newer versions no longer have.
+habluetooth==7.1.2
 # Needed to set up the frontend, panel_custom and http dependencies.
 home-assistant-frontend==20261028.8
 pytest-cov
