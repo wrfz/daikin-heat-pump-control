@@ -114,7 +114,7 @@ DEFROSTS: Final = "defrosts"
 DEFROSTING: Final = "defrosting"
 SUMMER: Final = "summer"
 
-# Table key of the estimated electric power of the outdoor unit (UART).
+# Table key of the electric power of the outdoor unit (UART): measured current, assumed voltage.
 INVERTER_POWER: Final = "inverter_power"
 
 # Values of the package, the inputs they need and whether they use Tv / Tr.

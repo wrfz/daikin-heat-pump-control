@@ -234,6 +234,8 @@ class ChangeLog:
         self._listeners: list[ChangeListener] = []
         self._save_later: CALLBACK_TYPE | None = None
         self._dirty = False
+        # closed when the entry is unloaded: nothing is scheduled any more
+        self._closed = False
 
     async def async_load(self) -> None:
         """Read the file; a missing or broken file gives an empty log."""
@@ -313,7 +315,7 @@ class ChangeLog:
 
     def _schedule_save(self) -> None:
         self._dirty = True
-        if self._save_later is not None:
+        if self._save_later is not None or self._closed:
             return
 
         @callback
@@ -322,6 +324,11 @@ class ChangeLog:
             self.hass.async_create_task(self.async_save(), f"{DOMAIN} change log")
 
         self._save_later = async_call_later(self.hass, SAVE_DELAY, _save_now)
+
+    async def async_close(self) -> None:
+        """Write the file and schedule no more saves; later changes stay in memory."""
+        self._closed = True
+        await self.async_save()
 
     async def async_save(self) -> None:
         """Write the file now if something changed."""

@@ -317,7 +317,9 @@ testbar.
   Kategorie Diagnose, standardmäßig aktiv): vier Prüfungen auf Fehler, die die RoCon nicht selbst
   meldet (3-Wege-Ventil Warmwasser defekt, Bypassventil defekt, zu geringe Spreizung, fehlender
   Durchfluss) mit den Haltezeiten 10/10/20/5 min und der Mindestspreizung abhängig von Tv
-  (`logic/errors.py`). Zustände `ok`, `dhw_valve_defect`, `bypass_valve_defect`,
+  (`logic/errors.py`). Die Spreizung wird nur im Heizbetrieb mit laufendem Kompressor geprüft: Die
+  Mindestspreizung ist an den Heizbetrieb angepasst; beim Warmwasser läuft die Pumpe mit hohem
+  Durchfluss, 1,5–2 K Spreizung sind dort normal (Aufzeichnungen mehrerer Anlagen). Zustände `ok`, `dhw_valve_defect`, `bypass_valve_defect`,
   `low_temperature_spread`, `missing_flow`; nur der erste Befund (die erste Prüfung, deren Haltezeit
   abgelaufen ist; die folgenden laufen dann nicht). Geprüft wird, wenn sich ein Eingangswert ändert,
   und wenn eine Haltezeit abläuft (bei der nächsten Antwort danach). Fehlt ein Eingangswert
@@ -412,11 +414,12 @@ testbar.
   Ansaugtemperatur Verdichter (R3T, `suction_temp`) und Flüssigkeitsleitung Außengerät (R6T,
   `outdoor_liquid_temp`). Bestätigt bei den W1-Geräten (ERLQ016CAW1, RRLQ011CAW1); bei allen anderen
   aufgezeichneten Geräten sind die Bytes immer 0, die Gruppe fehlt dort.
-- Inverter-Leistung (geschätzt, `inverter_power`, kW): Inverter-Primärstrom (0x21 Byte 0–1) × 230 V
+- Inverter-Leistung (`inverter_power`, kW): gemessener Inverter-Primärstrom (0x21 Byte 0–1) × angenommene
+  Spannung: 230 V
   bei einphasigen Außengeräten (V3), × √3 × 400 V bei dreiphasigen (W1, Strom je Phase: mit den
   Logs zweier W1-Geräte gibt das einen COP von 3,4–4,5, mit 230 V 10–14), wo die Ströme vorhanden
-  sind; ohne bekanntes Außengerät keine. Ohne Lüfter, Pumpe und Regelung, also etwas zu niedrig;
-  der Name sagt „geschätzt“.
+  sind; ohne bekanntes Außengerät keine. Ohne Leistungsfaktor, Lüfter, Pumpe und Regelung, also
+  etwas zu niedrig.
 - Lüfterfaktor (Drehzahl = 0x30 Byte 1 × Faktor): 100 bei den W1-Geräten und ERGA08DAV3, sonst 10;
   RRGA08DAV3 10 nach der Anzeige eines Nutzers (mit 100 zehnfach zu hoch).
 - Einheiten: Kältemitteldruck bar. Durchfluss: 0x62 Byte 9–10

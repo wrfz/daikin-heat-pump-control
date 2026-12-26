@@ -890,7 +890,7 @@
         "name": "Inverter secondary current"
       },
       "inverter_power": {
-        "name": "Inverter power (estimated)"
+        "name": "Inverter power"
       },
       "ip_address": {
         "name": "IP address"
@@ -1428,7 +1428,7 @@
             },
             "data_description": {
               "external_backup_heater_power": "Power sensor of the backup heater.",
-              "external_electric_power": "Power sensor of the heat pump. Without one the estimated inverter power is used.",
+              "external_electric_power": "Power sensor of the heat pump. Without one the inverter power from UART is used (measured current, assumed voltage).",
               "external_hot_gas_condenser": "Temperature sensor at the condenser inlet.",
               "external_room_setpoint": "Entity with the room setpoint or a thermostat (its target temperature).",
               "external_room_temperature": "Temperature sensor of the room or a thermostat (its current temperature)."

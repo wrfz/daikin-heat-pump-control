@@ -137,11 +137,40 @@ def test_low_spread_rests_after_a_good_case() -> None:
 
 
 def test_spread_not_checked_without_compressor() -> None:
-    """The spread is only checked in heating or hot water with the compressor on."""
+    """The spread is only checked in heating with the compressor on."""
     values = {**HEATING, "temperature_spread": 0.5, "status_kompressor": False}
     assert _run(ErrorDetection(ErrorSettings()), values, 30) is None
     values = {**HEATING, "temperature_spread": 0.5, "mode_of_operating": "cooling"}
     assert _run(ErrorDetection(ErrorSettings()), values, 30) is None
+
+
+@pytest.mark.parametrize(
+    ("tv", "tr", "spread", "flow", "tdhw1"),
+    [
+        # 6 kW outdoor unit near the end of loading
+        (53.2, 51.5, 1.7, 1150.0, 49.6),
+        # 11 kW outdoor unit with a high flow during the whole loading
+        (51.1, 49.0, 1.4, 1950.0, 43.2),
+    ],
+)
+def test_spread_not_checked_in_hot_water(
+    tv: float, tr: float, spread: float, flow: float, tdhw1: float
+) -> None:
+    """Loading hot water with a small spread is no fault."""
+    values = {
+        **HEATING,
+        "mode_of_operating": "hot_water",
+        "tv": tv,
+        "tvbh": tr,
+        "tr": tr,
+        "temperature_spread": spread,
+        "flow_rate": flow,
+        "dhw_mixer_position": 100.0,
+        "bypass_valve": 100.0,
+        "tdhw1": tdhw1,
+    }
+    assert spread < min_spread(tv)
+    assert _run(ErrorDetection(ErrorSettings()), values, 60) is None
 
 
 @pytest.mark.parametrize(

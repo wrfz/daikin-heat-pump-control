@@ -890,7 +890,7 @@
         "name": "Corrente secondaria inverter"
       },
       "inverter_power": {
-        "name": "Potenza inverter (stimata)"
+        "name": "Potenza inverter"
       },
       "ip_address": {
         "name": "Indirizzo IP"
@@ -1428,7 +1428,7 @@
             },
             "data_description": {
               "external_backup_heater_power": "Sensore di potenza della resistenza.",
-              "external_electric_power": "Sensore di potenza della pompa di calore. Senza, si usa la potenza stimata dell'inverter.",
+              "external_electric_power": "Sensore di potenza della pompa di calore. Senza, si usa la potenza dell'inverter da UART (corrente misurata, tensione presunta).",
               "external_hot_gas_condenser": "Sensore di temperatura all'ingresso del condensatore.",
               "external_room_setpoint": "Entità con la temperatura impostata dell'ambiente o un termostato (la sua temperatura impostata).",
               "external_room_temperature": "Sensore di temperatura dell'ambiente o un termostato (la sua temperatura attuale)."

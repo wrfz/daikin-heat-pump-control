@@ -796,3 +796,9 @@ async def test_change_log_file_errors(
     ):
         await log.async_save()
     assert "not written: disk full" in caplog.text
+
+    # closed: a change is kept in memory, no save is scheduled
+    await log.async_close()
+    log.observe("heating_curve", 0.65, UNKNOWN)
+    assert log.entries[-1]["new"] == 0.65
+    assert log._save_later is None

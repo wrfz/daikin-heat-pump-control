@@ -890,7 +890,7 @@
         "name": "Inverter-Sekundärstrom"
       },
       "inverter_power": {
-        "name": "Inverter-Leistung (geschätzt)"
+        "name": "Inverter-Leistung"
       },
       "ip_address": {
         "name": "IP-Adresse"
@@ -1428,7 +1428,7 @@
             },
             "data_description": {
               "external_backup_heater_power": "Leistungssensor des Heizstabs.",
-              "external_electric_power": "Leistungssensor der Wärmepumpe. Ohne ihn gilt die geschätzte Inverter-Leistung.",
+              "external_electric_power": "Leistungssensor der Wärmepumpe. Ohne ihn gilt die Inverter-Leistung von UART (gemessener Strom, angenommene Spannung).",
               "external_hot_gas_condenser": "Temperatursensor am Eingang des Kondensators.",
               "external_room_setpoint": "Entity mit dem Raum-Soll oder ein Thermostat (dessen Soll-Temperatur).",
               "external_room_temperature": "Temperatursensor des Raums oder ein Thermostat (dessen Ist-Temperatur)."

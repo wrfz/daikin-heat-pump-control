@@ -890,7 +890,7 @@
         "name": "Courant secondaire de l'inverter"
       },
       "inverter_power": {
-        "name": "Puissance de l'onduleur (estimée)"
+        "name": "Puissance de l'onduleur"
       },
       "ip_address": {
         "name": "Adresse IP"
@@ -1428,7 +1428,7 @@
             },
             "data_description": {
               "external_backup_heater_power": "Capteur de puissance de l'appoint électrique.",
-              "external_electric_power": "Capteur de puissance de la pompe à chaleur. Sans lui, la puissance estimée de l'onduleur est utilisée.",
+              "external_electric_power": "Capteur de puissance de la pompe à chaleur. Sans lui, la puissance de l'onduleur via UART est utilisée (courant mesuré, tension supposée).",
               "external_hot_gas_condenser": "Capteur de température à l'entrée du condenseur.",
               "external_room_setpoint": "Entité avec la consigne de la pièce ou un thermostat (sa température de consigne).",
               "external_room_temperature": "Sonde de température de la pièce ou un thermostat (sa température actuelle)."

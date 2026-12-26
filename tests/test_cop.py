@@ -255,7 +255,7 @@ async def test_cop_with_the_estimate_of_uart(
     assert entry.runtime_data.water.electric == water.Electric()
     await run_bus(hass, freezer, 90)
     await run_bus(hass, freezer, 600, step=5)
-    # 6.983 kW thermal, 1.334 kW estimated from the primary current
+    # 6.983 kW thermal, 1.334 kW from the primary current
     assert entry.runtime_data.uart.state("inverter_power") == 1.334
     assert state_of(hass, COP_RAW) == "5.23"
 

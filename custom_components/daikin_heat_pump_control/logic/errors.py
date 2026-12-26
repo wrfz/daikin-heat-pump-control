@@ -182,7 +182,9 @@ class ErrorDetection:
         if self.bypass_valve.check(fault, now):
             return Finding.BYPASS_VALVE_DEFECT
 
-        if state in ("hot_water", "heating") and compressor:
+        # Only in heating: the minimum is fitted to heating; loading hot water
+        # runs with a high flow, where a spread of 1.5 to 2 K is normal.
+        if state == "heating" and compressor:
             fault = _number(values, "temperature_spread") < min_spread(tv)
             if self.spread.check(fault, now):
                 return Finding.LOW_TEMPERATURE_SPREAD

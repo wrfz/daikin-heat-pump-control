@@ -259,7 +259,7 @@ async def test_entities_can_first(
     assert entities["backup_heater_power"] == _entity_id(
         hass, "can", "backup_heater_power"
     )
-    # COP and EER with the estimated electric power of UART
+    # COP and EER with the inverter power of UART
     assert entities["cop"] == _entity_id(hass, "can", "cop")
     assert entities["eer_raw"] == _entity_id(hass, "can", "eer_raw")
     # the compressor runs by the speed of UART, not by the status of CAN
