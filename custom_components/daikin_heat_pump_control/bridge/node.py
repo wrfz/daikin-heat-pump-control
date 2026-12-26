@@ -534,18 +534,26 @@ class BridgeNode:
             listener()
 
     async def async_connect(self) -> None:
-        """Connect once; raise BridgeAuthError or BridgeConnectionError on failure."""
+        """Connect once; raise BridgeAuthError or BridgeConnectionError on failure.
+
+        An attempt that ends after the node was stopped is dropped: the node
+        stays stopped and nothing is raised.
+        """
         if self.state in (NodeState.CONNECTED, NodeState.CONNECTING):
             return
         self.state = NodeState.CONNECTING
         try:
             await self._async_connect_targets()
         except BridgeAuthError as err:
+            if self.state is NodeState.STOPPED:
+                return
             self.state = NodeState.AUTH_FAILED
             self.last_error = str(err)
             self._notify()
             raise
         except BridgeConnectionError as err:
+            if self.state is NodeState.STOPPED:
+                return
             self.state = NodeState.DISCONNECTED
             self.last_error = str(err)
             self._notify()
@@ -588,6 +596,9 @@ class BridgeNode:
             except BridgeConnectionError as err:
                 last_error = err
                 continue
+            if self.state is NodeState.STOPPED:
+                await connection.client.disconnect()
+                return
             self._connected_generation = generation
             self._async_on_connected(
                 target, connection.client, connection.identity, connection.services

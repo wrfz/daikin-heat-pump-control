@@ -1,5 +1,6 @@
 """Tests for the bridge connection: failures, timeouts and address resolution."""
 
+import asyncio
 from datetime import timedelta
 from itertools import pairwise
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -8,7 +9,14 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.daikin_heat_pump_control.bridge import resolve
+from custom_components.daikin_heat_pump_control.bridge import (
+    node as node_module,
+    resolve,
+)
+from custom_components.daikin_heat_pump_control.bridge.client import (
+    BridgeConnectionError,
+)
+from custom_components.daikin_heat_pump_control.bridge.node import NodeState
 from custom_components.daikin_heat_pump_control.bridge.protocol import CanFrame
 from custom_components.daikin_heat_pump_control.bridge.resolve import (
     async_resolve_node_name as real_resolve_node_name,
@@ -229,6 +237,43 @@ async def test_start_after_stop(hass: HomeAssistant, can_esp: SimulatedEsp) -> N
     await hass.async_block_till_done()
     assert node.connected
     await node.async_connect()
+
+
+@pytest.mark.parametrize("opens", [False, True])
+async def test_stop_while_reconnecting(
+    hass: HomeAssistant,
+    can_esp: SimulatedEsp,
+    freezer: FrozenDateTimeFactory,
+    opens: bool,
+) -> None:
+    """A reconnect that ends after the stop leaves the node stopped and closed."""
+    entry = await _setup(hass, can=can_esp)
+    node = entry.runtime_data.nodes[MAC_CAN]
+    await can_esp.drop_connections()
+    await wait_for_state(hass, CONNECTION, STATE_OFF)
+    started = asyncio.Event()
+    release = asyncio.Event()
+    client = MagicMock(disconnect=AsyncMock())
+
+    async def _open(*args: object, **kwargs: object) -> MagicMock:
+        started.set()
+        await release.wait()
+        if not opens:
+            raise BridgeConnectionError("gone")
+        return MagicMock(client=client)
+
+    with patch.object(node_module, "async_open", side_effect=_open) as async_open:
+        freezer.tick(timedelta(seconds=1))
+        async_fire_time_changed(hass)
+        await started.wait()
+        await node.async_stop()
+        release.set()
+        await hass.async_block_till_done()
+        assert node.state is NodeState.STOPPED
+        assert not node.connected
+        assert client.disconnect.await_count == (1 if opens else 0)
+        await _tick(hass, freezer, 120)
+        assert async_open.call_count == 1
 
 
 def test_sensor_values_without_info() -> None:

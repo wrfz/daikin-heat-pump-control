@@ -92,7 +92,9 @@ Aktionen der Bridge (Namen vorläufig):
 - Zeitüberschreitung (3 s) und Fälligkeit rechnet die Integration anhand der ESP-Zeitstempel, nicht
   anhand der HA-Uhr.
 - Verbindungsabbruch: die Werte werden `unavailable`, Wiederverbindung mit Backoff; laufende Schreib-
-  wünsche verfallen und werden im Log gemeldet.
+  wünsche verfallen und werden im Log gemeldet. Ein Verbindungsversuch, der erst nach dem Stoppen
+  des Knotens (Entladen) endet, wird verworfen: kein neuer Versuch, eine gerade geöffnete Verbindung
+  wird wieder getrennt.
 
 Die Bridge-Firmware wird im Repo mitgeliefert: eine kleine externe Komponente
 `esphome/components/daikin_bridge` (C++), eingebunden über `external_components` (aus dem

@@ -18,8 +18,15 @@ from sim.rocon import load_rocon
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Enable the integration in all tests."""
+def auto_enable_custom_integrations(
+    mdns: dict[str, str], settings_folder: Path, enable_custom_integrations: None
+) -> None:
+    """Enable the integration in all tests.
+
+    `enable_custom_integrations` sets up `hass`; the patches of `mdns` and
+    `settings_folder` come first, so they last until `hass` has stopped and
+    also cover the unload of the entries.
+    """
 
 
 @pytest.fixture(autouse=True)
