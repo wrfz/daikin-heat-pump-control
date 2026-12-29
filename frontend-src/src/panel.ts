@@ -3,7 +3,7 @@ import { property, query, state } from "lit/decorators.js";
 
 import { bundleLanguage, localize } from "./localize";
 import type { Appearance, HomeAssistant } from "./types";
-import { DOMAIN } from "./view";
+import { DOMAIN, VISIBLE_HEIGHT } from "./view";
 
 // Material Design Icons "cog".
 const MDI_COG =
@@ -191,14 +191,8 @@ export class DaikinHeatPumpPanel extends LitElement {
       min-height: 100dvh;
       background: var(--primary-background-color);
       color: var(--primary-text-color);
-      /* edges of the screen the app draws under (status bar, navigation bar) */
-      --daikin-safe-area: calc(
-        var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) +
-          var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
-      );
-      --daikin-view-height: calc(
-        100dvh - var(--header-height, 56px) - 32px - var(--daikin-safe-area)
-      );
+      /* minus the padding of the content */
+      --daikin-view-height: calc(${VISIBLE_HEIGHT} - 32px);
     }
     .toolbar {
       display: flex;
@@ -290,9 +284,7 @@ export class DaikinHeatPumpPanel extends LitElement {
        toolbar (see the view). */
     @media (orientation: portrait) {
       :host {
-        --daikin-view-height: calc(
-          100dvh - var(--header-height, 56px) - var(--daikin-safe-area)
-        );
+        --daikin-view-height: calc${VISIBLE_HEIGHT};
       }
       .content.schema {
         padding: 0;

@@ -3,9 +3,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import "../src/main";
 import { DaikinHeatPumpCard } from "../src/card";
 import { editorSchema, formData } from "../src/editor";
-import { assetUrl } from "../src/view";
+import type { CSSResult } from "lit";
+
+import { assetUrl, VISIBLE_HEIGHT } from "../src/view";
 import type { DaikinHeatPumpCardEditor } from "../src/editor";
-import type { DaikinHeatPumpPanel } from "../src/panel";
+import { DaikinHeatPumpPanel } from "../src/panel";
 import type { DaikinHeatPumpView } from "../src/view";
 import { dashboard, entity, layoutSource, mockHass, settle } from "./helpers";
 
@@ -328,6 +330,27 @@ describe("card", () => {
     await card.updateComplete;
     const element = card.shadowRoot!.querySelector("daikin-heat-pump-view")!;
     expect(element.hass).toBe(card.hass);
+  });
+
+  it("leaves out the edges the app draws under, like the panel", () => {
+    const viewHeight = (styles: unknown): string[] =>
+      [styles]
+        .flat(Infinity)
+        .flatMap(
+          (sheet) =>
+            ((sheet as CSSResult).cssText.match(
+              /--daikin-view-height:[^;]+;/g,
+            ) ?? []) as string[],
+        );
+    const card = viewHeight(DaikinHeatPumpCard.styles);
+    const panel = viewHeight(DaikinHeatPumpPanel.styles);
+    expect(card).toHaveLength(1);
+    expect(panel).toHaveLength(2);
+    for (const rule of [...card, ...panel]) {
+      expect(rule).toContain(VISIBLE_HEIGHT.cssText);
+      expect(rule).toContain("safe-area-inset-top");
+      expect(rule).toContain("safe-area-inset-bottom");
+    }
   });
 });
 

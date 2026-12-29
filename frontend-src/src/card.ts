@@ -3,6 +3,7 @@ import { property, state } from "lit/decorators.js";
 
 import { validateAppearance } from "./appearance";
 import type { CardConfig, HomeAssistant } from "./types";
+import { VISIBLE_HEIGHT } from "./view";
 
 export const CARD_TYPE = "daikin-heat-pump-card";
 export const EDITOR_TYPE = "daikin-heat-pump-card-editor";
@@ -52,7 +53,7 @@ export class DaikinHeatPumpCard extends LitElement {
 
   static override styles = css`
     :host {
-      --daikin-view-height: calc(100dvh - var(--header-height, 56px));
+      --daikin-view-height: calc${VISIBLE_HEIGHT};
     }
     ha-card {
       overflow: hidden;

@@ -45,6 +45,17 @@ export function loadLayout(file: string): Promise<string> {
 
 const REFRESH_DELAY = 500;
 
+/**
+ * Height of the screen below the header of Home Assistant, without the edges
+ * the app draws under (status bar, navigation bar). Panel and card size the
+ * schematic by it (`--daikin-view-height`).
+ */
+export const VISIBLE_HEIGHT = css`(
+  100dvh - var(--header-height, 56px) -
+    var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) -
+    var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+)`;
+
 /** The flap of the bypass valve in the layouts. */
 const BYPASS_FLAP = "bpv-flap";
 

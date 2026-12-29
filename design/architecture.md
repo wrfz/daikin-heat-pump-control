@@ -833,8 +833,10 @@ aktualisieren, Integration einrichten, erst dann die Bridge flashen.
   gleich welche Breite) füllt das Schaubild die sichtbare Höhe unter der Kopfleiste und lässt sich
   seitlich scrollen; im Querformat passt es ganz hinein (volle Breite, höchstens die sichtbare
   Höhe, dann mittig). Sichtbare Höhe = `100dvh` (ohne die Adressleiste mobiler Browser) minus
-  Kopfleiste; im Panel zusätzlich minus die Ränder, unter die die App zeichnet (Statusleiste,
-  Navigationsleiste: `--safe-area-inset-top/bottom` von HA, sonst `env(safe-area-inset-…)`).
+  Kopfleiste minus die Ränder, unter die die App zeichnet (Statusleiste, Navigationsleiste:
+  `--safe-area-inset-top/bottom` von HA, sonst `env(safe-area-inset-…)`); Panel und Card nutzen
+  dieselbe Berechnung (`VISIBLE_HEIGHT` in `view.ts`), das Panel im Querformat zusätzlich minus
+  seinen Innenabstand.
 - Zoom ebenda (nicht in einer Card zwischen anderen): zwei Finger im Schaubild vergrößern nur das
   Schaubild (um den Punkt zwischen den Fingern, `zoom.ts`; von der Größe, bei der das ganze
   Schaubild in die Breite passt – im Hochformat unter 1×, dann mittig –, bis 4×; Werte nahe 1×
